@@ -12,7 +12,7 @@ web-feature-ids:
   - registered-custom-properties
   - individual-transforms
 guides:
-  - interest-triggered-tooltips
+  - tooltip
 ---
 
 # Single-line text overflow
@@ -280,7 +280,7 @@ A tooltip is exposed as the element's description, while the label stays its nam
 If the tooltip only repeats the label, hide it from assistive technology (`aria-hidden="true"`), or screen readers announce the text twice.
 If it adds information, leave it exposed: name and description are announced as different things. If it also repeats the label, hide that part of the tooltip (`aria-hidden="true"` on it), so the description holds only the addition.
 DO NOT rely on `title` alone: it is unreachable from the keyboard and on touch.
-See {{ GUIDE_REF("interest-triggered-tooltips") }} for tooltips.
+See {{ GUIDE_REF("tooltip") }} for tooltips.
 
 ## Detecting whether the text is truncated
 
