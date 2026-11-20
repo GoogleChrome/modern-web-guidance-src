@@ -1,0 +1,54 @@
+{
+  "id": "./demo.html",
+  "name": "Share Drop — OS Content Sharing",
+  "short_name": "Share Drop",
+  "description": "Send content to the operating system share sheet and receive shared text, links, and files from other applications.",
+  "start_url": "./demo.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8fc",
+  "theme_color": "#3157d5",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "share_target": {
+    "action": "./demo.html?share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "files",
+          "accept": [
+            "image/*",
+            "text/*",
+            "application/pdf",
+            ".svg",
+            ".png",
+            ".jpg",
+            ".jpeg",
+            ".webp",
+            ".txt",
+            ".md",
+            ".csv",
+            ".json"
+          ]
+        }
+      ]
+    }
+  }
+}

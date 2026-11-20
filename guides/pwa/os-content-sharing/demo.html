@@ -1,0 +1,2184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#3157d5">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161b2e">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.json">
+  <title>OS Content Sharing · Web Share &amp; Share Target</title>
+  <style>
+    /* Register non-inheriting icon custom properties (see `icons` guide) */
+    @property --icon-start {
+      syntax: "*";
+      inherits: false;
+    }
+
+    @property --icon-end {
+      syntax: "*";
+      inherits: false;
+    }
+
+    :root {
+      color-scheme: light dark;
+
+      --surface: light-dark(oklch(98% 0.005 260), oklch(18% 0.02 260));
+      --surface-raised: light-dark(oklch(100% 0 0), oklch(22.5% 0.022 260));
+      --surface-subtle: light-dark(oklch(94.5% 0.01 260), oklch(27% 0.025 260));
+      --border: light-dark(oklch(82% 0.02 260), oklch(39% 0.03 260));
+      --border-strong: light-dark(oklch(62% 0.03 260), oklch(56% 0.03 260));
+      --text: light-dark(oklch(22% 0.03 260), oklch(94% 0.01 260));
+      --muted: light-dark(oklch(44% 0.03 260), oklch(76% 0.02 260));
+      --accent: light-dark(oklch(49% 0.2 264), oklch(75% 0.14 264));
+      --accent-hover: light-dark(oklch(43% 0.2 264), oklch(81% 0.13 264));
+      --on-accent: light-dark(oklch(99% 0 0), oklch(17% 0.02 260));
+      --success: light-dark(oklch(45% 0.14 150), oklch(78% 0.15 150));
+      --danger: light-dark(oklch(48% 0.19 25), oklch(74% 0.16 25));
+
+      accent-color: var(--accent);
+
+      --icon-style-size: 1.125em;
+      --icon-style-spacing: 0.45em;
+
+      /* Data URI SVG icon design tokens rendered via CSS masks so they inherit currentColor */
+      --icon-share: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12m0-12-4 4m4-4 4 4'/%3E%3Cpath d='M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5'/%3E%3C/svg%3E");
+      --icon-inbox: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v11m0 0-4-4m4 4 4-4'/%3E%3Cpath d='M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5'/%3E%3C/svg%3E");
+      --icon-copy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='13' height='13' rx='2'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E");
+      --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+      --icon-paste: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='2' width='8' height='4' rx='1'/%3E%3Cpath d='M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2'/%3E%3C/svg%3E");
+      --icon-download: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3Cpath d='M12 15V3'/%3E%3C/svg%3E");
+      --icon-file: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6'/%3E%3C/svg%3E");
+      --icon-link: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/svg%3E");
+      --icon-mail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='2'/%3E%3Cpath d='m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7'/%3E%3C/svg%3E");
+      --icon-trash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6h16Z'/%3E%3C/svg%3E");
+      --icon-close: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E");
+      --icon-install: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='3'/%3E%3Cpath d='M12 8v8m-4-4 4 4 4-4'/%3E%3C/svg%3E");
+      --icon-sparkle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 3 1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3Z'/%3E%3C/svg%3E");
+    }
+
+    /* Safari pseudo-element recalculation & inheritance workarounds (WebKit #301609, #320220, #325900) */
+    @keyframes webkit-301609 {}
+
+    @supports ((-webkit-nbsp-mode: normal) or (-webkit-touch-callout: none) or (font: -apple-system-body)) and (content-visibility: auto) {
+      @property --icon-start {
+        syntax: "*";
+        inherits: true;
+      }
+
+      @layer webkit-301609-fix {
+        ::before,
+        ::after {
+          animation: webkit-301609 0s;
+        }
+      }
+
+      @layer webkit-325900-fix {
+        @container style(--icon-start) {
+          * {
+            --icon-start: initial;
+          }
+        }
+      }
+    }
+
+    .icon:empty {
+      --icon-start: var(--icon);
+    }
+
+    @container style(--icon-start) {
+      ::before {
+        --icon-start: inherit;
+        content: "" / var(--icon-style-alt, "");
+        display: inline-block;
+        inline-size: var(--icon-style-size, 1em);
+        block-size: var(--icon-style-size, 1em);
+        background-color: var(--icon-style-color, currentColor);
+        mask: var(--icon-start) no-repeat center / contain;
+        vertical-align: calc(0.5cap - var(--icon-style-size, 1em) / 2 + var(--icon-style-voffset, -0.02em));
+        flex: none;
+        pointer-events: none;
+        forced-color-adjust: none;
+      }
+
+      :where(:not(.icon, :empty))::before {
+        margin-inline-end: var(--icon-style-spacing, 0.35em);
+      }
+    }
+
+    @container style(--icon-end) {
+      ::after {
+        --icon-end: inherit;
+        content: "" / var(--icon-style-alt, "");
+        display: inline-block;
+        inline-size: var(--icon-style-size, 1em);
+        block-size: var(--icon-style-size, 1em);
+        background-color: var(--icon-style-color, currentColor);
+        mask: var(--icon-end) no-repeat center / contain;
+        vertical-align: calc(0.5cap - var(--icon-style-size, 1em) / 2 + var(--icon-style-voffset, -0.02em));
+        flex: none;
+        pointer-events: none;
+        forced-color-adjust: none;
+      }
+
+      :where(:not(.icon, :empty))::after {
+        margin-inline-start: var(--icon-style-spacing, 0.35em);
+      }
+    }
+
+    /* Class-hook fallback for browsers without Container Style Queries */
+    @supports not (container-type: normal) {
+      :where(.icon-start, .icon:empty)::before {
+        content: image-set(linear-gradient(transparent 0 100%), var(--icon-start)) / var(--icon-style-alt, "");
+        display: inline-block;
+        inline-size: var(--icon-style-size, 1em);
+        block-size: var(--icon-style-size, 1em);
+        background-color: var(--icon-style-color, currentColor);
+        mask: var(--icon-start) no-repeat center / contain;
+        vertical-align: calc(0.5cap - var(--icon-style-size, 1em) / 2 + var(--icon-style-voffset, -0.02em));
+        flex: none;
+        pointer-events: none;
+        forced-color-adjust: none;
+      }
+
+      :where(.icon-start)::before {
+        --icon-start: inherit;
+      }
+
+      :where(.icon:empty)::before {
+        --icon-start: var(--icon);
+      }
+
+      :where(.icon-start:not(.icon, :empty))::before {
+        margin-inline-end: var(--icon-style-spacing, 0.35em);
+      }
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    body {
+      margin: 0;
+      padding: 1.5rem 1rem 4rem;
+      font: 1rem/1.55 system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: var(--surface);
+    }
+
+    .app-shell {
+      max-inline-size: 68rem;
+      margin-inline: auto;
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    header.app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-block-end: 1.25rem;
+      border-block-end: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.875rem;
+      max-inline-size: 42rem;
+    }
+
+    .brand img {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+      border-radius: 0.625rem;
+      flex: none;
+    }
+
+    h1 {
+      font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+      line-height: 1.2;
+      margin: 0;
+    }
+
+    h2 {
+      font-size: 1.15rem;
+      line-height: 1.3;
+      margin: 0;
+    }
+
+    h3 {
+      font-size: 0.95rem;
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    p {
+      margin: 0;
+      text-wrap: pretty;
+    }
+
+    .subtitle {
+      margin-block-start: 0.25rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .capability-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .badge[data-ready="true"] {
+      color: var(--success);
+      border-color: color-mix(in oklab, var(--success) 45%, var(--border));
+      --icon-start: var(--icon-check);
+    }
+
+    .badge[data-ready="false"] {
+      color: var(--muted);
+      --icon-start: var(--icon-copy);
+    }
+
+    main.workspace {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .panel {
+      display: grid;
+      gap: 1.25rem;
+      padding: 1.35rem;
+      border: 1px solid var(--border);
+      border-radius: 0.875rem;
+      background: var(--surface-raised);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .panel-intro {
+      margin-block-start: 0.25rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    /* ---------- Forms ---------- */
+
+    form {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .field {
+      display: grid;
+      gap: 0.35rem;
+    }
+
+    label {
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .hint {
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="url"],
+    textarea {
+      inline-size: 100%;
+      min-inline-size: 0;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 0.5rem;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+    }
+
+    /* Auto-grow textareas cleanly (see `form-fields-automatically-fit-contents` guide) */
+    textarea {
+      field-sizing: content;
+      block-size: auto;
+      min-block-size: 3lh;
+      max-block-size: 9lh;
+      resize: vertical;
+    }
+
+    input[type="file"] {
+      inline-size: 100%;
+      font: inherit;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    input[type="file"]::file-selector-button {
+      margin-inline-end: 0.65rem;
+      padding: 0.45rem 0.75rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 0.45rem;
+      background: var(--surface-subtle);
+      color: var(--text);
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    :where(input, textarea):user-invalid {
+      border-color: var(--danger);
+    }
+
+    .input-with-action {
+      display: flex;
+      gap: 0.5rem;
+      align-items: stretch;
+    }
+
+    .input-with-action input {
+      flex: 1;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      inline-size: 1.15rem;
+      block-size: 1.15rem;
+      margin: 0;
+      flex: none;
+    }
+
+    .checkbox-row label {
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .card-preview {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 0.625rem;
+      background: var(--surface-subtle);
+    }
+
+    .card-preview img {
+      inline-size: 6.5rem;
+      block-size: auto;
+      border-radius: 0.375rem;
+      border: 1px solid var(--border);
+      flex: none;
+    }
+
+    .card-preview-meta {
+      display: grid;
+      gap: 0.15rem;
+      min-inline-size: 0;
+      font-size: 0.8125rem;
+    }
+
+    .card-preview-meta strong {
+      overflow-wrap: anywhere;
+    }
+
+    /* ---------- Buttons & Interactive Controls ---------- */
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.625rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 2.5rem;
+      min-block-size: 2.5rem;
+      padding: 0.5rem 0.95rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 0.5rem;
+      background: var(--surface-subtle);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .btn:hover {
+      background: color-mix(in oklab, var(--surface-subtle) 82%, var(--text));
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: var(--on-accent);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn[aria-disabled="true"] {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    @media (pointer: coarse) {
+      .btn,
+      .copy-button {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+
+    :where(a:any-link, button, input, textarea, summary):focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Component icon defaults via CSS custom properties */
+    .btn-share {
+      --icon-start: var(--icon-share);
+    }
+
+    .btn-inbox {
+      --icon-start: var(--icon-inbox);
+    }
+
+    .btn-paste {
+      --icon-start: var(--icon-paste);
+    }
+
+    .btn-install {
+      --icon-start: var(--icon-install);
+    }
+
+    .btn-sample {
+      --icon-start: var(--icon-sparkle);
+    }
+
+    .btn-download {
+      --icon-start: var(--icon-download);
+    }
+
+    .btn-mail {
+      --icon-start: var(--icon-mail);
+    }
+
+    .btn-clear {
+      --icon-start: var(--icon-trash);
+    }
+
+    .btn-close {
+      --icon: var(--icon-close);
+      --icon-style-alt: "Close";
+      padding: 0;
+    }
+
+    /* ---------- Copy Button + Accessible Live Bubble (see `copy-button` guide) ---------- */
+
+    .copy {
+      position: relative;
+      display: inline-flex;
+      flex: none;
+    }
+
+    .copy-button {
+      --icon: var(--icon-copy);
+      display: inline-grid;
+      place-items: center;
+      min-inline-size: 2.5rem;
+      min-block-size: 2.5rem;
+      padding: 0 0.65rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 0.5rem;
+      background: var(--surface-subtle);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+    }
+
+    .copy-button:not(:empty) {
+      display: inline-flex;
+      align-items: center;
+      --icon-start: var(--icon-copy);
+    }
+
+    .copy-button:hover {
+      background: color-mix(in oklab, var(--surface-subtle) 82%, var(--text));
+    }
+
+    .copy-button[data-copied] {
+      color: var(--success);
+      border-color: currentColor;
+      --icon: var(--icon-check);
+      --icon-start: var(--icon-check);
+    }
+
+    .copy-button[data-failed] {
+      color: var(--danger);
+      border-color: currentColor;
+    }
+
+    /* Keep live bubble in accessibility tree via opacity rather than display:none */
+    .tip {
+      --tip-color: var(--success);
+      position: absolute;
+      inset-block-end: calc(100% + 0.45rem);
+      inset-inline-start: 50%;
+      translate: -50% 0;
+      padding: 0.25rem 0.55rem;
+      border-radius: 0.375rem;
+      font: 600 0.78rem/1.35 system-ui, sans-serif;
+      white-space: nowrap;
+      color: var(--on-accent);
+      background: var(--tip-color);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .copy-button[data-copied] ~ .tip,
+    .copy-button[data-failed] ~ .tip {
+      animation: tip-fade 1.8s ease both;
+    }
+
+    .copy-button[data-failed] ~ .tip {
+      --tip-color: var(--danger);
+    }
+
+    @keyframes tip-fade {
+      0% { opacity: 0; translate: -50% 0.35rem; }
+      12%, 80% { opacity: 1; translate: -50% 0; }
+      100% { opacity: 0; translate: -50% -0.15rem; }
+    }
+
+    /* ---------- Status & Capability Callouts ---------- */
+
+    .payload-check {
+      padding: 0.6rem 0.75rem;
+      border-radius: 0.5rem;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 0.825rem;
+      color: var(--muted);
+    }
+
+    .status-msg {
+      min-block-size: 1.35rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    /* ---------- Received Shares Inbox ---------- */
+
+    .inbox-empty {
+      padding: 1.25rem;
+      border: 1px dashed var(--border-strong);
+      border-radius: 0.75rem;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .received-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.875rem;
+    }
+
+    .received-card {
+      display: grid;
+      gap: 0.65rem;
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      background: var(--surface);
+    }
+
+    .received-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .source-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .received-time {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .received-title {
+      font-size: 1rem;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .received-text {
+      font-size: 0.925rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .received-link {
+      display: inline-flex;
+      align-items: center;
+      max-inline-size: 100%;
+      color: var(--accent);
+      font-size: 0.875rem;
+      font-weight: 500;
+      overflow-wrap: anywhere;
+      --icon-start: var(--icon-link);
+    }
+
+    .received-files {
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .received-file {
+      display: grid;
+      gap: 0.5rem;
+      padding: 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      background: var(--surface-raised);
+    }
+
+    .received-file-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      font-size: 0.825rem;
+    }
+
+    .received-file-name {
+      font-weight: 600;
+      overflow-wrap: anywhere;
+      --icon-start: var(--icon-file);
+    }
+
+    .received-file img {
+      max-inline-size: 100%;
+      max-block-size: 11rem;
+      border-radius: 0.375rem;
+      object-fit: contain;
+      background: var(--surface-subtle);
+    }
+
+    .received-file pre {
+      margin: 0;
+      padding: 0.5rem 0.65rem;
+      border-radius: 0.375rem;
+      background: var(--surface-subtle);
+      font: 0.8rem/1.45 ui-monospace, "SF Mono", Menlo, monospace;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .sr-copy-source {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .divider-box {
+      padding-block-start: 1rem;
+      border-block-start: 1px solid var(--border);
+      display: grid;
+      gap: 0.875rem;
+    }
+
+    /* ---------- Fallback Share Modal Dialog (see `dialog` & `light-dismiss-a-dialog` guides) ---------- */
+
+    dialog {
+      padding: 0;
+      max-inline-size: min(32rem, calc(100vw - 2rem));
+      inline-size: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 0.875rem;
+      background: var(--surface-raised);
+      color: var(--text);
+      box-shadow: 0 1.25rem 3rem oklch(0% 0 0 / 0.3);
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: oklch(0% 0 0 / 0.45);
+      backdrop-filter: blur(2px);
+    }
+
+    .dialog-content {
+      padding: 1.25rem;
+      display: grid;
+      gap: 1rem;
+    }
+
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .fallback-box {
+      padding: 0.75rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.875rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .dialog-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+      }
+
+      .copy-button[data-copied] ~ .tip,
+      .copy-button[data-failed] ~ .tip {
+        animation-name: tip-reduced;
+      }
+
+      @keyframes tip-reduced {
+        0%, 80% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+    }
+
+    @media (forced-colors: active) {
+      .tip {
+        border: 1px solid CanvasText;
+        background: Canvas;
+        color: CanvasText;
+      }
+
+      .btn-primary {
+        border: 2px solid ButtonText;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <img src="./icon.svg" alt="" width="44" height="44">
+        <div>
+          <h1>Share Drop</h1>
+          <p class="subtitle">
+            Send text, links, and files to the operating system share sheet, and receive shared content from other apps.
+          </p>
+        </div>
+      </div>
+
+      <div class="capability-bar">
+        <span id="web-share-badge" class="badge icon-start" data-ready="false">Checking Web Share…</span>
+        <span id="share-target-badge" class="badge icon-start" data-ready="false">Checking Share Target…</span>
+        <button id="install-app-btn" type="button" class="btn btn-install icon-start" hidden>
+          Install app
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Outbound OS Sharing: navigator.share() + navigator.canShare() + fallback -->
+      <section class="panel" aria-labelledby="send-heading">
+        <div>
+          <h2 id="send-heading">Send to OS share sheet</h2>
+          <p class="panel-intro">
+            Validates the payload with <code>navigator.canShare()</code> and invokes <code>navigator.share()</code> directly from the click gesture, falling back to clipboard and file download when unavailable.
+          </p>
+        </div>
+
+        <form id="outbound-share-form" aria-labelledby="send-heading" novalidate>
+          <div class="field">
+            <label for="share-title">Title</label>
+            <input
+              id="share-title"
+              name="title"
+              type="text"
+              value="Field Notes: Trailhead Coordinates"
+            >
+          </div>
+
+          <div class="field">
+            <label for="share-text">Text</label>
+            <textarea id="share-text" name="text">Meet at the north ridge overlook at 08:30. Weather window looks clear through noon.</textarea>
+          </div>
+
+          <div class="field">
+            <label for="share-url">Link URL</label>
+            <div class="input-with-action">
+              <input
+                id="share-url"
+                name="url"
+                type="url"
+                value="https://web.dev/patterns/web-apps/share/"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+              >
+              <span class="copy">
+                <button
+                  type="button"
+                  class="copy-button icon"
+                  command="--copy"
+                  commandfor="share-url"
+                  aria-label="Copy link URL"
+                ></button>
+                <span class="tip" role="status"></span>
+              </span>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="checkbox-row">
+              <input id="include-card" name="includeCard" type="checkbox" checked>
+              <label for="include-card">Attach generated summary image (<code>share-card.png</code>)</label>
+            </div>
+            <div id="card-preview-box" class="card-preview">
+              <img id="card-preview-img" alt="Preview of generated share card">
+              <div class="card-preview-meta">
+                <strong>share-card.png</strong>
+                <span id="card-preview-size" class="hint">Preparing PNG attachment…</span>
+                <span class="hint">Pre-rendered ahead of click so user activation never expires.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="share-files">Additional files (optional)</label>
+            <input
+              id="share-files"
+              name="files"
+              type="file"
+              multiple
+              aria-describedby="share-files-hint"
+            >
+            <span id="share-files-hint" class="hint">
+              Select images, text files, or PDFs to test <code>navigator.canShare({ files })</code>.
+            </span>
+          </div>
+
+          <p id="payload-check" class="payload-check"></p>
+
+          <div class="actions-row">
+            <button id="share-submit-btn" type="submit" class="btn btn-primary btn-share icon-start">
+              Share…
+            </button>
+            <button
+              id="open-fallback-btn"
+              type="button"
+              class="btn"
+              command="show-modal"
+              commandfor="share-fallback-dialog"
+            >
+              Fallback options
+            </button>
+          </div>
+
+          <p id="share-status" class="status-msg" role="status"></p>
+        </form>
+      </section>
+
+      <!-- Inbound OS Sharing: manifest share_target + Service Worker POST + GET + Paste fallback -->
+      <section class="panel" aria-labelledby="receive-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="receive-heading">Received from other apps</h2>
+            <p class="panel-intro">
+              Displays shared text, links, and files delivered via <code>share_target</code> (<code>POST multipart/form-data</code> through <code>sw.js</code> or <code>GET</code> query params) or pasted from the clipboard.
+            </p>
+          </div>
+          <button id="clear-inbox-btn" type="button" class="btn btn-clear icon-start" hidden>
+            Clear all
+          </button>
+        </div>
+
+        <p id="inbox-status" class="status-msg" role="status"></p>
+
+        <div id="inbox-empty" class="inbox-empty">
+          No shared items yet. Share to this installed app from your OS share sheet, paste text or an image anywhere on this page, or send a test share below.
+        </div>
+
+        <ul id="received-list" class="received-list" role="list" hidden></ul>
+
+        <div class="divider-box">
+          <div>
+            <h3 id="incoming-form-heading">Import or simulate an incoming OS share</h3>
+            <p class="panel-intro">
+              Submits to <code>./demo.html?share-target</code> using the same <code>POST multipart/form-data</code> contract configured in <code>manifest.json</code>, and works as an in-app import fallback where OS Share Target is unavailable.
+            </p>
+          </div>
+
+          <div class="actions-row">
+            <button id="paste-clipboard-btn" type="button" class="btn btn-paste icon-start">
+              Paste from clipboard
+            </button>
+            <button id="load-sample-btn" type="button" class="btn btn-sample icon-start">
+              Load sample share with file
+            </button>
+          </div>
+
+          <form
+            id="incoming-share-form"
+            action="./demo.html?share-target"
+            method="POST"
+            enctype="multipart/form-data"
+            aria-labelledby="incoming-form-heading"
+          >
+            <div class="field">
+              <label for="incoming-title">Shared title</label>
+              <input id="incoming-title" name="title" type="text" placeholder="Article or note title">
+            </div>
+
+            <div class="field">
+              <label for="incoming-text">Shared text</label>
+              <textarea id="incoming-text" name="text" placeholder="Shared note, quote, or link snippet"></textarea>
+            </div>
+
+            <div class="field">
+              <label for="incoming-url">Shared URL</label>
+              <input
+                id="incoming-url"
+                name="url"
+                type="url"
+                placeholder="https://example.com/article"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+              >
+            </div>
+
+            <div class="field">
+              <label for="incoming-files">Shared files</label>
+              <input
+                id="incoming-files"
+                name="files"
+                type="file"
+                multiple
+                accept="image/*,text/*,application/pdf,.svg,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.json"
+              >
+            </div>
+
+            <div class="actions-row">
+              <button type="submit" class="btn btn-inbox icon-start">
+                Send to share target
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Native modal <dialog> fallback when navigator.share() or file sharing is unsupported -->
+  <dialog id="share-fallback-dialog" closedby="any" aria-labelledby="share-fallback-title">
+    <div class="dialog-content">
+      <div class="dialog-header">
+        <h2 id="share-fallback-title">Share options</h2>
+        <button
+          type="button"
+          class="btn btn-close icon"
+          command="close"
+          commandfor="share-fallback-dialog"
+        ></button>
+      </div>
+
+      <p id="fallback-reason" class="hint">
+        Copy the content or download attached files to share manually in any application.
+      </p>
+
+      <div class="field">
+        <span class="hint">Combined message</span>
+        <div id="fallback-summary-text" class="fallback-box"></div>
+        <div class="actions-row">
+          <span class="copy">
+            <button
+              type="button"
+              class="copy-button icon-start"
+              command="--copy"
+              commandfor="fallback-summary-text"
+              autofocus
+            >
+              Copy message
+            </button>
+            <span class="tip" role="status"></span>
+          </span>
+          <a id="fallback-mailto" class="btn btn-mail icon-start" href="mailto:">
+            Share via email
+          </a>
+        </div>
+      </div>
+
+      <div id="fallback-url-group" class="field">
+        <label for="fallback-url-input">Direct link</label>
+        <div class="input-with-action">
+          <input id="fallback-url-input" type="url" readonly>
+          <span class="copy">
+            <button
+              type="button"
+              class="copy-button icon"
+              command="--copy"
+              commandfor="fallback-url-input"
+              aria-label="Copy direct link"
+            ></button>
+            <span class="tip" role="status"></span>
+          </span>
+        </div>
+      </div>
+
+      <div id="fallback-files-group" class="field" hidden>
+        <span class="hint">Attached files</span>
+        <div id="fallback-files-list" class="received-files"></div>
+      </div>
+
+      <form method="dialog" class="dialog-footer">
+        <button type="submit" class="btn">Done</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script type="module">
+    const DB_NAME = 'os-content-sharing-db';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'incoming-shares';
+
+    const webShareBadge = document.querySelector('#web-share-badge');
+    const shareTargetBadge = document.querySelector('#share-target-badge');
+    const installAppBtn = document.querySelector('#install-app-btn');
+
+    const outboundForm = document.querySelector('#outbound-share-form');
+    const shareTitleInput = document.querySelector('#share-title');
+    const shareTextInput = document.querySelector('#share-text');
+    const shareUrlInput = document.querySelector('#share-url');
+    const includeCardCheckbox = document.querySelector('#include-card');
+    const cardPreviewBox = document.querySelector('#card-preview-box');
+    const cardPreviewImg = document.querySelector('#card-preview-img');
+    const cardPreviewSize = document.querySelector('#card-preview-size');
+    const shareFilesInput = document.querySelector('#share-files');
+    const payloadCheckEl = document.querySelector('#payload-check');
+    const shareSubmitBtn = document.querySelector('#share-submit-btn');
+    const openFallbackBtn = document.querySelector('#open-fallback-btn');
+    const shareStatus = document.querySelector('#share-status');
+
+    const clearInboxBtn = document.querySelector('#clear-inbox-btn');
+    const inboxStatus = document.querySelector('#inbox-status');
+    const inboxEmpty = document.querySelector('#inbox-empty');
+    const receivedList = document.querySelector('#received-list');
+
+    const pasteClipboardBtn = document.querySelector('#paste-clipboard-btn');
+    const loadSampleBtn = document.querySelector('#load-sample-btn');
+    const incomingForm = document.querySelector('#incoming-share-form');
+    const incomingTitleInput = document.querySelector('#incoming-title');
+    const incomingTextInput = document.querySelector('#incoming-text');
+    const incomingUrlInput = document.querySelector('#incoming-url');
+    const incomingFilesInput = document.querySelector('#incoming-files');
+
+    const fallbackDialog = document.querySelector('#share-fallback-dialog');
+    const fallbackReason = document.querySelector('#fallback-reason');
+    const fallbackSummaryText = document.querySelector('#fallback-summary-text');
+    const fallbackMailto = document.querySelector('#fallback-mailto');
+    const fallbackUrlGroup = document.querySelector('#fallback-url-group');
+    const fallbackUrlInput = document.querySelector('#fallback-url-input');
+    const fallbackFilesGroup = document.querySelector('#fallback-files-group');
+    const fallbackFilesList = document.querySelector('#fallback-files-list');
+
+    let preparedCardFile = null;
+    let cardPreviewObjectUrl = '';
+    let fallbackObjectUrls = [];
+    let inboxObjectUrls = [];
+    let inMemoryShares = [];
+    let lastLiveMessage = '';
+
+    /* ---------- Utilities ---------- */
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    // Validate external URLs before rendering links or passing to navigator.share().
+    function normalizeHttpUrl(rawUrl, allowRelative = false) {
+      const trimmed = String(rawUrl ?? '').trim();
+      if (!trimmed) return '';
+      try {
+        const parsed = allowRelative ? new URL(trimmed, location.href) : new URL(trimmed);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          return parsed.href;
+        }
+      } catch {
+        // Ignore unparseable URLs.
+      }
+      return '';
+    }
+
+    // Many native mobile apps append the shared link inside `text` instead of `url`.
+    function extractEmbeddedUrl(text, explicitUrl) {
+      const safeExplicit = normalizeHttpUrl(explicitUrl);
+      if (safeExplicit) return { cleanText: text, resolvedUrl: safeExplicit };
+
+      const urlMatch = String(text ?? '').match(/https?:\/\/[^\s<>")]+/i);
+      if (!urlMatch) return { cleanText: text, resolvedUrl: '' };
+
+      const candidate = normalizeHttpUrl(urlMatch[0]);
+      if (!candidate) return { cleanText: text, resolvedUrl: '' };
+
+      const cleanText = String(text).replace(urlMatch[0], '').trim();
+      return { cleanText, resolvedUrl: candidate };
+    }
+
+    function announce(element, text) {
+      let message = text;
+      // Append non-breaking space on identical consecutive announcements so VoiceOver still speaks them.
+      if (message && message === lastLiveMessage) {
+        message += '\u00A0';
+      }
+      lastLiveMessage = message;
+      element.textContent = message;
+    }
+
+    /* ---------- Copy Button Engine (Invoker Commands + Async Clipboard) ---------- */
+
+    const copyTimers = new WeakMap();
+
+    function reportCopy(button, ok) {
+      const tip = button.nextElementSibling;
+      if (!tip) return;
+      clearTimeout(copyTimers.get(button));
+      button.removeAttribute('data-copied');
+      button.removeAttribute('data-failed');
+      let message = ok ? 'Copied' : 'Copy failed';
+      if (message === lastLiveMessage) message += '\u00A0';
+      lastLiveMessage = message;
+
+      tip.textContent = '';
+      void button.offsetWidth;
+      button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+      requestAnimationFrame(() => {
+        tip.textContent = message;
+      });
+
+      copyTimers.set(
+        button,
+        setTimeout(() => {
+          button.removeAttribute('data-copied');
+          button.removeAttribute('data-failed');
+          tip.textContent = '';
+        }, 2000)
+      );
+    }
+
+    async function copyFromTarget(button, target) {
+      const text = target.matches('input, textarea')
+        ? target.value.trim()
+        : target.innerText.trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        reportCopy(button, true);
+      } catch {
+        reportCopy(button, false);
+      }
+    }
+
+    document.addEventListener(
+      'command',
+      (event) => {
+        if (event.command === '--copy') {
+          copyFromTarget(event.source, event.target);
+        } else if (event.source === openFallbackBtn) {
+          populateFallbackDialog(
+            buildOutboundPayload(),
+            'Copy the content or download attached files to share manually in any application.'
+          );
+        }
+      },
+      true
+    );
+
+    // Fallback for browsers without Invoker Commands (`CommandEvent`).
+    if (!('CommandEvent' in window)) {
+      document.addEventListener('click', (event) => {
+        const button = event.target.closest('button[command]');
+        if (!button) return;
+        const cmd = button.getAttribute('command');
+        const target = document.getElementById(button.getAttribute('commandfor'));
+        if (!target) return;
+
+        if (cmd === '--copy') {
+          copyFromTarget(button, target);
+        } else if (cmd === 'show-modal' && target instanceof HTMLDialogElement) {
+          if (button === openFallbackBtn) {
+            populateFallbackDialog(
+              buildOutboundPayload(),
+              'Copy the content or download attached files to share manually in any application.'
+            );
+          }
+          target.showModal();
+        } else if (cmd === 'close' && target instanceof HTMLDialogElement) {
+          target.close();
+        }
+      });
+    }
+
+    // Light-dismiss fallback for browsers without `<dialog closedby="any">`.
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      fallbackDialog.addEventListener('click', (event) => {
+        if (event.target !== fallbackDialog) return;
+        const rect = fallbackDialog.getBoundingClientRect();
+        const inside =
+          rect.top <= event.clientY &&
+          event.clientY <= rect.top + rect.height &&
+          rect.left <= event.clientX &&
+          event.clientX <= rect.left + rect.width;
+        if (!inside) fallbackDialog.close();
+      });
+    }
+
+    fallbackDialog.addEventListener('close', () => {
+      fallbackDialog.returnValue = '';
+      for (const url of fallbackObjectUrls) URL.revokeObjectURL(url);
+      fallbackObjectUrls = [];
+    });
+
+    /* ---------- Pre-rendered PNG Card Attachment (Preserves User Activation) ---------- */
+
+    function wrapCanvasLines(ctx, text, maxWidth, maxLines) {
+      const words = String(text || '').split(/\s+/).filter(Boolean);
+      const lines = [];
+      let current = '';
+      for (const word of words) {
+        const candidate = current ? `${current} ${word}` : word;
+        if (ctx.measureText(candidate).width <= maxWidth || !current) {
+          current = candidate;
+        } else {
+          lines.push(current);
+          current = word;
+          if (lines.length === maxLines - 1) break;
+        }
+      }
+      if (current && lines.length < maxLines) lines.push(current);
+      return lines;
+    }
+
+    async function renderSummaryCardPng(title, text, url) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 720;
+      canvas.height = 380;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+
+      const grad = ctx.createLinearGradient(0, 0, 720, 380);
+      grad.addColorStop(0, '#1d3587');
+      grad.addColorStop(1, '#3157d5');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 720, 380);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.beginPath();
+      ctx.roundRect(28, 28, 664, 324, 20);
+      ctx.fill();
+
+      ctx.fillStyle = '#bcd0ff';
+      ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+      ctx.fillText('SHARE DROP · SUMMARY CARD', 56, 76);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 30px system-ui, -apple-system, sans-serif';
+      const titleLines = wrapCanvasLines(ctx, title || 'Untitled share', 608, 2);
+      let y = 126;
+      for (const line of titleLines) {
+        ctx.fillText(line, 56, y);
+        y += 38;
+      }
+
+      ctx.fillStyle = '#e7eeff';
+      ctx.font = '400 21px system-ui, -apple-system, sans-serif';
+      const bodyLines = wrapCanvasLines(ctx, text || '', 608, 3);
+      y += 10;
+      for (const line of bodyLines) {
+        ctx.fillText(line, 56, y);
+        y += 30;
+      }
+
+      if (url) {
+        ctx.fillStyle = '#bcd0ff';
+        ctx.font = '500 17px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText(url.slice(0, 62), 56, 322);
+      }
+
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!blob) return null;
+      return new File([blob], 'share-card.png', { type: 'image/png' });
+    }
+
+    let cardRenderTimer;
+    async function refreshPreparedCard() {
+      cardPreviewBox.hidden = !includeCardCheckbox.checked;
+      if (!includeCardCheckbox.checked) {
+        preparedCardFile = null;
+        updatePayloadStatus();
+        return;
+      }
+
+      const file = await renderSummaryCardPng(
+        shareTitleInput.value.trim(),
+        shareTextInput.value.trim(),
+        shareUrlInput.value.trim()
+      );
+      if (!file) return;
+
+      preparedCardFile = file;
+      if (cardPreviewObjectUrl) URL.revokeObjectURL(cardPreviewObjectUrl);
+      cardPreviewObjectUrl = URL.createObjectURL(file);
+      cardPreviewImg.src = cardPreviewObjectUrl;
+      cardPreviewSize.textContent = `image/png · ${formatBytes(file.size)}`;
+      updatePayloadStatus();
+    }
+
+    function scheduleCardRefresh() {
+      clearTimeout(cardRenderTimer);
+      cardRenderTimer = setTimeout(refreshPreparedCard, 120);
+    }
+
+    /* ---------- Outbound Web Share (`navigator.share` + `navigator.canShare`) ---------- */
+
+    function buildOutboundPayload() {
+      const title = shareTitleInput.value.trim();
+      const text = shareTextInput.value.trim();
+      const rawUrl = shareUrlInput.value.trim();
+      const url = normalizeHttpUrl(rawUrl, true);
+
+      const files = [];
+      if (includeCardCheckbox.checked && preparedCardFile) {
+        files.push(preparedCardFile);
+      }
+      if (shareFilesInput.files) {
+        files.push(...Array.from(shareFilesInput.files));
+      }
+
+      return { title, text, url, rawUrl, files };
+    }
+
+    function toShareData(payload) {
+      const data = {};
+      if (payload.title) data.title = payload.title;
+      if (payload.text) data.text = payload.text;
+      if (payload.url) data.url = payload.url;
+      if (payload.files?.length) data.files = payload.files;
+      return data;
+    }
+
+    function evaluateShareSupport(payload) {
+      const shareData = toShareData(payload);
+      const hasAnyField = Object.keys(shareData).length > 0;
+      if (!hasAnyField) {
+        return { supported: false, shareData, reason: 'Enter a title, text, link, or file to share.' };
+      }
+
+      if (payload.rawUrl && !payload.url) {
+        return { supported: false, shareData, reason: 'Enter a valid http:// or https:// link URL.' };
+      }
+
+      // Feature-detect with `in` on navigator so prototype methods are detected cleanly.
+      if (!('share' in navigator)) {
+        return {
+          supported: false,
+          shareData,
+          reason: 'navigator.share() is unavailable in this browser; Share… will open copy and download options.',
+        };
+      }
+
+      if (payload.files?.length) {
+        if (!('canShare' in navigator) || !navigator.canShare({ files: payload.files })) {
+          return {
+            supported: false,
+            shareData,
+            reason: 'File sharing is not supported for these files here; Share… will offer file downloads and clipboard copy.',
+          };
+        }
+      }
+
+      if ('canShare' in navigator && !navigator.canShare(shareData)) {
+        return {
+          supported: false,
+          shareData,
+          reason: 'This combination of fields was rejected by navigator.canShare(); Share… will use fallback options.',
+        };
+      }
+
+      const parts = [];
+      if (shareData.title || shareData.text) parts.push('text');
+      if (shareData.url) parts.push('link');
+      if (shareData.files) {
+        parts.push(`${shareData.files.length} ${shareData.files.length === 1 ? 'file' : 'files'}`);
+      }
+      return {
+        supported: true,
+        shareData,
+        reason: `Ready for OS share sheet (${parts.join(', ')}) — validated${'canShare' in navigator ? ' with navigator.canShare()' : ''}.`,
+      };
+    }
+
+    function updatePayloadStatus() {
+      const check = evaluateShareSupport(buildOutboundPayload());
+      payloadCheckEl.textContent = check.reason;
+    }
+
+    function populateFallbackDialog(payload, reasonText) {
+      for (const url of fallbackObjectUrls) URL.revokeObjectURL(url);
+      fallbackObjectUrls = [];
+
+      fallbackReason.textContent = reasonText;
+
+      const summaryParts = [payload.title, payload.text, payload.url || payload.rawUrl].filter(Boolean);
+      fallbackSummaryText.textContent = summaryParts.join('\n\n') || '(No text content)';
+
+      const resolvedUrl = payload.url || '';
+      fallbackUrlGroup.hidden = !resolvedUrl;
+      fallbackUrlInput.value = resolvedUrl;
+
+      const mailSubject = encodeURIComponent(payload.title || 'Shared from Share Drop');
+      const mailBody = encodeURIComponent([payload.text, resolvedUrl].filter(Boolean).join('\n\n'));
+      fallbackMailto.href = `mailto:?subject=${mailSubject}&body=${mailBody}`;
+
+      fallbackFilesList.replaceChildren();
+      const files = payload.files ?? [];
+      fallbackFilesGroup.hidden = files.length === 0;
+
+      for (const file of files) {
+        const objectUrl = URL.createObjectURL(file);
+        fallbackObjectUrls.push(objectUrl);
+
+        const row = document.createElement('div');
+        row.className = 'received-file';
+
+        const header = document.createElement('div');
+        header.className = 'received-file-header';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'received-file-name icon-start';
+        nameSpan.textContent = `${file.name} (${formatBytes(file.size)})`;
+
+        const downloadLink = document.createElement('a');
+        downloadLink.className = 'btn btn-download icon-start';
+        downloadLink.href = objectUrl;
+        downloadLink.download = file.name || 'shared-file';
+        downloadLink.textContent = 'Download';
+
+        header.append(nameSpan, downloadLink);
+        row.append(header);
+        fallbackFilesList.append(row);
+      }
+    }
+
+    async function sharePayload(payload, triggerBtn, statusElement = shareStatus) {
+      if (triggerBtn.getAttribute('aria-disabled') === 'true') return;
+
+      if (payload.rawUrl && !payload.url) {
+        shareUrlInput.focus();
+        announce(statusElement, 'Please enter a valid http:// or https:// URL before sharing.');
+        return;
+      }
+
+      const check = evaluateShareSupport(payload);
+      if (Object.keys(check.shareData).length === 0) {
+        announce(statusElement, 'Add text, a link, or at least one file before sharing.');
+        return;
+      }
+
+      if (!check.supported) {
+        populateFallbackDialog(payload, check.reason);
+        fallbackDialog.showModal();
+        announce(statusElement, 'Opened fallback share options.');
+        return;
+      }
+
+      // Use aria-disabled instead of disabled so keyboard focus remains on the Share button.
+      triggerBtn.setAttribute('aria-disabled', 'true');
+      try {
+        // Call navigator.share() immediately without preceding network awaits to preserve transient activation.
+        await navigator.share(check.shareData);
+        announce(statusElement, 'Content handed off to the system share sheet.');
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          // Dismissing the OS share sheet is an intentional user choice, not a failure.
+          announce(statusElement, 'Sharing canceled.');
+        } else {
+          populateFallbackDialog(
+            payload,
+            'The system share sheet could not complete this share. Use copy or download instead.'
+          );
+          fallbackDialog.showModal();
+          announce(statusElement, 'System share unavailable; opened fallback share options.');
+        }
+      } finally {
+        triggerBtn.removeAttribute('aria-disabled');
+      }
+    }
+
+    outboundForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      sharePayload(buildOutboundPayload(), shareSubmitBtn, shareStatus);
+    });
+
+    for (const el of [shareTitleInput, shareTextInput, shareUrlInput]) {
+      el.addEventListener('input', () => {
+        updatePayloadStatus();
+        scheduleCardRefresh();
+      });
+    }
+    includeCardCheckbox.addEventListener('change', refreshPreparedCard);
+    shareFilesInput.addEventListener('change', updatePayloadStatus);
+
+    /* ---------- Inbound Share Storage & Rendering (`app-share-targets`) ---------- */
+
+    function openShareDb() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+          reject(new Error('IndexedDB unavailable'));
+          return;
+        }
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function addReceivedShare(record) {
+      try {
+        const db = await openShareDb();
+        try {
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).add(record);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+          return;
+        } finally {
+          db.close();
+        }
+      } catch {
+        inMemoryShares.push({ ...record, id: Date.now() + Math.random() });
+      }
+    }
+
+    async function getAllReceivedShares() {
+      try {
+        const db = await openShareDb();
+        try {
+          const items = await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readonly');
+            const req = tx.objectStore(STORE_NAME).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+          });
+          return items.sort((a, b) => (b.receivedAt || 0) - (a.receivedAt || 0));
+        } finally {
+          db.close();
+        }
+      } catch {
+        return [...inMemoryShares].sort((a, b) => (b.receivedAt || 0) - (a.receivedAt || 0));
+      }
+    }
+
+    async function deleteReceivedShare(id) {
+      try {
+        const db = await openShareDb();
+        try {
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).delete(id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } finally {
+          db.close();
+        }
+      } catch {
+        inMemoryShares = inMemoryShares.filter((item) => item.id !== id);
+      }
+    }
+
+    async function clearAllReceivedShares() {
+      try {
+        const db = await openShareDb();
+        try {
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        } finally {
+          db.close();
+        }
+      } catch {
+        inMemoryShares = [];
+      }
+    }
+
+    function describeSource(source) {
+      switch (source) {
+        case 'share-target-post':
+          return 'Share Target (POST)';
+        case 'share-target-get':
+          return 'Share Target (GET)';
+        case 'clipboard':
+          return 'Clipboard Paste';
+        default:
+          return 'Local Import';
+      }
+    }
+
+    async function renderInbox() {
+      for (const url of inboxObjectUrls) URL.revokeObjectURL(url);
+      inboxObjectUrls = [];
+
+      const items = await getAllReceivedShares();
+      receivedList.replaceChildren();
+
+      const isEmpty = items.length === 0;
+      inboxEmpty.hidden = !isEmpty;
+      receivedList.hidden = isEmpty;
+      clearInboxBtn.hidden = isEmpty;
+
+      for (const item of items) {
+        const { cleanText, resolvedUrl } = extractEmbeddedUrl(item.text, item.url);
+        const files = Array.isArray(item.files) ? item.files : [];
+
+        const li = document.createElement('li');
+        li.className = 'received-card';
+
+        const top = document.createElement('div');
+        top.className = 'received-card-top';
+
+        const badge = document.createElement('span');
+        badge.className = 'source-tag';
+        badge.textContent = describeSource(item.source);
+
+        const time = document.createElement('time');
+        time.className = 'received-time';
+        if (item.receivedAt) {
+          const date = new Date(item.receivedAt);
+          time.dateTime = date.toISOString();
+          time.textContent = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        top.append(badge, time);
+        li.append(top);
+
+        if (item.title) {
+          const titleEl = document.createElement('div');
+          titleEl.className = 'received-title';
+          titleEl.textContent = item.title;
+          li.append(titleEl);
+        }
+
+        if (cleanText) {
+          const textEl = document.createElement('p');
+          textEl.className = 'received-text';
+          textEl.textContent = cleanText;
+          li.append(textEl);
+        }
+
+        if (resolvedUrl) {
+          const linkEl = document.createElement('a');
+          linkEl.className = 'received-link icon-start';
+          linkEl.href = resolvedUrl;
+          linkEl.target = '_blank';
+          linkEl.rel = 'noopener noreferrer';
+          linkEl.textContent = resolvedUrl;
+          li.append(linkEl);
+        } else if (item.url) {
+          // Never render non-HTTP(S) schemes from untrusted external apps as clickable links.
+          const unsafeUrlText = document.createElement('p');
+          unsafeUrlText.className = 'hint';
+          unsafeUrlText.textContent = `Unverified URL scheme: ${item.url}`;
+          li.append(unsafeUrlText);
+        }
+
+        if (files.length > 0) {
+          const filesWrap = document.createElement('div');
+          filesWrap.className = 'received-files';
+
+          for (const file of files) {
+            if (!(file instanceof Blob)) continue;
+            const fileBox = document.createElement('div');
+            fileBox.className = 'received-file';
+
+            const objectUrl = URL.createObjectURL(file);
+            inboxObjectUrls.push(objectUrl);
+
+            const fileHeader = document.createElement('div');
+            fileHeader.className = 'received-file-header';
+
+            const fileName = document.createElement('span');
+            fileName.className = 'received-file-name icon-start';
+            const displayName = file.name || 'shared-item';
+            fileName.textContent = `${displayName} (${formatBytes(file.size)})`;
+
+            const downloadBtn = document.createElement('a');
+            downloadBtn.className = 'btn btn-download icon-start';
+            downloadBtn.href = objectUrl;
+            downloadBtn.download = displayName;
+            downloadBtn.textContent = 'Save';
+
+            fileHeader.append(fileName, downloadBtn);
+            fileBox.append(fileHeader);
+
+            if (file.type.startsWith('image/')) {
+              const img = document.createElement('img');
+              img.src = objectUrl;
+              img.alt = `Shared image ${displayName}`;
+              fileBox.append(img);
+            } else if (
+              file.type.startsWith('text/') ||
+              file.type === 'application/json' ||
+              /\.(txt|md|csv|json)$/i.test(displayName)
+            ) {
+              try {
+                const snippet = (await file.slice(0, 600).text()).trim();
+                if (snippet) {
+                  const pre = document.createElement('pre');
+                  pre.textContent = snippet.length >= 600 ? `${snippet}…` : snippet;
+                  fileBox.append(pre);
+                }
+              } catch {
+                // Ignore unreadable blob slices.
+              }
+            }
+
+            filesWrap.append(fileBox);
+          }
+          li.append(filesWrap);
+        }
+
+        const copySourceId = `received-copy-${item.id}`;
+        const copySource = document.createElement('div');
+        copySource.id = copySourceId;
+        copySource.className = 'sr-copy-source';
+        copySource.textContent = [item.title, cleanText, resolvedUrl].filter(Boolean).join('\n\n');
+        li.append(copySource);
+
+        const actions = document.createElement('div');
+        actions.className = 'actions-row';
+
+        const reshareBtn = document.createElement('button');
+        reshareBtn.type = 'button';
+        reshareBtn.className = 'btn btn-share icon-start';
+        reshareBtn.textContent = 'Share…';
+        reshareBtn.addEventListener('click', () => {
+          sharePayload(
+            {
+              title: item.title || '',
+              text: cleanText || '',
+              url: resolvedUrl || '',
+              rawUrl: resolvedUrl || '',
+              files: files.filter((f) => f instanceof File),
+            },
+            reshareBtn,
+            inboxStatus
+          );
+        });
+        actions.append(reshareBtn);
+
+        if (copySource.textContent) {
+          const copyWrap = document.createElement('span');
+          copyWrap.className = 'copy';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'copy-button icon-start';
+          copyBtn.setAttribute('command', '--copy');
+          copyBtn.setAttribute('commandfor', copySourceId);
+          copyBtn.setAttribute('aria-label', `Copy ${item.title || 'received share'}`);
+          copyBtn.textContent = 'Copy';
+
+          const tip = document.createElement('span');
+          tip.className = 'tip';
+          tip.setAttribute('role', 'status');
+
+          copyWrap.append(copyBtn, tip);
+          actions.append(copyWrap);
+        }
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn btn-clear icon-start';
+        removeBtn.setAttribute('aria-label', `Remove ${item.title || 'received share'}`);
+        removeBtn.textContent = 'Remove';
+        removeBtn.addEventListener('click', async () => {
+          await deleteReceivedShare(item.id);
+          await renderInbox();
+          announce(inboxStatus, 'Removed shared item.');
+        });
+        actions.append(removeBtn);
+
+        li.append(actions);
+        receivedList.append(li);
+      }
+    }
+
+    clearInboxBtn.addEventListener('click', async () => {
+      await clearAllReceivedShares();
+      await renderInbox();
+      announce(inboxStatus, 'Cleared all received shares.');
+    });
+
+    /* ---------- Ingest Incoming Shares (POST redirect, GET params, Clipboard Paste, Form) ---------- */
+
+    async function consumeUrlShareParams() {
+      const url = new URL(location.href);
+      const params = url.searchParams;
+
+      const fromPostRedirect = params.has('shared');
+      const getTitle = (params.get('title') ?? '').trim();
+      const getText = (params.get('text') ?? '').trim();
+      const getUrl = (params.get('url') ?? '').trim();
+      const hasGetShare = Boolean(getTitle || getText || getUrl);
+
+      if (hasGetShare) {
+        await addReceivedShare({
+          title: getTitle,
+          text: getText,
+          url: getUrl,
+          files: [],
+          source: 'share-target-get',
+          receivedAt: Date.now(),
+        });
+      }
+
+      if (fromPostRedirect || hasGetShare || params.has('share-target')) {
+        params.delete('shared');
+        params.delete('share-target');
+        params.delete('title');
+        params.delete('text');
+        params.delete('url');
+        const cleanHref = `${url.pathname}${params.size ? `?${params}` : ''}${url.hash}`;
+        history.replaceState(null, '', cleanHref);
+
+        if (fromPostRedirect || hasGetShare) {
+          announce(inboxStatus, 'Received shared content into inbox.');
+        }
+      }
+    }
+
+    // Fallback when Service Worker does not yet control the page (or in non-SW environments).
+    incomingForm.addEventListener('submit', async (event) => {
+      const formData = new FormData(incomingForm);
+      const title = String(formData.get('title') ?? '').trim();
+      const text = String(formData.get('text') ?? '').trim();
+      const url = String(formData.get('url') ?? '').trim();
+      const files = formData
+        .getAll('files')
+        .filter((entry) => entry instanceof File && (entry.size > 0 || entry.name !== ''));
+
+      if (!title && !text && !url && files.length === 0) {
+        event.preventDefault();
+        incomingTitleInput.focus();
+        announce(inboxStatus, 'Enter text, a URL, or select a file to send to the share target.');
+        return;
+      }
+
+      // When `sw.js` controls this page, allow the real POST multipart/form-data navigation to run!
+      if (navigator.serviceWorker?.controller) {
+        return;
+      }
+
+      event.preventDefault();
+      await addReceivedShare({
+        title,
+        text,
+        url,
+        files,
+        source: 'local-import',
+        receivedAt: Date.now(),
+      });
+      incomingForm.reset();
+      await renderInbox();
+      announce(inboxStatus, 'Imported shared item locally (Service Worker not active).');
+    });
+
+    loadSampleBtn.addEventListener('click', () => {
+      incomingTitleInput.value = 'Architecture diagram & spec notes';
+      incomingTextInput.value = 'Captured from another app: review the bidirectional share flow before launch.';
+      incomingUrlInput.value = 'https://w3c.github.io/web-share-target/';
+
+      const noteContent = [
+        '# Shared Launch Checklist',
+        '- Validate ShareData with navigator.canShare()',
+        '- Handle POST multipart/form-data in sw.js and redirect with 303 See Other',
+        '- Provide clipboard and download fallbacks when unsupported',
+      ].join('\n');
+      const sampleFile = new File([noteContent], 'launch-checklist.md', { type: 'text/markdown' });
+
+      if ('DataTransfer' in window) {
+        const dt = new DataTransfer();
+        dt.items.add(sampleFile);
+        incomingFilesInput.files = dt.files;
+      }
+      announce(inboxStatus, 'Loaded sample share payload with launch-checklist.md. Activate "Send to share target" to test.');
+    });
+
+    // Clipboard paste fallback for browsers without `app-share-targets` (Safari, Firefox, non-installed tabs).
+    async function ingestPastedContent({ text = '', files = [] }) {
+      const trimmed = text.trim();
+      if (!trimmed && files.length === 0) {
+        announce(inboxStatus, 'Clipboard did not contain shareable text or files.');
+        return;
+      }
+      const { cleanText, resolvedUrl } = extractEmbeddedUrl(trimmed, '');
+      await addReceivedShare({
+        title: files.length > 0 ? `Pasted ${files[0].name || 'attachment'}` : 'Pasted from clipboard',
+        text: cleanText,
+        url: resolvedUrl,
+        files,
+        source: 'clipboard',
+        receivedAt: Date.now(),
+      });
+      await renderInbox();
+      announce(inboxStatus, 'Added clipboard content to received shares.');
+    }
+
+    document.addEventListener('paste', (event) => {
+      if (event.target.matches('input, textarea, [contenteditable="true"]')) return;
+      const dt = event.clipboardData;
+      if (!dt) return;
+      const files = Array.from(dt.files || []);
+      const text = dt.getData('text/plain') || '';
+      if (!text && files.length === 0) return;
+      event.preventDefault();
+      ingestPastedContent({ text, files });
+    });
+
+    pasteClipboardBtn.addEventListener('click', async () => {
+      try {
+        if ('clipboard' in navigator && 'read' in navigator.clipboard) {
+          const items = await navigator.clipboard.read();
+          const files = [];
+          let text = '';
+          for (const item of items) {
+            for (const type of item.types) {
+              if (type === 'text/plain' && !text) {
+                const blob = await item.getType(type);
+                text = await blob.text();
+              } else if (type.startsWith('image/')) {
+                const blob = await item.getType(type);
+                const ext = type.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'png';
+                files.push(new File([blob], `clipboard-image.${ext}`, { type }));
+              }
+            }
+          }
+          await ingestPastedContent({ text, files });
+          return;
+        }
+        if ('clipboard' in navigator && 'readText' in navigator.clipboard) {
+          const text = await navigator.clipboard.readText();
+          await ingestPastedContent({ text, files: [] });
+          return;
+        }
+        announce(inboxStatus, 'Press Ctrl+V or Cmd+V on the page to paste shared text or images.');
+      } catch {
+        announce(inboxStatus, 'Clipboard read permission denied. Press Ctrl+V or Cmd+V on the page instead.');
+      }
+    });
+
+    /* ---------- Capability Badges, Service Worker & Progressive Install ---------- */
+
+    function updateCapabilityBadges() {
+      const hasShare = 'share' in navigator;
+      let hasFileShare = false;
+      if (hasShare && 'canShare' in navigator) {
+        try {
+          hasFileShare = navigator.canShare({
+            files: [new File(['probe'], 'probe.txt', { type: 'text/plain' })],
+          });
+        } catch {
+          hasFileShare = false;
+        }
+      }
+
+      webShareBadge.dataset.ready = String(hasShare);
+      webShareBadge.textContent = hasShare
+        ? hasFileShare
+          ? 'Web Share: text, links & files'
+          : 'Web Share: text & links'
+        : 'Web Share: fallback mode';
+    }
+
+    async function initServiceWorkerAndInstall() {
+      const isHttp = location.protocol === 'https:' || location.protocol === 'http:';
+      if ('serviceWorker' in navigator && isHttp) {
+        try {
+          await navigator.serviceWorker.register('./sw.js', { scope: './' });
+          await navigator.serviceWorker.ready;
+          const updateSwBadge = () => {
+            const controlled = Boolean(navigator.serviceWorker.controller);
+            shareTargetBadge.dataset.ready = String(controlled);
+            shareTargetBadge.textContent = controlled
+              ? 'Share Target SW: active'
+              : 'Share Target SW: activating…';
+          };
+          updateSwBadge();
+          navigator.serviceWorker.addEventListener('controllerchange', updateSwBadge);
+        } catch {
+          shareTargetBadge.dataset.ready = 'false';
+          shareTargetBadge.textContent = 'Share Target: local fallback';
+        }
+      } else {
+        shareTargetBadge.dataset.ready = 'false';
+        shareTargetBadge.textContent = 'Share Target: local fallback';
+      }
+
+      const supportsWebInstall = typeof Navigator.prototype.install === 'function';
+      let deferredInstallPrompt;
+
+      if (supportsWebInstall) {
+        installAppBtn.hidden = false;
+      }
+
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        if (!supportsWebInstall) {
+          installAppBtn.hidden = false;
+        }
+      });
+
+      installAppBtn.addEventListener('click', async () => {
+        if (installAppBtn.getAttribute('aria-disabled') === 'true') return;
+        installAppBtn.setAttribute('aria-disabled', 'true');
+        try {
+          if (supportsWebInstall) {
+            await navigator.install();
+            installAppBtn.hidden = true;
+            announce(inboxStatus, 'App installed — Share Drop can now receive OS shares.');
+          } else if (deferredInstallPrompt) {
+            const promptEvent = deferredInstallPrompt;
+            deferredInstallPrompt = undefined;
+            await promptEvent.prompt();
+            const { outcome } = await promptEvent.userChoice;
+            if (outcome === 'accepted') {
+              installAppBtn.hidden = true;
+              announce(inboxStatus, 'App installed — Share Drop can now receive OS shares.');
+            }
+          }
+        } catch (error) {
+          if (error.name !== 'AbortError') {
+            announce(inboxStatus, 'App installation could not start in this browser.');
+          }
+        } finally {
+          installAppBtn.removeAttribute('aria-disabled');
+        }
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = undefined;
+        installAppBtn.hidden = true;
+      });
+    }
+
+    /* ---------- Boot ---------- */
+
+    updateCapabilityBadges();
+    await refreshPreparedCard();
+    await consumeUrlShareParams();
+    await renderInbox();
+    await initServiceWorkerAndInstall();
+  </script>
+</body>
+</html>
