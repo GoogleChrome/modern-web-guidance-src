@@ -223,6 +223,21 @@ describe('reconcileAndUploadManifest', () => {
     assert.equal(store.getSavedManifest()?.[0].a11yStats.guidedPassed, 1);
     assert.equal(store.getSavedManifest()?.[1].a11yStats.guidedPassed, 0);
   });
+
+  test('ignores non-suite prefixes like legacy-scan/ and single_task/', async () => {
+    const store = makeManifestBucket([], {
+      'nightly-2026-10-20_07-00-00-codex_cli': sampleEvals(true),
+      'legacy-scan': { unexpected: true },
+      single_task: { unexpected: true },
+    });
+
+    await reconcileAndUploadManifest(store.bucket, null, null);
+    assert.deepEqual(store.downloadedSuites, ['nightly-2026-10-20_07-00-00-codex_cli']);
+    assert.deepEqual(
+      store.getSavedManifest()?.map((e: { testId: string }) => e.testId),
+      ['nightly-2026-10-20_07-00-00-codex_cli'],
+    );
+  });
 });
 
 describe('upload-suite CLI validation guards', () => {

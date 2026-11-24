@@ -5,7 +5,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { rootDir } from '../../core/paths.ts';
-import { checkoutPublished, cloneDir, DEPLOY_EVENT, publishPublicEvals, remoteHead, repoFromRemoteUrl, requestPagesDeployment } from './publish.ts';
+import {
+  checkoutPublished,
+  cloneDir,
+  DEPLOY_EVENT,
+  publishLegacyScanData,
+  publishPublicEvals,
+  remoteHead,
+  repoFromRemoteUrl,
+  requestPagesDeployment,
+} from './publish.ts';
 
 const TEST_USER = { name: 'Example Publisher', email: 'publisher@example.invalid' };
 const cacheDirs: string[] = [];
@@ -222,5 +231,57 @@ describe('publishPublicEvals + checkoutPublished', () => {
     execFileSync('git', ['clone', '--quiet', '--branch', 'gh-pages', bare, inspect]);
     assert.equal(fs.readFileSync(path.join(inspect, 'index.html'), 'utf8'), '<html>v2 from someone else</html>\n', 'the other change survived');
     assert.ok(!fs.existsSync(path.join(inspect, 'public-evals', 'suite-1')), 'our racing publish did not land');
+  });
+
+  test('publishLegacyScanData updates legacy-scan/data.json without clobbering dashboard or public-evals', async () => {
+    const bare = makeBareRemote();
+    seedBranchFile(bare, 'index.html', '<html>dashboard</html>\n');
+    const firstEvals = makeOutDir({
+      'suites.gen.json': '[{"testId":"suite-1"}]\n',
+      'suite-1/evals.json': '{"n":1}\n',
+    });
+    const seedHead = remoteHead(bare);
+    await publishPublicEvals(firstEvals, {
+      repoUrl: bare,
+      message: 'publish suite-1',
+      expectedHead: seedHead,
+      user: TEST_USER,
+    });
+
+    const beforeScanHead = remoteHead(bare);
+    assert.ok(beforeScanHead);
+    const dataFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'legacy-scan-pub-')), 'data.json');
+    const payload = JSON.stringify({
+      schemaVersion: 1,
+      tier: 'public',
+      generatedAt: '2026-11-12T00:00:00.000Z',
+      rules: [{ id: 'switch' }],
+    });
+    fs.writeFileSync(dataFile, payload);
+
+    const changed = await publishLegacyScanData(dataFile, {
+      repoUrl: bare,
+      message: 'legacy-scan: update public data',
+      expectedHead: beforeScanHead,
+      user: TEST_USER,
+    });
+    assert.equal(changed, true);
+
+    const afterScanHead = remoteHead(bare);
+    assert.notEqual(afterScanHead, beforeScanHead);
+
+    const noOp = await publishLegacyScanData(dataFile, {
+      repoUrl: bare,
+      message: 'legacy-scan: no-op repeat',
+      expectedHead: afterScanHead,
+      user: TEST_USER,
+    });
+    assert.equal(noOp, false);
+
+    const inspect = fs.mkdtempSync(path.join(os.tmpdir(), 'legacy-scan-inspect-'));
+    execFileSync('git', ['clone', '--quiet', '--branch', 'gh-pages', bare, inspect]);
+    assert.equal(fs.readFileSync(path.join(inspect, 'index.html'), 'utf8'), '<html>dashboard</html>\n');
+    assert.equal(fs.readFileSync(path.join(inspect, 'public-evals', 'suite-1', 'evals.json'), 'utf8'), '{"n":1}\n');
+    assert.equal(fs.readFileSync(path.join(inspect, 'legacy-scan', 'data.json'), 'utf8'), payload);
   });
 });

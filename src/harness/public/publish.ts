@@ -141,6 +141,78 @@ export async function publishPublicEvals(outDir: string, options: PublishOptions
   return true;
 }
 
+export const LEGACY_SCAN_DATA_REL_PATH = path.join('legacy-scan', 'data.json');
+
+/**
+ * Updates `legacy-scan/data.json` on the `gh-pages` branch using the same atomic
+ * `syncClone` + `write-tree` + `commit-tree` + `--force-with-lease` mechanism as
+ * `publishPublicEvals`, leaving `public-evals/` and all dashboard files untouched.
+ * Returns true if a commit was created and pushed, or false if the published copy
+ * already matches `publicDataJsonPath`.
+ */
+export async function publishLegacyScanData(
+  publicDataJsonPath: string,
+  options: PublishOptions,
+): Promise<boolean> {
+  if (!fs.existsSync(publicDataJsonPath)) {
+    throw new Error(`legacy-scan public data file not found: ${publicDataJsonPath}`);
+  }
+  const parsed: unknown = JSON.parse(fs.readFileSync(publicDataJsonPath, 'utf8'));
+  if (
+    typeof parsed !== 'object' ||
+    parsed === null ||
+    !('tier' in parsed) ||
+    parsed.tier !== 'public' ||
+    !('rules' in parsed) ||
+    !Array.isArray(parsed.rules)
+  ) {
+    throw new Error(`${publicDataJsonPath} is not a valid tier="public" legacy-scan export`);
+  }
+
+  const repoUrl = options.repoUrl ?? originRemoteUrl();
+  const head = remoteHead(repoUrl);
+  if (options.expectedHead !== undefined && head !== options.expectedHead) {
+    throw movedError(options.expectedHead, head);
+  }
+  const clone = syncClone(repoUrl, head);
+  const dest = path.join(clone, LEGACY_SCAN_DATA_REL_PATH);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.copyFileSync(publicDataJsonPath, dest);
+  fs.writeFileSync(path.join(clone, '.nojekyll'), '');
+
+  git(clone, ['add', '-A', '--force', '--', LEGACY_SCAN_DATA_REL_PATH, '.nojekyll']);
+  if (!indexDiffersFromHead(clone, head)) {
+    return false;
+  }
+
+  const tree = git(clone, ['write-tree']).trim();
+  const authorEnv: Record<string, string> = options.user
+    ? {
+        GIT_AUTHOR_NAME: options.user.name,
+        GIT_AUTHOR_EMAIL: options.user.email,
+        GIT_COMMITTER_NAME: options.user.name,
+        GIT_COMMITTER_EMAIL: options.user.email,
+      }
+    : {};
+  const commit = git(clone, ['commit-tree', tree, '-m', options.message], authorEnv).trim();
+  const force =
+    options.expectedHead === undefined
+      ? '--force'
+      : `--force-with-lease=refs/heads/${BRANCH}:${options.expectedHead ?? ''}`;
+  const push = spawnSync('git', ['push', '--quiet', force, REMOTE, `${commit}:refs/heads/${BRANCH}`], {
+    cwd: clone,
+    encoding: 'utf8',
+  });
+  if (push.status !== 0) {
+    if (/stale info|rejected/.test(push.stderr) && options.expectedHead !== undefined) {
+      throw movedError(options.expectedHead, remoteHead(repoUrl));
+    }
+    throw new Error(`git push to ${BRANCH} failed: ${push.stderr.trim() || push.status}`);
+  }
+  git(clone, ['reset', '--quiet', '--soft', commit]);
+  return true;
+}
+
 /**
  * Extracts `{owner}/{repo}` from a GitHub remote URL.
  * Throws if the URL is not a recognized GitHub URL.
