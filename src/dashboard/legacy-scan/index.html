@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="text-scale" content="scale">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f8f9fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
+  <title>Legacy Code Scan: Modern Web Guidance Evals</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <meta name="description" content="Held-out precision, verifier rubrics, and provenance for every rule in npx modern-web-guidance legacy-scan.">
+  <meta property="og:site_name" content="Modern Web Guidance Evals">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Legacy Code Scan: Modern Web Guidance Evals">
+  <meta property="og:description" content="Held-out precision, verifier rubrics, and provenance for every rule in npx modern-web-guidance legacy-scan.">
+  <meta property="og:url" content="https://googlechrome.github.io/modern-web-guidance-src/legacy-scan/">
+  <meta property="og:image" content="https://googlechrome.github.io/modern-web-guidance-src/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="2400">
+  <meta property="og:image:height" content="1260">
+  <meta property="og:image:alt" content="Modern Web Guidance Evals: Lantern logo beside a dumbbell chart illustrating paired A/B pass-rate lift with Modern Web Guidance across Claude Code, Codex CLI, and Antigravity CLI.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Legacy Code Scan: Modern Web Guidance Evals">
+  <meta name="twitter:description" content="Held-out precision, verifier rubrics, and provenance for every rule in npx modern-web-guidance legacy-scan.">
+  <meta name="twitter:image" content="https://googlechrome.github.io/modern-web-guidance-src/og-image.png">
+  <meta name="twitter:image:alt" content="Modern Web Guidance Evals: Lantern logo beside a dumbbell chart illustrating paired A/B pass-rate lift with Modern Web Guidance across Claude Code, Codex CLI, and Antigravity CLI.">
+  <link rel="stylesheet" href="../dashboard.css">
+  <link rel="stylesheet" href="../landing.css">
+  <link rel="stylesheet" href="../hero.css">
+  <link rel="stylesheet" href="legacy-scan.css">
+</head>
+<body>
+  <div class="landing-container">
+    <header class="header-nav">
+      <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+      <div>
+        <p class="landing-title"><a href="../" class="header-link">Modern Web Guidance Evals</a> <span aria-hidden="true">/</span> Legacy Code Scan</p>
+      </div>
+      <div class="header-actions">
+        <nav class="header-links" aria-label="Project links">
+          <a href="../" class="header-link">← Evals</a>
+          <a href="../demos/" class="header-link">Browse Demos</a>
+          <a href="../search/" class="header-link">Search Quality</a>
+          <a href="pipeline-overview.html" class="header-link">How the Pipeline Works</a>
+          <a href="https://developer.chrome.com/docs/modern-web-guidance" class="header-link" rel="noopener">Docs</a>
+          <a href="https://github.com/GoogleChrome/modern-web-guidance-src" class="header-link" rel="noopener">GitHub</a>
+        </nav>
+        <button id="auth-btn" class="secondary-btn" type="button" style="display: none;">Sign in with Google</button>
+      </div>
+    </header>
+
+    <main class="page" id="main-content" tabindex="-1">
+      <header class="masthead">
+        <h1 class="hero-heading">MWG CLI: <span class="hero-accent">Legacy code scan</span> rule precision</h1>
+        <p class="hero-lede"><code>npx modern-web-guidance legacy-scan &lt;path&gt;</code> flags legacy web patterns and points to the Modern Web Guidance guide that replaces each one. Rules ship by default only after clearing a two-stage precision bar on a held-out sample of ~30,000 open-source files that rule authors never see.</p>
+        <div class="masthead-pills">
+          <p class="cadence-note">
+            <span class="cadence-badge" id="tier-badge">Public rules</span>
+            <span id="tier-note">Showing qualified rules (shipping on <code>main</code> and promotion candidates). <a href="pipeline-overview.html">See how the two-stage pipeline works →</a></span>
+          </p>
+        </div>
+      </header>
+
+      <section class="takeaways" aria-label="Headline summary">
+        <div class="takeaway">
+          <span class="takeaway-kicker">Default-shipping rules</span>
+          <span class="takeaway-stat" id="stat-qualified">49 clear the bar · 52 ship by default</span>
+          <span class="takeaway-sub" id="stat-qualified-sub">Out of 177 authored rules · 3 shipping rules below the bar</span>
+        </div>
+        <div class="takeaway">
+          <span class="takeaway-kicker">Catalog coverage</span>
+          <span class="takeaway-stat" id="stat-guides">38 of 199 feature guides</span>
+          <span class="takeaway-sub" id="stat-guides-sub">~19% ship a default static rule (37 guides clear the bar)</span>
+        </div>
+        <div class="takeaway">
+          <span class="takeaway-kicker">Held-out measurement split</span>
+          <span class="takeaway-stat" id="stat-corpus">~30,000 files · ~22,500 repos</span>
+          <span class="takeaway-sub" id="stat-corpus-sub">~1.4 GB of open-source JS, TS, HTML, CSS, and SFCs</span>
+        </div>
+      </section>
+
+      <details id="method-details" class="method-card">
+        <summary class="method-summary">
+          <span class="method-summary-title"><span class="method-chevron" aria-hidden="true">▸</span> How this is measured, and what it doesn't cover</span>
+          <span class="method-summary-sub">Held-out split, blind 2-model judge consensus, qualification bar, and known blind spots</span>
+        </summary>
+        <div class="method-body">
+          <dl class="method-dl">
+            <dt>What a rule is</dt>
+            <dd>A <strong>static matcher</strong> (AST, CSS, or markup rule that runs locally in the CLI with no LLM) paired with a <strong>keep/drop rubric</strong> (<code>keepWhen</code> / <code>dropWhen</code> checklist) that a coding agent applies before modifying code.</dd>
+
+            <dt>The code we measure on</dt>
+            <dd>About <strong id="method-ho-files">30,000</strong> held-out files (~1.4 GB of JavaScript, TypeScript, HTML, CSS, and single-file components) from about <strong id="method-ho-repos">22,500</strong> permissively licensed open-source repositories. Rule authors never see this held-out set; they develop and tune matchers exclusively on a separate rule-writing split.</dd>
+
+            <dt>Who decides a finding is correct</dt>
+            <dd>Two LLM judges that see the finding location, up to 20 lines of surrounding code, and the public guide, but never the rule name, matcher code, or author's notes. One model votes three times and takes the majority; the second votes once. A finding counts as a true modernization target only if <strong>both models agree</strong>. Any disagreement counts against the rule in the precision denominator. At most <strong>two findings per repository</strong> are sampled so no single codebase dominates a rule's score.</dd>
+
+            <dt>Static vs. post-verifier precision</dt>
+            <dd><strong>Static precision</strong> is how often the raw matcher is right on its own: what <code>npx modern-web-guidance legacy-scan</code> prints in your terminal with no LLM. <strong>Post-verifier precision</strong> is how often kept findings are right after an agent applies the rule's keep/drop rubric.</dd>
+
+            <dt>What the verifier dropped</dt>
+            <dd>Shown per rule alongside precision, because legitimate findings dropped by the verifier checklist are a recall cost that the post-verifier percentage alone hides.</dd>
+
+            <dt>The bar</dt>
+            <dd>Post-verifier precision of at least <strong>90%</strong>, plus static precision of at least <strong>80%</strong> on <strong>10 or more</strong> judged findings (standard bar), or at least <strong>90%</strong> static precision on <strong>5 to 9</strong> judged findings (rare-pattern bar, badged as a <em>small sample</em>). The gate uses the plain point percentage; 95% Wilson confidence intervals are shown for context. A shipping rule can fall below the bar on re-measurement, and such rules stay shipping and are marked <em>Below the bar</em> on this page.</dd>
+
+            <dt>How many made it</dt>
+            <dd><strong id="method-qualified-summary">49 of 177 authored rules</strong> currently clear the bar (<strong id="method-qualified-guides">37 guides</strong>), and <span id="method-shipping-summary">52 rules across 38 guides ship by default on main (including 3 below the bar on re-measurement)</span>.</dd>
+
+            <dt>A clean scan is not a clean bill</dt>
+            <dd>Default-shipping rules cover about a fifth of the <span id="method-total-guides">199</span> published feature guides. Over 80% of web platform modernization opportunities have no static rule and require semantic discovery via <code>modern-web-guidance search</code>.</dd>
+
+            <dt>Not measured yet</dt>
+            <dd>
+              <ul>
+                <li><strong>Recall, speed, and memory:</strong> What legacy instances the rules miss, and scan time / memory across large monorepos.</li>
+                <li><strong>Human check on kept findings &amp; judge calibration:</strong> Findings the verifier keeps have not been human-checked, and the current second judge model has not been human-calibrated.</li>
+                <li><strong>Code unlike the sample:</strong> Preprocessors such as SCSS/Sass/Less, CSS inside JS template literals (<code>styled-components</code>, Emotion, server-rendered templates), custom element tag names that collide with <code>&lt;script-*&gt;</code> or <code>&lt;style-*&gt;</code> boundaries, and less common component formats.</li>
+                <li><strong>End-to-end modernization correctness:</strong> Whether code edited by an agent after a scan remains functionally equivalent in production.</li>
+              </ul>
+            </dd>
+          </dl>
+          <div class="method-footer">
+            <span>Provenance is checked deterministically against <code>main</code>: every rule stamps its measured commit, date, and whether the rule's full-corpus findings match current code.</span>
+            <a href="pipeline-overview.html">How the Pipeline Works (infographic) →</a>
+          </div>
+        </div>
+      </details>
+
+      <div id="xp-url-banner" class="url-filter-banner" hidden>
+        <div class="url-filter-banner-text" id="xp-url-banner-text"></div>
+        <button type="button" class="text-button" id="xp-clear-url-filter">Show all rules</button>
+      </div>
+
+      <section id="xp-selected-detail" class="selected-detail-panel" aria-labelledby="xp-selected-heading" hidden>
+        <div class="xp-panel-head">
+          <div>
+            <h2 id="xp-selected-heading" class="xp-h2">Selected rule details</h2>
+            <p id="xp-selected-sub" class="xp-note">Direct link view: showing rubric, precision intervals, verifier drops, and provenance.</p>
+          </div>
+          <button type="button" class="text-button" id="xp-close-selected">Hide details</button>
+        </div>
+        <div id="xp-selected-cards" class="selected-detail-grid"></div>
+      </section>
+
+      <div id="explorer" class="xp">
+        <aside class="xp-rail" aria-label="Rule filters">
+          <div id="xp-units" class="xp-units" role="group" aria-label="Unit" hidden>
+            <button type="button" class="seg" data-unit="rules" aria-pressed="true">Rules</button>
+            <button type="button" class="seg" data-unit="guides" aria-pressed="false">Guides</button>
+          </div>
+
+          <div id="xp-lenses">
+            <div class="xp-label">Filter rules</div>
+            <div class="xp-lens-buttons" id="xp-lens-buttons"></div>
+          </div>
+
+          <div id="xp-guide-filter">
+            <label for="xp-guide-select" class="xp-label" style="display:block;">Filter by guide</label>
+            <select id="xp-guide-select" class="xp-guide-select">
+              <option value="">All guides</option>
+            </select>
+          </div>
+
+          <div id="xp-tree-section" hidden>
+            <div class="xp-label">Funnel <span class="fw-400">· click a stage to list it</span></div>
+            <nav id="xp-tree" aria-label="Funnel stages"></nav>
+            <p id="xp-reconcile" class="xp-reconcile"></p>
+          </div>
+        </aside>
+
+        <div class="xp-main">
+          <section id="xp-map-card" class="xp-panel xp-map-panel" aria-labelledby="xp-map-heading">
+            <div class="xp-panel-head">
+              <h2 id="xp-map-heading" class="xp-h2">Precision map <span class="fw-400 muted">· static vs post-verifier, dot size = n judged</span></h2>
+              <label class="xp-zoom"><input type="checkbox" id="xp-zoom" checked> Zoom to 40–100%</label>
+            </div>
+            <div class="xp-legend" id="xp-map-legend" aria-label="Legend"></div>
+            <svg id="xp-map" viewBox="0 0 760 390" role="group" aria-label="Precision map of judged rules"></svg>
+            <p class="xp-note">Top-right clears both bars. Top-left is where the keep/drop rubric filters out false positives from the static matcher (helpful to coding agents that apply the rubric, not to bare CLI runs). Dashed rings indicate <strong>small samples</strong> (n = 5–9, rare-pattern bar). Overlapping dots are nudged apart; hover or focus a dot for exact numbers, click for full detail.</p>
+            <div id="xp-map-caveat-slot"></div>
+          </section>
+
+          <section class="xp-panel" aria-labelledby="xp-list-title">
+            <div class="xp-panel-head xp-list-head">
+              <div>
+                <h2 id="xp-list-title" class="xp-h2">Qualified rules</h2>
+                <p id="xp-list-sub" class="xp-note"></p>
+              </div>
+              <div class="xp-toolbar">
+                <input id="xp-q" type="search" placeholder="Filter by rule, guide, or pattern" aria-label="Filter by rule, guide, or pattern">
+                <select id="xp-sort" aria-label="Sort"></select>
+              </div>
+            </div>
+            <div class="xp-table-wrap">
+              <table class="xp-rows" aria-labelledby="xp-list-title">
+                <colgroup id="xp-cols"></colgroup>
+                <thead id="xp-thead"></thead>
+                <tbody id="xp-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="xp-tip" popover="manual"></div>
+  <div id="rule-card" popover="hint"></div>
+  <dialog id="rule-detail" closedby="any" aria-labelledby="rule-detail-title">
+    <div class="detail-inner">
+      <div class="detail-head">
+        <div>
+          <h2 id="rule-detail-title" class="detail-title"></h2>
+          <p id="rule-detail-sub" class="mono small muted"></p>
+        </div>
+        <form method="dialog"><button class="detail-close" type="submit" autofocus>Close</button></form>
+      </div>
+      <div id="rule-detail-body"></div>
+      <div id="rule-detail-evidence"></div>
+    </div>
+  </dialog>
+
+  <script type="module" src="legacy-scan.js"></script>
+</body>
+</html>

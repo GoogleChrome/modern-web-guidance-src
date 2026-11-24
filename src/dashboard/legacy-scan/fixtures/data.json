@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 1,
+  "tier": "public",
+  "generatedAt": "2026-11-19T00:00:00.000Z",
+  "guidanceCommit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+  "bar": {
+    "postVerifierPrecision": 0.9,
+    "standard": {
+      "minN": 10,
+      "staticMatcherPrecision": 0.8
+    },
+    "rarePattern": {
+      "minN": 5,
+      "staticMatcherPrecision": 0.9
+    }
+  },
+  "headline": {
+    "qualifiedRules": 3,
+    "qualifiedGuides": 3,
+    "shippingRules": 5,
+    "shippingGuides": 5,
+    "shippingClearingBarRules": 3,
+    "shippingBelowBarRules": 2,
+    "candidateRules": 0,
+    "candidateGuides": 0,
+    "candidatePr": null,
+    "experimentalRules": 3,
+    "totalActiveRules": 8,
+    "judgedRules": 7,
+    "clearingBarRules": 3,
+    "totalFeatureGuides": 12,
+    "publishedFeatureGuides": 10
+  },
+  "corpusSummary": {
+    "heldOutRepos": 1000,
+    "heldOutFiles": 2500,
+    "heldOutFindings": 420
+  },
+  "guides": [
+    "example-dialog",
+    "example-rare",
+    "example-scroll",
+    "example-scrollbar",
+    "example-toggle"
+  ],
+  "sparkline": [
+    {
+      "guidanceCommit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+      "shortSha": "24975dc",
+      "commitDate": "2026-11-12 13:52:00 -0800",
+      "timestamp": "2026-11-12T21:52:00.000Z",
+      "qualifiedRulesCount": 3,
+      "qualifiedGuidesCount": 3
+    },
+    {
+      "guidanceCommit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+      "shortSha": "24975dc",
+      "commitDate": "2026-11-18 16:00:00 -0800",
+      "timestamp": "2026-11-19T00:00:00.000Z",
+      "qualifiedRulesCount": 3,
+      "qualifiedGuidesCount": 3
+    }
+  ],
+  "rules": [
+    {
+      "id": "example-dialog",
+      "guideId": "example-dialog",
+      "guideLink": "../guide.html?guide=example-dialog",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Synthetic example rule: use native dialog light-dismiss attributes instead of manual backdrop click handlers.",
+      "verifierRubric": {
+        "keepWhen": [
+          "The handler checks clicks on a dialog backdrop element solely to close the modal."
+        ],
+        "dropWhen": [
+          "The click handler performs form validation or custom state cleanup beyond closing."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 48,
+      "provenance": {
+        "ruleHash": "aaa000111222",
+        "commit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+        "date": "2026-11-12",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 18,
+        "legit": 16,
+        "staticMatcher": {
+          "value": 0.8888888888888888,
+          "lower": 0.672002348698212,
+          "upper": 0.9689804773543876
+        },
+        "kept": 16,
+        "keptLegit": 16,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.8063923194655637,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 2
+      }
+    },
+    {
+      "id": "example-rare/js",
+      "guideId": "example-rare",
+      "guideLink": "../guide.html?guide=example-rare",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Synthetic example rare-pattern rule: replace legacy prefetch helper with Speculation Rules.",
+      "verifierRubric": {
+        "keepWhen": [
+          "Page code initializes a legacy prefetch helper for navigation links."
+        ],
+        "dropWhen": [
+          "The helper is only imported in a unit test mock."
+        ]
+      },
+      "barApplied": "rare-pattern",
+      "smallSample": true,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 7,
+      "provenance": {
+        "ruleHash": "bbb000111222",
+        "commit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+        "date": "2026-11-12",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 7,
+        "legit": 7,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.6456695649333126,
+          "upper": 1
+        },
+        "kept": 6,
+        "keptLegit": 6,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.6096657120978346,
+          "upper": 1
+        },
+        "legitDropped": 1,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "example-scroll/js",
+      "guideId": "example-scroll",
+      "guideLink": "../guide.html?guide=example-scroll",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Synthetic example rule: use CSS scroll-target-group instead of manual scroll event listeners for active nav state.",
+      "verifierRubric": {
+        "keepWhen": [
+          "A scroll listener compares section offsets solely to toggle an active link class."
+        ],
+        "dropWhen": [
+          "The scroll listener drives custom physics or parallax animations."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": false,
+      "barDisposition": "fails-bar",
+      "heldOutYield": 92,
+      "provenance": {
+        "ruleHash": "ccc000111222",
+        "commit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+        "date": "2026-11-18",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 30,
+        "legit": 24,
+        "staticMatcher": {
+          "value": 0.8,
+          "lower": 0.6269430358685175,
+          "upper": 0.9049489282271013
+        },
+        "kept": 28,
+        "keptLegit": 24,
+        "postVerifier": {
+          "value": 0.8571428571428571,
+          "lower": 0.685101978364747,
+          "upper": 0.9430099468025059
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 2
+      }
+    },
+    {
+      "id": "example-scrollbar",
+      "guideId": "example-scrollbar",
+      "guideLink": "../guide.html?guide=example-scrollbar",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Synthetic example rule: use standard scrollbar-color and scrollbar-width instead of prefixed pseudo-elements.",
+      "verifierRubric": {
+        "keepWhen": [
+          "Styles only customize scrollbar thumb/track color and thickness."
+        ],
+        "dropWhen": [
+          "Styles apply gradients, shadows, or custom borders not expressible with scrollbar-color."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": false,
+      "barDisposition": "fails-bar",
+      "heldOutYield": 130,
+      "provenance": {
+        "ruleHash": "ddd000111222",
+        "commit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+        "date": "2026-11-18",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 25,
+        "legit": 19,
+        "staticMatcher": {
+          "value": 0.76,
+          "lower": 0.5657031664457093,
+          "upper": 0.8850368630659855
+        },
+        "kept": 20,
+        "keptLegit": 19,
+        "postVerifier": {
+          "value": 0.95,
+          "lower": 0.763868806553258,
+          "upper": 0.9911185511992047
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 5
+      }
+    },
+    {
+      "id": "example-toggle",
+      "guideId": "example-toggle",
+      "guideLink": "../guide.html?guide=example-toggle",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Synthetic example rule: use native checkbox switch styling instead of custom role=switch div markup.",
+      "verifierRubric": {
+        "keepWhen": [
+          "Custom toggle markup reimplements a binary switch with a checkbox and manual ARIA state."
+        ],
+        "dropWhen": [
+          "The component implements a tri-state or segmented control."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 35,
+      "provenance": {
+        "ruleHash": "eee000111222",
+        "commit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+        "date": "2026-11-12",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 20,
+        "legit": 19,
+        "staticMatcher": {
+          "value": 0.95,
+          "lower": 0.763868806553258,
+          "upper": 0.9911185511992047
+        },
+        "kept": 19,
+        "keptLegit": 19,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.8318207759473837,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 1
+      }
+    }
+  ]
+}
