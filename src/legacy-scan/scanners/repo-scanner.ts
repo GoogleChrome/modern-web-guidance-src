@@ -12,26 +12,16 @@ import {
 } from './file-filter.ts';
 import { getUnsupportedFormatExtension, isPackageJsonPath } from './format-registry.ts';
 import {
-  buildSortedExtensionCounts,
-  classifyFile,
+  classifyAndTallyFile,
   createScanSession,
-  recordUnsupportedFile,
+  createStatsAccumulator,
   scanLoadedFile,
   type ScanOptions,
   type ScanSession,
-} from './index.ts';
+} from './scan-session.ts';
 
 export const DEFAULT_MAX_FILES = 5000;
 const FILE_READ_CONCURRENCY = 64;
-
-export interface RepoScanStats {
-  skippedDocsAndTestsCount?: number;
-  skippedUnsupportedFiles?: Readonly<Record<string, number>>;
-  scannedFileCount?: number;
-  eligibleFileCount?: number;
-  truncatedByMaxFiles?: boolean;
-  parseErrorCount?: number;
-}
 
 /**
  * Files seen so far across the roots of one multi-root scan, as absolute paths.
@@ -94,7 +84,7 @@ async function tryReadFileContent(
         return undefined;
       }
       const content = await handle.readFile('utf8');
-      const disposition = classifyFile(relPath, content, session);
+      const disposition = classifyAndTallyFile(relPath, content, session);
       if (disposition === 'source' || disposition === 'vendored') {
         return { kind: disposition, content };
       }
@@ -182,16 +172,10 @@ export async function scanRepoFiles(
   const maxFiles = resolveMaxFiles(options?.maxFiles);
   const multiRoot = options?.multiRoot;
   const session = createScanSession(rules, options);
+  const acc = createStatsAccumulator();
 
   if (session.activeEngines.size === 0) {
-    if (options?.stats) {
-      options.stats.skippedDocsAndTestsCount = 0;
-      options.stats.skippedUnsupportedFiles = undefined;
-      options.stats.scannedFileCount = 0;
-      options.stats.eligibleFileCount = 0;
-      options.stats.truncatedByMaxFiles = false;
-      options.stats.parseErrorCount = 0;
-    }
+    acc.finalize(options?.stats);
     return [];
   }
 
@@ -202,23 +186,19 @@ export async function scanRepoFiles(
 
   const pkgCandidates: string[] = [];
   const otherCandidates: string[] = [];
-  let skippedDocsAndTestsCount = 0;
-  const unsupportedCounts = new Map<string, number>();
 
   for (const rawPath of rawPaths) {
     if (!rawPath) continue;
     const relPath = rawPath.replace(/\\/g, '/');
-    const disposition = classifyFile(relPath, undefined, session);
+    const disposition = classifyAndTallyFile(relPath, undefined, session, acc);
     if (disposition === 'skipped-docs-tests') {
-      skippedDocsAndTestsCount++;
       multiRoot?.skippedDocsAndTests.add(join(resolvedRepoDir, relPath));
     } else if (disposition === 'skipped-unsupported') {
-      recordUnsupportedFile(unsupportedCounts, relPath);
       const ext = getUnsupportedFormatExtension(relPath);
       if (ext) {
         multiRoot?.skippedUnsupported?.set(join(resolvedRepoDir, relPath), ext);
       }
-    } else if (disposition !== 'skip') {
+    } else if (disposition === 'source' || disposition === 'vendored') {
       if (isPackageJsonPath(relPath)) {
         pkgCandidates.push(relPath);
       } else {
@@ -234,7 +214,6 @@ export async function scanRepoFiles(
     multiRoot?.scanned.has(join(resolvedRepoDir, relPath)) ?? false;
   let scannedFileCount = 0;
   let remainingCandidateCount = 0;
-  let parseErrorCount = 0;
   let idx = 0;
 
   while (idx < candidates.length) {
@@ -266,31 +245,20 @@ export async function scanRepoFiles(
       const relPath = batch[i];
       const read = reads[i];
       if (relPath !== undefined && read !== undefined) {
-        const result = scanLoadedFile(session, relPath, read.content, read.kind);
-        findings.push(...result.findings);
-        if (result.hadParseError) {
+        const hadParseError = scanLoadedFile(session, relPath, read.content, read.kind, findings);
+        if (hadParseError) {
           multiRoot?.parseErrors?.add(join(resolvedRepoDir, relPath));
         }
         if (!isAlreadyScanned(relPath)) {
           scannedFileCount++;
           multiRoot?.scanned.add(join(resolvedRepoDir, relPath));
           multiRoot?.eligible.add(join(resolvedRepoDir, relPath));
-          if (result.hadParseError) {
-            parseErrorCount++;
-          }
+          acc.recordScannedFile(hadParseError);
         }
       }
     }
   }
 
-  if (options?.stats) {
-    options.stats.skippedDocsAndTestsCount = skippedDocsAndTestsCount;
-    options.stats.skippedUnsupportedFiles = buildSortedExtensionCounts(unsupportedCounts);
-    options.stats.scannedFileCount = scannedFileCount;
-    options.stats.eligibleFileCount = scannedFileCount + remainingCandidateCount;
-    options.stats.truncatedByMaxFiles = remainingCandidateCount > 0;
-    options.stats.parseErrorCount = parseErrorCount;
-  }
-
+  acc.finalize(options?.stats, remainingCandidateCount);
   return findings;
 }
