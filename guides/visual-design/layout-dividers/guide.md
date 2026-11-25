@@ -54,7 +54,7 @@ Pick each property for the design goal it serves; leave it at its default when n
 
 - **DO NOT** use small arbitrary insets (e.g., `0.5rem`) on edge rules. Rules that fall slightly short of the content edges break alignment without reading as a deliberate centered divider. Use `0`, a negative inset for full-bleed, or `overlap-join`.
 - **DO NOT** build dense grids from thick, high-contrast rules with narrow gaps. Four-way crossings can trigger the Hermann grid illusion (ghost gray spots at intersections), and broken intersections with small junction insets leave distracting white gaps. Prefer thin, low-contrast rules, wider gaps, or rules in one axis only.
-- **DO NOT** change `rule-color` or `rule-width` for the whole container when a child is hovered or focused. Item hover and focus styling already shows interaction state; restyling every rule pulls attention away from the active item and forces the user to re-scan the structure to find it. The exception is a grid whose rules are hidden or barely visible at rest, where revealing them on interaction does not compete with the active item. Scope any such transition to `@media (prefers-reduced-motion: no-preference)`.
+- **Avoid** changing `rule-color` or `rule-width` for the whole container when a child is hovered or focused. The visual shift across the grid should not compete with the visual shift on the active item. This is acceptable when the effect stays subordinate, for example rules that are hidden or barely visible at rest and fade in on interaction. Scope any such transition to `@media (prefers-reduced-motion: no-preference)`.
 
 ## Fallback strategies
 
