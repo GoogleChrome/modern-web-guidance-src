@@ -17,13 +17,12 @@ Walk top to bottom and stop at the first match.
 
 1. **The line marks a thematic or topic break in content** (a section or subject shift): use `<hr>`. It exposes `role="separator"` to assistive technology. CSS rules are not in the accessibility tree, so never replace a semantic break with them.
 2. **The content is tabular data:** use `<table>` with cell or row borders. Do not fake a table with grid plus rules.
-3. **Items sit flush with no gap (`gap: 0`) and you cannot add one:** in a simple non-wrapping stack, use an adjacent-sibling border (`> * + * { border-block-start: 1px solid currentColor; }`). Otherwise set a non-zero `gap` and use option 5.
-4. **The content flows in columns (multicol):** use `column-rule` on the multicol container.
-5. **Items are spaced, responsive, or wrapping in flex or grid:** use CSS gap decorations (`column-rule`, `row-rule`, `rule`) on the container. Rules paint centered in the gap, behind items, never change gap or container size, and stop at the container's content-box edges by default. They survive wrapping and reflow without `:last-child` or `:nth-child` resets.
+3. **The content flows in columns (multicol):** use `column-rule` on the multicol container.
+4. **Items are in a flex or grid container, including simple non-wrapping stacks:** use CSS gap decorations (`column-rule`, `row-rule`, `rule`) on the container. Rules paint centered in the gap, behind items, never change gap or container size, and stop at the container's content-box edges by default. They survive wrapping and reflow without `:last-child` or `:nth-child` resets, and hidden items don't leave orphan dividers.
 
 **DO NOT** inject `<li aria-hidden>`, `<div class="divider">`, or pseudo-elements purely as visual lines, and **DO NOT** put borders on items of a spaced or wrapping flex or grid layout (changes box size, needs `:last-child` resets, breaks on wrap) outside an `@supports not (...)` fallback.
 
-The rest of this guide covers options 4 and 5.
+The rest of this guide covers options 3 and 4.
 
 ## Implementation steps
 
@@ -63,7 +62,7 @@ Pick each property for the design goal it serves; leave it at its default when n
 
 Fallbacks reuse the techniques from the decision tree above. In cases where dividers are purely decorative, one possibility is to not use a fallback at all: unsupported browsers render plain gaps and all content stays usable (graceful degradation).
 
-If your use case requires visible dividers, a fallback is only robust for the simplest case, a single-column stack, where the adjacent-sibling border from option 3 applies. Keep the gap non-zero and split it around the border so the spacing matches the rule, instead of adding padding or margin on top of the gap:
+If your use case requires visible dividers, a fallback is only robust for the simplest case, a single-column stack, where an adjacent-sibling border applies. Keep the gap non-zero and split it around the border so the spacing matches the rule, instead of adding padding or margin on top of the gap:
 
 ```css
 .stack {
