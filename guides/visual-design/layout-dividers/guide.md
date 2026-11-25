@@ -17,7 +17,7 @@ Walk top to bottom and stop at the first match.
 
 1. **The line marks a thematic or topic break in content** (a section or subject shift): use `<hr>`. It exposes `role="separator"` to assistive technology. CSS rules are not in the accessibility tree, so never replace a semantic break with them.
 2. **The content is tabular data:** use `<table>` with cell or row borders. Do not fake a table with grid plus rules.
-3. **Items sit flush with no gap (`gap: 0`):** in a simple non-wrapping stack, use an adjacent-sibling border (`> * + * { border-block-start: 1px solid currentColor; }`). In a grid of opaque cells, `gap: 1px` over a contrasting container background draws the lines without touching the items.
+3. **Items sit flush with no gap (`gap: 0`) and you cannot add one:** in a simple non-wrapping stack, use an adjacent-sibling border (`> * + * { border-block-start: 1px solid currentColor; }`). Otherwise set a non-zero `gap` and use option 5.
 4. **The content flows in columns (multicol):** use `column-rule` on the multicol container.
 5. **Items are spaced, responsive, or wrapping in flex or grid:** use CSS gap decorations (`column-rule`, `row-rule`, `rule`) on the container. Rules paint centered in the gap, behind items, never change gap or container size, and stop at the container's content-box edges by default. They survive wrapping and reflow without `:last-child` or `:nth-child` resets.
 
