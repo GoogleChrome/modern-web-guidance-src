@@ -72,6 +72,41 @@ describe('gcs-downloader', () => {
     }
   });
 
+  test('GCS download refuses an object that resolves into a sibling of the run directory', async () => {
+    const testSuite = `test-gcs-escape-${Date.now()}`;
+    const runDir = path.join(resultsDir, testSuite, '1', 'task', 'guided');
+    const siblingDir = path.join(resultsDir, testSuite, '1', 'task', 'guided-evil');
+    const origFetch = globalThis.fetch;
+    const origToken = process.env.GD_GCS_TOKEN;
+
+    try {
+      fs.mkdirSync(runDir, { recursive: true });
+      fs.writeFileSync(path.join(resultsDir, testSuite, 'evals.json'), JSON.stringify({ suite: testSuite }));
+      process.env.GD_GCS_TOKEN = 'Bearer mock-test-token';
+      globalThis.fetch = (async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.includes('prefix=')) {
+          return new Response(JSON.stringify({
+            items: [{ name: `${testSuite}/1/task/guided/../guided-evil/leak.txt` }]
+          }), { status: 200 });
+        }
+        return new Response('Not found', { status: 404 });
+      }) as typeof fetch;
+
+      const result = await downloadRunFromGcsIfMissing(runDir);
+      assert.strictEqual(result, false);
+      assert.strictEqual(fs.existsSync(siblingDir), false, 'a path outside the run directory was created');
+    } finally {
+      globalThis.fetch = origFetch;
+      if (origToken === undefined) {
+        delete process.env.GD_GCS_TOKEN;
+      } else {
+        process.env.GD_GCS_TOKEN = origToken;
+      }
+      fs.rmSync(path.join(resultsDir, testSuite), { recursive: true, force: true });
+    }
+  });
+
   test('downloadSuiteEvalsIfMissing deduplicates concurrent downloads for the same suiteName', async () => {
     const testSuite = `test-gcs-dedup-${Date.now()}`;
     const origFetch = globalThis.fetch;

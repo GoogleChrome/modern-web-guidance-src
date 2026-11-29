@@ -79,7 +79,13 @@ async function downloadFileBatch<T>(
       }
 
       const destPath = path.join(destDir, relativeFilePath);
-      if (!path.resolve(destPath).startsWith(resolvedDestDir)) {
+      const relativeToDest = path.relative(resolvedDestDir, path.resolve(destPath));
+      if (
+        relativeToDest === '' ||
+        relativeToDest === '..' ||
+        relativeToDest.startsWith(`..${path.sep}`) ||
+        path.isAbsolute(relativeToDest)
+      ) {
         throw new Error(`Refusing to write outside destination directory: ${destPath}`);
       }
 
