@@ -145,7 +145,7 @@ async function main() {
   // `install` is exempt because it forwards its extra flags to the skills CLI.
   const unknownOption = command === "install"
     ? undefined
-    : tokens.find(t => t.kind === "option" && !(t.name in CLI_OPTIONS));
+    : tokens.find(t => t.kind === "option" && !Object.hasOwn(CLI_OPTIONS, t.name));
   if (unknownOption?.kind === "option") {
     console.error(`Unknown option: ${unknownOption.rawName}`);
     printUsage();
