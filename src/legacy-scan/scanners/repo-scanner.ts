@@ -55,11 +55,13 @@ export function resolveMaxFiles(maxFiles?: number): number {
 const execFileAsync = promisify(execFile);
 
 /**
- * Returns `true` when normalized `candidatePath` sits at or inside normalized `rootPath`.
+ * Returns `true` when `candidatePath` resolves at or inside `rootPath`.
  */
 export function isPathWithinRoot(candidatePath: string, rootPath: string): boolean {
-  const prefix = rootPath.endsWith(sep) ? rootPath : `${rootPath}${sep}`;
-  return candidatePath === rootPath || candidatePath.startsWith(prefix);
+  const resolvedCandidate = resolve(candidatePath);
+  const resolvedRoot = resolve(rootPath);
+  const prefix = resolvedRoot.endsWith(sep) ? resolvedRoot : `${resolvedRoot}${sep}`;
+  return resolvedCandidate === resolvedRoot || resolvedCandidate.startsWith(prefix);
 }
 
 function setEmptyScanStats(stats: RepoScanStats | undefined): void {
@@ -114,6 +116,10 @@ async function tryReadFileContent(
     }
     const handle = await open(fullPath, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0));
     try {
+      const fileStat = await handle.stat();
+      if (!fileStat.isFile() || fileStat.size > MAX_SOURCE_FILE_BYTES) {
+        return undefined;
+      }
       const content = await handle.readFile('utf8');
       const disposition = classifyFile(relPath, content, session);
       if (disposition === 'source' || disposition === 'vendored') {
