@@ -27,6 +27,8 @@ export interface RepoScanOptions extends ScanOptions {
   readonly maxFiles?: number;
 }
 
+export type { RepoScanStats } from './scan-session.ts';
+
 /**
  * Resolves a programmatic `maxFiles` option (`undefined` -> `DEFAULT_MAX_FILES`,
  * `0` or `Infinity` -> unlimited / `Infinity`), throwing on invalid finite values.
