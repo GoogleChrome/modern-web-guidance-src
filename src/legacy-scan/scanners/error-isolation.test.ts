@@ -12,7 +12,7 @@ import type {
 } from '../schema.ts';
 import { scanCss, scanCssRules } from './css-scanner.ts';
 import { scanPackageJson, scanPackageJsonRules } from './dependency-scanner.ts';
-import { scanFiles, scanRepoFiles, type RepoScanStats } from './index.ts';
+import { createInMemoryProject, scanFiles, scanRepoFiles, type RepoScanStats } from './index.ts';
 
 function makeRule<M extends RuleMatcher>(
   id: string,
@@ -199,6 +199,78 @@ void test('parse error & unrecoverable exception isolation with deduplicated par
       ['test/parse-css', 'test/parse-dom'],
     );
     assert.equal(tsxJsFailStats.parseErrorCount, 1);
+
+    // Throwing CSS rule on a Lit css`...` block in .tsx preserves JSX DOM and JS AST findings
+    const throwingCssRule = makeRule<CssRuleMatcher>('test/throwing-css', 'css-guide', {
+      kind: 'css',
+      fastTokens: ['.hit'],
+      matchRule: () => {
+        throw new Error('simulated CSS failure');
+      },
+    });
+    const tsxCssFailStats: RepoScanStats = {};
+    const tsxCssFailFindings = scanFiles(
+      new Map([['src/Widget.tsx', tsxContent]]),
+      [domRule, jsRule, throwingCssRule],
+      { stats: tsxCssFailStats },
+    );
+    assert.deepEqual(
+      tsxCssFailFindings.map((f) => f.ruleId).sort(),
+      ['test/parse-dom', 'test/parse-js'],
+    );
+    assert.equal(tsxCssFailStats.parseErrorCount, 1);
+  });
+
+  await t.test('isolates per-rule JS AST failures and memoizes ts-morph parse errors per file', () => {
+    const tsContent = 'legacyCall();\n';
+    const jsRuleFirst = makeRule('test/parse-js-1', 'js-guide', {
+      kind: 'js',
+      fastTokens: ['legacyCall'],
+      matchFile: (sf) =>
+        sf.getDescendantsOfKind(SyntaxKind.CallExpression).map((c) => ({
+          line: c.getStartLineNumber(),
+          message: 'js hit 1',
+        })),
+    });
+    const jsRuleLast = makeRule('test/parse-js-3', 'js-guide', {
+      kind: 'js',
+      fastTokens: ['legacyCall'],
+      matchFile: (sf) =>
+        sf.getDescendantsOfKind(SyntaxKind.CallExpression).map((c) => ({
+          line: c.getStartLineNumber(),
+          message: 'js hit 3',
+        })),
+    });
+
+    const jsStats: RepoScanStats = {};
+    const jsFindings = scanFiles(
+      new Map([['src/Sample.ts', tsContent]]),
+      [jsRuleFirst, throwingJsRule, jsRuleLast],
+      { stats: jsStats },
+    );
+    assert.deepEqual(
+      jsFindings.map((f) => f.ruleId).sort(),
+      ['test/parse-js-1', 'test/parse-js-3'],
+    );
+    assert.equal(jsStats.parseErrorCount, 1);
+
+    // When createSourceFile throws during activeDomRules on .tsx, activeJsRules must not re-parse
+    const project = createInMemoryProject();
+    let createSourceFileCalls = 0;
+    project.createSourceFile = () => {
+      createSourceFileCalls++;
+      throw new Error('simulated createSourceFile parse failure');
+    };
+    const tsxContent = 'export function Card() { legacyCall(); return <legacy-el />; }\n';
+    const parseErrStats: RepoScanStats = {};
+    const parseErrFindings = scanFiles(
+      new Map([['src/Broken.tsx', tsxContent]]),
+      [domRule, jsRuleFirst],
+      { project, stats: parseErrStats },
+    );
+    assert.deepEqual(parseErrFindings, []);
+    assert.equal(createSourceFileCalls, 1);
+    assert.equal(parseErrStats.parseErrorCount, 1);
   });
 
   await t.test('scanRepoFiles tracks parseErrorCount across disk files', async () => {

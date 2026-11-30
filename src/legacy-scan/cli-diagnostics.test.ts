@@ -150,6 +150,8 @@ describe('legacy-scan diagnostics (unsupported formats, parse errors, empty targ
       // Combined with --max-files truncation (package.json + a-login.html + broken.css = 3 files; z-login.html unread)
       const truncJson = await runLegacyScanCli([parseDir, '--max-files', '3', '--json']);
       assert.equal(truncJson.exitCode, 0);
+      assert.equal(truncJson.data?.totalFindings, 1);
+      assert.equal(truncJson.data?.scannedFileCount, 3);
       assert.equal(truncJson.data?.truncatedByMaxFiles, true);
       assert.equal(truncJson.data?.parseErrorCount, 2);
       assert.deepEqual(truncJson.data?.skippedUnsupportedFiles, { '.phtml': 1 });
@@ -200,5 +202,54 @@ describe('legacy-scan diagnostics (unsupported formats, parse errors, empty targ
       largeUnsupportedHuman,
       /Skipped 1,200 unsupported files \(\.phtml: 1,200\)\./,
     );
+  });
+
+  it('reports empty targets, unsupported files, and parse errors accurately in --guide mode', async () => {
+    const guideId = 'animate-to-intrinsic-sizes';
+
+    await withTempDir(async (emptyDir) => {
+      const emptyHuman = await runLegacyScanCli([emptyDir, '--guide', guideId]);
+      assert.equal(emptyHuman.exitCode, 0);
+      assert.equal(emptyHuman.output, `0 scannable files found in ${emptyDir}.\n`);
+
+      const emptyJson = await runLegacyScanCli([emptyDir, '--guide', guideId, '--json']);
+      assert.equal(emptyJson.exitCode, 0);
+      assert.equal(emptyJson.data?.totalFindings, 0);
+      assert.equal(emptyJson.data?.scannedFileCount, 0);
+      assert.equal(emptyJson.data?.note, '0 scannable files found.');
+    });
+
+    await withTempDir(async (mixedDir) => {
+      const unrecoverableCss =
+        '.accordion-panel { max-height: 0; transition: max-height 0.3s;\n' + '{\n'.repeat(3000);
+      await writeFile(join(mixedDir, 'broken.css'), unrecoverableCss, 'utf8');
+      await writeFile(join(mixedDir, 'view.phtml'), '<p>template</p>\n', 'utf8');
+
+      const mixedHuman = await runLegacyScanCli([mixedDir, '--guide', guideId]);
+      assert.equal(mixedHuman.exitCode, 0);
+      assert.match(mixedHuman.output, /Skipped 1 unsupported file \(\.phtml: 1\)\./);
+      assert.match(
+        mixedHuman.output,
+        /Encountered parse errors in 1 file \(affected blocks skipped\)\./,
+      );
+      assert.match(
+        mixedHuman.output,
+        new RegExp(
+          `No modernization opportunities found in scanned files under ${mixedDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} for guide "${guideId}"\\.`,
+        ),
+      );
+
+      const mixedJson = await runLegacyScanCli([mixedDir, '--guide', guideId, '--json']);
+      assert.equal(mixedJson.exitCode, 0);
+      assert.equal(mixedJson.data?.totalFindings, 0);
+      assert.equal(mixedJson.data?.scannedFileCount, 1);
+      assert.equal(mixedJson.data?.parseErrorCount, 1);
+      assert.deepEqual(mixedJson.data?.skippedUnsupportedFiles, { '.phtml': 1 });
+      assert.match(mixedJson.data?.note ?? '', /Skipped 1 unsupported file \(\.phtml: 1\)\./);
+      assert.match(
+        mixedJson.data?.note ?? '',
+        /Encountered parse errors in 1 file \(affected blocks skipped\)\./,
+      );
+    });
   });
 });

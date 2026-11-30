@@ -282,7 +282,6 @@ function runIsolated(
 }
 
 function scanExtractedBlocks<TBlock>(
-  findings: ScanFinding[],
   extract: () => readonly TBlock[],
   scanBlock: (block: TBlock) => boolean,
 ): boolean {
@@ -322,13 +321,24 @@ function scanJsAst(
 
   let realSourceFile: SourceFile | undefined;
   let activeProject: Project | undefined;
+  let parseFailed = false;
+  let parseError: unknown;
   const getSourceFile = (): SourceFile => {
+    if (parseFailed) {
+      throw parseError;
+    }
     if (!realSourceFile) {
-      activeProject = acquireProjectForFile(pool);
-      realSourceFile = activeProject.createSourceFile(parsePath, parseContent, {
-        overwrite: true,
-      });
-      memoizeSourceFileQueries(realSourceFile);
+      try {
+        activeProject = acquireProjectForFile(pool);
+        realSourceFile = activeProject.createSourceFile(parsePath, parseContent, {
+          overwrite: true,
+        });
+        memoizeSourceFileQueries(realSourceFile);
+      } catch (err) {
+        parseFailed = true;
+        parseError = err;
+        throw err;
+      }
     }
     return realSourceFile;
   };
@@ -360,16 +370,12 @@ function scanJsAst(
         return materializeRuleMatches(ctx, scanJsxRules(ctx.relPath, sf, activeDomRules), sf);
       });
     }
-    if (activeJsRules.length > 0) {
-      const jsErr = runIsolated(findings, () => {
-        const matches: ScanFinding[] = [];
-        for (const rule of activeJsRules) {
-          for (const match of rule.matcher.matchFile(lazySourceFile, matcherCtx)) {
-            matches.push(materializeFinding(ctx, rule, match, getSourceFile()));
-          }
-        }
-        return matches;
-      });
+    for (const rule of activeJsRules) {
+      const jsErr = runIsolated(findings, () =>
+        rule.matcher
+          .matchFile(lazySourceFile, matcherCtx)
+          .map((match) => materializeFinding(ctx, rule, match, getSourceFile())),
+      );
       hadError = hadError || jsErr;
     }
   } finally {
@@ -389,7 +395,6 @@ function scanExtractedStyles(
     return false;
   }
   return scanExtractedBlocks(
-    findings,
     () => extractStyleBlocks(ctx.relPath, ctx.content),
     (strippedCss) =>
       isMinifiedContent(strippedCss)
@@ -420,7 +425,6 @@ function scanMultiBlockFile(
 
   if (rules.js.length > 0) {
     const jsErr = scanExtractedBlocks(
-      findings,
       () => extractScriptBlocks(ctx.relPath, ctx.content),
       (block) =>
         isMinifiedContent(block.strippedContent)
@@ -517,16 +521,13 @@ export function classifyAndTallyFile(
 
   const isSkippedDocsOrTests =
     !session.filterOpts?.includeDocsAndTests && isDocsOrTestsPath(relPath);
+  const isVendoredCandidate = (): boolean =>
+    !isSkippedDocsOrTests &&
+    session.activeEngines.has('dependency') &&
+    isCandidateVendoredFile(relPath, content, session.filterOpts);
 
   if (isVendoredOrGeneratedPath(relPath, session.filterOpts)) {
-    if (
-      !isSkippedDocsOrTests &&
-      session.activeEngines.has('dependency') &&
-      isCandidateVendoredFile(relPath, content, session.filterOpts)
-    ) {
-      return 'vendored';
-    }
-    return 'skip';
+    return isVendoredCandidate() ? 'vendored' : 'skip';
   }
 
   if (isEligibleSourceFile(relPath, content, session.filterOpts)) {
@@ -540,11 +541,7 @@ export function classifyAndTallyFile(
     return 'source';
   }
 
-  if (
-    !isSkippedDocsOrTests &&
-    session.activeEngines.has('dependency') &&
-    isCandidateVendoredFile(relPath, content, session.filterOpts)
-  ) {
+  if (isVendoredCandidate()) {
     return 'vendored';
   }
 
