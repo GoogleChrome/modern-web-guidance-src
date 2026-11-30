@@ -334,6 +334,8 @@ describe('modern-web CLI', () => {
       [['search', '--telemtry=false', 'dialog'], '--telemtry'],
       [['--bogus', 'retrieve', smallUngated], '--bogus'],
       [['list', '-x'], '-x'],
+      [['--bogus'], '--bogus'],
+      [['list', '--toString'], '--toString'],
     ] as const) {
       const res = runCLI([...args]);
       assert.strictEqual(res.status, 1, args.join(' '));

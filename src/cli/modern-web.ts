@@ -137,11 +137,6 @@ async function main() {
     process.exit(writeLegacyScanCliResult(result));
   }
 
-  if (values.help || positionals.length === 0) {
-    printUsage();
-    process.exit(values.help ? 0 : 1);
-  }
-
   // `install` is exempt because it forwards its extra flags to the skills CLI.
   const unknownOption = command === "install"
     ? undefined
@@ -150,6 +145,11 @@ async function main() {
     console.error(`Unknown option: ${unknownOption.rawName}`);
     printUsage();
     process.exit(1);
+  }
+
+  if (values.help || positionals.length === 0) {
+    printUsage();
+    process.exit(values.help ? 0 : 1);
   }
 
   maybeEmitUpdateMessage(skillVersion);
