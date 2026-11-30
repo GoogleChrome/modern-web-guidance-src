@@ -15,7 +15,7 @@
     "reason": "recent-single-engine"
   },
   "install": {
-    "reason": "pre-release"
+    "reason": "recent-single-engine"
   },
   "languagedetector": {
     "reason": "built-in-ai"
@@ -24,7 +24,7 @@
     "reason": "built-in-ai"
   },
   "navigator-install": {
-    "reason": "pre-release"
+    "reason": "recent-single-engine"
   },
   "scroll-axis-lock": {
     "reason": "recent-single-engine"
