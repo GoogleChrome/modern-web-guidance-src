@@ -44,16 +44,19 @@ if (telemetryFlags.includes("--telemetry=false") || isTelemetryDisabledByMwgrc()
   process.env.DISABLE_TELEMETRY = "1";
 }
 
-const { values, positionals } = parseArgs({
+const CLI_OPTIONS = {
+  help: { type: "boolean", short: "h" },
+  version: { type: "boolean", short: "v" },
+  choose: { type: "boolean" },
+  "skill-version": { type: "string" },
+} as const;
+
+const { values, positionals, tokens } = parseArgs({
   args: cliArgs,
-  options: {
-    help: { type: "boolean", short: "h" },
-    version: { type: "boolean", short: "v" },
-    choose: { type: "boolean" },
-    "skill-version": { type: "string" },
-  },
+  options: CLI_OPTIONS,
   allowPositionals: true,
   strict: false,
+  tokens: true,
 });
 
 function isStdoutRedirectedToFile(): boolean {
@@ -97,7 +100,7 @@ Commands:
 
 Options:
   --skill-version <version> Internal use: version of the skill being executed
-  --choose                  Choose specific skills from the repository interactively
+  --choose                  Choose specific skills from the repository interactively (install only)
   --telemetry=false         Disable telemetry for this run
   -h, --help                Show this help
   -v, --version             Show version
@@ -132,6 +135,17 @@ async function main() {
     const logger = new ClearcutLogger({ skillVersion });
     await logger.logToolCommand(Date.now() - startTime, result.exitCode === 0, CommandType.LEGACY_SCAN);
     process.exit(writeLegacyScanCliResult(result));
+  }
+
+  // `install` is exempt because it forwards its extra flags to the skills CLI. It is also the
+  // only command that takes `--choose`.
+  const unknownOption = command === "install"
+    ? undefined
+    : tokens.find(t => t.kind === "option" && (t.name === "choose" || !Object.hasOwn(CLI_OPTIONS, t.name)));
+  if (unknownOption?.kind === "option") {
+    console.error(`Unknown option: ${unknownOption.rawName}`);
+    printUsage();
+    process.exit(1);
   }
 
   if (values.help || positionals.length === 0) {
