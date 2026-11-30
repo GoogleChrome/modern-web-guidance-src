@@ -100,7 +100,7 @@ Commands:
 
 Options:
   --skill-version <version> Internal use: version of the skill being executed
-  --choose                  Choose specific skills from the repository interactively
+  --choose                  Choose specific skills from the repository interactively (install only)
   --telemetry=false         Disable telemetry for this run
   -h, --help                Show this help
   -v, --version             Show version
@@ -137,10 +137,11 @@ async function main() {
     process.exit(writeLegacyScanCliResult(result));
   }
 
-  // `install` is exempt because it forwards its extra flags to the skills CLI.
+  // `install` is exempt because it forwards its extra flags to the skills CLI. It is also the
+  // only command that takes `--choose`.
   const unknownOption = command === "install"
     ? undefined
-    : tokens.find(t => t.kind === "option" && !Object.hasOwn(CLI_OPTIONS, t.name));
+    : tokens.find(t => t.kind === "option" && (t.name === "choose" || !Object.hasOwn(CLI_OPTIONS, t.name)));
   if (unknownOption?.kind === "option") {
     console.error(`Unknown option: ${unknownOption.rawName}`);
     printUsage();
