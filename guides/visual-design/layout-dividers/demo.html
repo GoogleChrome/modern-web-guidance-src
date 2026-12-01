@@ -243,18 +243,16 @@
       }
     }
     .fallback-grid {
-      --fallback-grid-rule: var(--rule);
       display: grid;
       grid-template-columns: var(--demo-columns);
       gap: 1.5rem;
       column-rule: 1px solid var(--rule);
-      @media (forced-colors: active) { --fallback-grid-rule: CanvasText; }
-      @supports not (column-rule: 1px solid currentColor) {
+      @supports not (row-rule: 1px solid currentColor) {
         background-origin: content-box;
         background-repeat: no-repeat;
         background-image:
-          linear-gradient(var(--fallback-grid-rule), var(--fallback-grid-rule)),
-          linear-gradient(var(--fallback-grid-rule), var(--fallback-grid-rule));
+          linear-gradient(var(--rule), var(--rule)),
+          linear-gradient(var(--rule), var(--rule));
         background-size: 1px 100%;
         background-position:
           calc(100% / 3 - 0.25rem) 0,
