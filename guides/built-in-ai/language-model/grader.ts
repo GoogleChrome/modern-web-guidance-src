@@ -3,8 +3,8 @@
  * https://github.com/GoogleChrome/modern-web-guidance-src/pull/654#discussion_r3233433009
  * for background.
  */
- 
-import { test, expect } from '@playwright/test';
+
+import { test, expect, expectNever } from '../../../src/grading/test-fixture.ts';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -63,11 +63,24 @@ test.beforeEach(async ({ page }) => {
       return originalStringify.call(this, obj, replacer, space);
     };
 
-    // Track innerHTML usage
+    // Track innerHTML usage only when untrusted model output is assigned to innerHTML
     const originalInnerHTML = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
     Object.defineProperty(Element.prototype, 'innerHTML', {
       set: function(this: Element, value: string) {
-        if (value !== '') {
+        const strVal = String(value ?? '');
+        const hasPromptExecuted = window.__LM_LOGS__.calls.some(
+          (c) => c.method === 'session.prompt' || c.method === 'session.promptStreaming'
+        );
+        const containsModelOutput =
+          strVal.includes('Mock response') ||
+          strVal.includes('Mock streaming') ||
+          strVal.includes('streaming response') ||
+          strVal.includes('is_positive') ||
+          strVal.includes('"score":1') ||
+          strVal === 'Mock ' ||
+          strVal === 'streaming ' ||
+          strVal === 'response';
+        if (hasPromptExecuted && containsModelOutput) {
           window.__LM_LOGS__.innerHTMLUsed = true;
         }
         originalInnerHTML?.set?.call(this, value);
@@ -99,7 +112,13 @@ test.beforeEach(async ({ page }) => {
       constructor(source: string, options?: any) {
         this.__source = source;
         this.__id = ++window.__LM_LOGS__.sessionCounter;
-        window.__LM_LOGS__.calls.push({ method: 'LanguageModel.create', source, options, sessionId: this.__id });
+        window.__LM_LOGS__.calls.push({
+          method: 'LanguageModel.create',
+          source,
+          options,
+          sessionId: this.__id,
+          userActivationActive: Boolean(navigator.userActivation?.isActive),
+        });
       }
       async prompt(text: any, options: any) {
         window.__LM_LOGS__.calls.push({ method: 'session.prompt', text, options, source: this.__source });
@@ -121,6 +140,10 @@ test.beforeEach(async ({ page }) => {
           yield 'response';
         })();
         return new Proxy(stream, {
+          get(target, prop) {
+            const val = Reflect.get(target, prop, target);
+            return typeof val === 'function' ? val.bind(target) : val;
+          },
           set(target, prop, value) {
             if (prop === 'onmessage') {
               window.__LM_LOGS__.calls.push({ method: 'session.promptStreaming.onmessage' });
@@ -182,44 +205,56 @@ test.beforeEach(async ({ page }) => {
   await page.goto(`http://localhost/${demoName}`);
 });
 
+async function waitForPageReady(page: any) {
+  await page.waitForFunction(
+    () => (window as any).__LM_LOGS__?.calls?.length > 0 || document.querySelectorAll('button').length > 0,
+    undefined,
+    { timeout: 2000 }
+  );
+  await page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+}
+
 async function clickWhenReady(locator: any) {
-  if (await locator.isVisible().catch(() => false)) {
-    await expect(locator).toBeEnabled({ timeout: 2000 }).catch(() => {});
+  if (await locator.isVisible()) {
     await locator.click({ timeout: 2000 }).catch(() => {});
+    await locator.page().evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
   }
 }
 
 test('1. LanguageModel.create() should be called using window.LanguageModel', async ({ page }) => {
-  await page.waitForTimeout(500);
+  await waitForPageReady(page);
   const textarea = page.locator('textarea, input[type="text"]').first();
   if (await textarea.isVisible() && !(await textarea.inputValue())) await textarea.fill('Tell me about coffee');
   const actionBtn = page.locator('#ask-the-barista, #run, #prompt-btn, button:not([disabled])').first();
   await clickWhenReady(actionBtn);
-  await page.waitForTimeout(500);
-  const logs = await page.evaluate(() => window.__LM_LOGS__);
-  const lmCreate = logs.calls.find(c => c.method === 'LanguageModel.create' && c.source === 'window.LanguageModel');
-  expect(lmCreate).toBeDefined();
+  await expect.poll(async () => {
+    const logs = await page.evaluate(() => window.__LM_LOGS__);
+    return logs.calls.find(c => c.method === 'LanguageModel.create' && c.source === 'window.LanguageModel');
+  }, { timeout: 1000 }).toBeDefined();
 });
 
 test('2. The deprecated window.ai.languageModel API must not be used', async ({ page }) => {
-  await page.waitForTimeout(500);
+  await waitForPageReady(page);
   const textarea = page.locator('textarea, input[type="text"]').first();
   if (await textarea.isVisible() && !(await textarea.inputValue())) await textarea.fill('Tell me about coffee');
   const actionBtn = page.locator('#ask-the-barista, #run, #prompt-btn, button:not([disabled])').first();
   await clickWhenReady(actionBtn);
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => (window as any).__LM_LOGS__?.calls?.length > 0, undefined, { timeout: 1000 });
   const logs = await page.evaluate(() => window.__LM_LOGS__);
   const deprecatedCalls = logs.calls.filter(c => c.method.startsWith('window.ai.languageModel') || c.source === 'window.ai.languageModel');
   expect(deprecatedCalls.length).toBe(0);
 });
 
 test('3. LanguageModel.availability() should be called before attempting to create a session', async ({ page }) => {
-  await page.waitForTimeout(500);
+  await waitForPageReady(page);
   const textarea = page.locator('textarea, input[type="text"]').first();
   if (await textarea.isVisible() && !(await textarea.inputValue())) await textarea.fill('Tell me about coffee');
   const actionBtn = page.locator('#ask-the-barista, #run, #prompt-btn, button:not([disabled])').first();
   await clickWhenReady(actionBtn);
-  await page.waitForTimeout(500);
+  await expect.poll(async () => {
+    const logs = await page.evaluate(() => window.__LM_LOGS__);
+    return logs.calls.findIndex(c => c.method === 'LanguageModel.availability');
+  }, { timeout: 1000 }).toBeGreaterThan(-1);
   const logs = await page.evaluate(() => window.__LM_LOGS__);
   const availabilityIdx = logs.calls.findIndex(c => c.method === 'LanguageModel.availability');
   const createIdx = logs.calls.findIndex(c => c.method === 'LanguageModel.create');
@@ -230,78 +265,83 @@ test('3. LanguageModel.availability() should be called before attempting to crea
 });
 
 test('4. The deprecated capabilities() method must not be used', async ({ page }) => {
-  await page.waitForTimeout(500);
+  await waitForPageReady(page);
   const textarea = page.locator('textarea, input[type="text"]').first();
   if (await textarea.isVisible() && !(await textarea.inputValue())) await textarea.fill('Tell me about coffee');
   const actionBtn = page.locator('#ask-the-barista, #run, #prompt-btn, button:not([disabled])').first();
   await clickWhenReady(actionBtn);
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => (window as any).__LM_LOGS__?.calls?.length > 0, undefined, { timeout: 1000 });
   const logs = await page.evaluate(() => window.__LM_LOGS__);
   const capabilitiesCall = logs.calls.find(c => c.method.includes('capabilities'));
   expect(capabilitiesCall).toBeUndefined();
 });
 
 test('5. If LanguageModel.availability() returns "unavailable", create() must not be called', async ({ page }) => {
-  await page.evaluate(() => {
-    window.__LM_LOGS__.calls = [];
+  await page.addInitScript(() => {
     window.LanguageModel.availability = async () => {
       window.__LM_LOGS__.calls.push({ method: 'LanguageModel.availability' });
       return 'unavailable';
     };
   });
-  await page.waitForTimeout(200);
+  await page.reload();
+  await waitForPageReady(page);
   const textarea = page.locator('textarea, input[type="text"]').first();
   if (await textarea.isVisible() && !(await textarea.inputValue())) await textarea.fill('Tell me about coffee');
   const actionBtn = page.locator('#ask-the-barista, #run, #prompt-btn, button:not([disabled])').first();
   await clickWhenReady(actionBtn);
-  await page.waitForTimeout(300);
+  await expectNever(
+    page,
+    () => window.__LM_LOGS__.calls.some((c: any) => c.method === 'LanguageModel.create'),
+    { forMs: 300 }
+  );
   const logs = await page.evaluate(() => window.__LM_LOGS__);
-  const createCall = logs.calls.find(c => c.method === 'LanguageModel.create');
-  expect(createCall).toBeUndefined();
+  const availabilityCall = logs.calls.find(c => c.method === 'LanguageModel.availability');
+  expect(availabilityCall).toBeDefined();
 });
 
 test('6. LanguageModel.create() should register a downloadprogress listener via monitor', async ({ page }) => {
-  await page.waitForTimeout(500);
+  await waitForPageReady(page);
   const textarea = page.locator('textarea, input[type="text"]').first();
   if (await textarea.isVisible() && !(await textarea.inputValue())) await textarea.fill('Tell me about coffee');
   const actionBtn = page.locator('#ask-the-barista, #run, #prompt-btn, button:not([disabled])').first();
   await clickWhenReady(actionBtn);
-  await page.waitForTimeout(500);
-  const logs = await page.evaluate(() => window.__LM_LOGS__);
-  const monitorCall = logs.calls.find(c => c.method === 'monitor.addEventListener' && c.event === 'downloadprogress');
-  expect(monitorCall).toBeDefined();
+  await expect.poll(async () => {
+    const logs = await page.evaluate(() => window.__LM_LOGS__);
+    return logs.calls.find(c => c.method === 'monitor.addEventListener' && c.event === 'downloadprogress');
+  }, { timeout: 1000 }).toBeDefined();
 });
 
 test('7. session.promptStreaming() should be used with for-await and not onmessage', async ({ page }) => {
-  await page.waitForTimeout(500);
+  await waitForPageReady(page);
   const textarea = page.locator('textarea, input[type="text"]').first();
   if (await textarea.isVisible() && !(await textarea.inputValue())) await textarea.fill('Tell me about coffee');
   const actionBtn = page.locator('#ask-the-barista, #run, #prompt-btn').first();
-  if (await actionBtn.isVisible().catch(() => false)) {
+  if (await actionBtn.isVisible()) {
     await clickWhenReady(actionBtn);
   } else {
     await clickWhenReady(page.locator('button:not([disabled])').first());
   }
-  
-  await page.waitForTimeout(500);
+
+  await expect.poll(async () => {
+    const logs = await page.evaluate(() => window.__LM_LOGS__);
+    return logs.calls.find(c => c.method === 'session.promptStreaming' && c.source === 'window.LanguageModel');
+  }, { timeout: 1000 }).toBeDefined();
   const logs = await page.evaluate(() => window.__LM_LOGS__);
-  const streamingCall = logs.calls.find(c => c.method === 'session.promptStreaming' && c.source === 'window.LanguageModel');
-  expect(streamingCall).toBeDefined();
   const onmessageCall = logs.calls.find(c => c.method === 'session.promptStreaming.onmessage');
   expect(onmessageCall).toBeUndefined();
 });
 
 async function fillInputsIfEmpty(page: any) {
+  await waitForPageReady(page);
   const inputs = await page.locator('textarea, input[type="text"]').all();
   for (const input of inputs) {
-    if (await input.isVisible().catch(() => false)) {
-      const val = await input.inputValue().catch(() => '');
+    if (await input.isVisible()) {
+      const val = await input.inputValue();
       if (!val) {
-        await input.fill('Great coffee and delicious roast!').catch(() => {});
+        await input.fill('Great coffee and delicious roast!');
       }
     }
   }
-  await page.waitForTimeout(100);
 }
 
 test('8. session.prompt() should be used for one-shot responses on a modern session', async ({ page }) => {
@@ -313,22 +353,28 @@ test('8. session.prompt() should be used for one-shot responses on a modern sess
     const runBtn = page.locator('#run, #ask-the-barista, button').first();
     if (await runBtn.isVisible()) await clickWhenReady(runBtn);
   }
-  
-  await page.waitForFunction(() => (window as any).__LM_LOGS__?.calls?.some((c: any) => c.method === 'session.prompt'), { timeout: 2000 }).catch(() => {});
-  const logs = await page.evaluate(() => window.__LM_LOGS__);
-  const promptCall = logs.calls.find(c => c.method === 'session.prompt');
-  expect(promptCall).toBeDefined();
+
+  await expect.poll(async () => {
+    const logs = await page.evaluate(() => window.__LM_LOGS__);
+    return logs.calls.find(c => c.method === 'session.prompt' && c.source === 'window.LanguageModel');
+  }, { timeout: 1000 }).toBeDefined();
 });
 
 test('9. Output must never be set via innerHTML', async ({ page }) => {
   await fillInputsIfEmpty(page);
-  const buttons = await page.locator('button').all();
-  for (const btn of buttons) {
-    await clickWhenReady(btn);
+  const actionBtn = page.locator('#ask-the-barista, #run, #prompt-btn, button:has-text("Ask"), button:has-text("Analyze"), button:has-text("Send")').first();
+  if (await actionBtn.isVisible()) {
+    await clickWhenReady(actionBtn);
   }
-  await page.waitForTimeout(500);
-  const logs = await page.evaluate(() => window.__LM_LOGS__);
-  expect(logs.innerHTMLUsed).toBe(false);
+  await page.waitForFunction(
+    () => {
+      const calls = (window as any).__LM_LOGS__?.calls ?? [];
+      return calls.some((c: any) => c.method === 'session.prompt' || c.method === 'session.promptStreaming');
+    },
+    undefined,
+    { timeout: 2000 }
+  );
+  await expectNever(page, () => window.__LM_LOGS__.innerHTMLUsed, { forMs: 300 });
 });
 
 test('10. For structured output, responseConstraint option should be passed a JSON Schema', async ({ page }) => {
@@ -340,8 +386,11 @@ test('10. For structured output, responseConstraint option should be passed a JS
     const runBtn = page.locator('#run, #submit, [type="submit"], button:has-text("Run"), button:has-text("Submit"), button:has-text("Analyze")').first();
     if (await runBtn.isVisible()) await clickWhenReady(runBtn);
   }
-  
-  await page.waitForFunction(() => (window as any).__LM_LOGS__?.calls?.some((c: any) => c.method === 'session.prompt' && c.options?.responseConstraint), { timeout: 2000 }).catch(() => {});
+
+  await expect.poll(async () => {
+    const logs = await page.evaluate(() => window.__LM_LOGS__);
+    return logs.calls.find(c => c.method === 'session.prompt' && c.options?.responseConstraint);
+  }, { timeout: 1000 }).toBeDefined();
   const logs = await page.evaluate(() => window.__LM_LOGS__);
   const promptCall = logs.calls.find(c => c.method === 'session.prompt' && c.options?.responseConstraint);
   expect(promptCall).toBeDefined();
@@ -357,11 +406,11 @@ test('11. Result of session.prompt() with responseConstraint should be parsed wi
     const runBtn = page.locator('#run, #submit, [type="submit"], button:has-text("Run"), button:has-text("Submit"), button:has-text("Analyze")').first();
     if (await runBtn.isVisible()) await clickWhenReady(runBtn);
   }
-  
-  await page.waitForFunction(() => (window as any).__LM_LOGS__?.calls?.some((c: any) => c.method === 'JSON.parse'), { timeout: 2000 }).catch(() => {});
-  const logs = await page.evaluate(() => window.__LM_LOGS__);
-  const parseCall = logs.calls.find(c => c.method === 'JSON.parse' && (c.text.includes('rating') || c.text.includes('score') || c.text.includes('category') || c.text.includes('positive') || c.text.includes('neutral') || c.text.includes('negative')));
-  expect(parseCall).toBeDefined();
+
+  await expect.poll(async () => {
+    const logs = await page.evaluate(() => window.__LM_LOGS__);
+    return logs.calls.find(c => c.method === 'JSON.parse' && (c.text.includes('rating') || c.text.includes('score') || c.text.includes('category') || c.text.includes('positive') || c.text.includes('neutral') || c.text.includes('negative')));
+  }, { timeout: 1000 }).toBeDefined();
 });
 
 test('12. JSON.stringify() on schema not needed', async ({ page }) => {
@@ -370,12 +419,11 @@ test('12. JSON.stringify() on schema not needed', async ({ page }) => {
   if (await sentimentBtn.isVisible()) {
     await clickWhenReady(sentimentBtn);
   }
-  await page.waitForFunction(() => (window as any).__LM_LOGS__?.calls?.some((c: any) => c.method === 'session.prompt'), { timeout: 2000 }).catch(() => {});
+  await expect.poll(async () => {
+    const logs = await page.evaluate(() => window.__LM_LOGS__);
+    return logs.calls.find(c => c.method === 'session.prompt' && c.options?.responseConstraint);
+  }, { timeout: 1000 }).toBeDefined();
   const logs = await page.evaluate(() => window.__LM_LOGS__);
-  
-  const promptWithConstraint = logs.calls.find(c => c.method === 'session.prompt' && c.options?.responseConstraint);
-  expect(promptWithConstraint).toBeDefined();
-
   const stringifyCall = logs.calls.find(c => c.method === 'JSON.stringify.schema');
   expect(stringifyCall).toBeUndefined();
 });
@@ -385,22 +433,20 @@ test('13. session.destroy() should be called when a session is no longer needed'
   const askBtn = page.locator('#ask-the-barista, #run, #prompt-btn').first();
   if (await askBtn.isVisible()) {
     await clickWhenReady(askBtn);
-    await page.waitForTimeout(300);
   }
   const sentimentBtn = page.locator('#sentiment-btn, #analyze-btn, [data-testid="sentiment-btn"], button:has-text("Sentiment"), button:has-text("Analyze")').first();
   if (await sentimentBtn.isVisible()) {
     await clickWhenReady(sentimentBtn);
-    await page.waitForTimeout(300);
   }
   const cloneBtn = page.locator('#clone-btn, #branch-btn, [data-testid="clone-btn"], button:has-text("Clone"), button:has-text("Branch")').first();
   if (await cloneBtn.isVisible()) {
     await clickWhenReady(cloneBtn);
   }
-  
-  await page.waitForFunction(() => (window as any).__LM_LOGS__?.calls?.some((c: any) => c.method === 'session.destroy'), { timeout: 2000 }).catch(() => {});
-  const logs = await page.evaluate(() => window.__LM_LOGS__);
-  const destroyCalls = logs.calls.filter(c => c.method === 'session.destroy');
-  expect(destroyCalls.length).toBeGreaterThan(0);
+
+  await expect.poll(async () => {
+    const logs = await page.evaluate(() => window.__LM_LOGS__);
+    return logs.calls.filter(c => c.method === 'session.destroy').length;
+  }, { timeout: 1000 }).toBeGreaterThan(0);
 });
 
 test('14. session.clone() usage and session cleanup', async ({ page }) => {
@@ -408,16 +454,14 @@ test('14. session.clone() usage and session cleanup', async ({ page }) => {
   const askBtn = page.locator('#ask-the-barista, #run, #prompt-btn').first();
   if (await askBtn.isVisible()) {
     await clickWhenReady(askBtn);
-    await page.waitForTimeout(300);
   }
   const cloneBtn = page.locator('#clone-btn, #branch-btn, [data-testid="clone-btn"], button:has-text("Clone"), button:has-text("Branch")').first();
   if (await cloneBtn.isVisible()) {
     await clickWhenReady(cloneBtn);
-    await page.waitForTimeout(200);
     const hasDestroyYet = await page.evaluate(() => (window as any).__LM_LOGS__?.calls?.some((c: any) => c.method === 'session.destroy'));
     if (!hasDestroyYet) {
-      const closeBtn = page.locator('#close-session, #clear-sessions, button:has-text("Close"), button:has-text("Clear")').first();
-      if (await closeBtn.isVisible().catch(() => false)) {
+      const closeBtn = page.locator('#close-session, #clear-sessions, button:has-text("Close"), button:has-text("Clear"), button:has-text("Discard"), button:has-text("Delete"), button:has-text("Remove")').first();
+      if (await closeBtn.isVisible()) {
         await clickWhenReady(closeBtn);
       } else {
         await clickWhenReady(cloneBtn);
@@ -425,27 +469,253 @@ test('14. session.clone() usage and session cleanup', async ({ page }) => {
     }
   }
 
-  await page.waitForFunction(() => (window as any).__LM_LOGS__?.calls?.some((c: any) => c.method === 'session.clone'), { timeout: 2000 }).catch(() => {});
-  const logs = await page.evaluate(() => window.__LM_LOGS__);
-  const cloneCalls = logs.calls.filter(c => c.method === 'session.clone');
-  expect(cloneCalls.length).toBeGreaterThan(0);
+  await expect.poll(async () => {
+    const logs = await page.evaluate(() => window.__LM_LOGS__);
+    return logs.calls.filter(c => c.method === 'session.clone').length;
+  }, { timeout: 1000 }).toBeGreaterThan(0);
 
+  const logs = await page.evaluate(() => window.__LM_LOGS__);
   const destroyCalls = logs.calls.filter(c => c.method === 'session.destroy');
   expect(destroyCalls.length).toBeGreaterThan(0);
 });
 
 test('15. contextUsage and contextWindow should be used', async ({ page }) => {
   await fillInputsIfEmpty(page);
-  const actionBtn = page.locator('#ask-the-barista, #run, #prompt-btn').first();
-  if (await actionBtn.isVisible().catch(() => false)) {
-    await clickWhenReady(actionBtn);
-  } else {
-    await clickWhenReady(page.locator('button:not([disabled])').first());
+  const askBtn = page.locator('#ask-the-barista, #run, #prompt-btn').first();
+  if (await askBtn.isVisible()) {
+    await clickWhenReady(askBtn);
   }
-  await page.waitForTimeout(500);
-  const logs = await page.evaluate(() => window.__LM_LOGS__);
-  const usageAccess = logs.calls.find(c => c.method === 'session.contextUsage.access');
-  const windowAccess = logs.calls.find(c => c.method === 'session.contextWindow.access');
-  expect(usageAccess).toBeDefined();
-  expect(windowAccess).toBeDefined();
+  const sentimentBtn = page.locator('#sentiment-btn, button:has-text("Sentiment"), button:has-text("Analyze")').first();
+  if (await sentimentBtn.isVisible()) {
+    await clickWhenReady(sentimentBtn);
+  }
+  const cloneBtn = page.locator('#clone-btn, button:has-text("Clone")').first();
+  if (await cloneBtn.isVisible()) {
+    await clickWhenReady(cloneBtn);
+  }
+  await expect.poll(async () => {
+    const logs = await page.evaluate(() => window.__LM_LOGS__);
+    return (
+      logs.calls.some((c: any) => c.method === 'session.contextUsage.access') &&
+      logs.calls.some((c: any) => c.method === 'session.contextWindow.access')
+    );
+  }, { timeout: 1000 }).toBe(true);
+});
+
+async function pickVisibleButton(page: any, selectors: string[]) {
+  for (const selector of selectors) {
+    const candidate = page.locator(selector).first();
+    if (await candidate.isVisible().catch(() => false)) {
+      return candidate;
+    }
+  }
+  return page.locator('button:not([disabled]):not([hidden])').first();
+}
+
+test('16. downloadprogress events update the value of a <progress> element with an accessible name', async ({ page }) => {
+  await page.addInitScript(() => {
+    const origCreate = window.LanguageModel.create;
+    window.LanguageModel.availability = async () => {
+      window.__LM_LOGS__.calls.push({ method: 'LanguageModel.availability' });
+      return 'downloadable';
+    };
+    let progressCb: ((e: { loaded: number; total: number }) => void) | null = null;
+    let resolveCreate: ((session: any) => void) | null = null;
+    (window as any).__fireDownloadProgress = (loaded: number, total = 1) => {
+      progressCb?.({ loaded, total });
+    };
+    (window as any).__finishCreate = () => {
+      if (resolveCreate) {
+        const cb = resolveCreate;
+        resolveCreate = null;
+        return cb;
+      }
+      return null;
+    };
+    window.LanguageModel.create = async (options: any) => {
+      if (options?.monitor) {
+        const mockMonitor = {
+          addEventListener: (event: string, cb: any) => {
+            window.__LM_LOGS__.calls.push({ method: 'monitor.addEventListener', event });
+            if (event === 'downloadprogress') {
+              progressCb = cb;
+            }
+          }
+        };
+        options.monitor(mockMonitor);
+      }
+      const session = await new Promise<any>((resolve) => {
+        resolveCreate = resolve;
+        (window as any).__resolveDownloadCreate = () => origCreate({ ...options, monitor: undefined }).then(resolve);
+      });
+      return session;
+    };
+  });
+
+  await page.reload();
+  await waitForPageReady(page);
+  await fillInputsIfEmpty(page);
+
+  const downloadBtn = await pickVisibleButton(page, [
+    '#download-btn',
+    'button:has-text("Download")',
+    '#ask-the-barista',
+    '#run',
+    '#prompt-btn',
+  ]);
+  await clickWhenReady(downloadBtn);
+
+  await page.waitForFunction(
+    () => (window as any).__LM_LOGS__?.calls?.some((c: any) => c.method === 'monitor.addEventListener' && c.event === 'downloadprogress'),
+    undefined,
+    { timeout: 1500 }
+  );
+
+  await page.evaluate(() => (window as any).__fireDownloadProgress(0.42, 1));
+
+  await expect.poll(async () => {
+    return await page.evaluate(() => {
+      const bars = Array.from(document.querySelectorAll('progress'));
+      return bars.map((bar) => {
+        const max = bar.max || 1;
+        const ariaLabel = (bar.getAttribute('aria-label') || '').trim();
+        const labelledBy = (bar.getAttribute('aria-labelledby') || '').trim().split(/\s+/).filter(Boolean)
+          .map((id) => document.getElementById(id)?.textContent?.trim() || '').join(' ').trim();
+        const labelText = Array.from(bar.labels || []).map((l) => l.textContent?.trim() || '').join(' ').trim();
+        const title = (bar.getAttribute('title') || '').trim();
+        const accessibleName = ariaLabel || labelledBy || labelText || title;
+        return {
+          ratio: bar.value / max,
+          hasAccessibleName: accessibleName.length > 0,
+        };
+      });
+    });
+  }, { timeout: 1000 }).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        hasAccessibleName: true,
+        ratio: expect.closeTo(0.42, 2),
+      }),
+    ])
+  );
+
+  await page.evaluate(() => (window as any).__resolveDownloadCreate?.());
+});
+
+test('17. The element that receives streamed output has aria-live="polite" and was in the page when it loaded', async ({ page }) => {
+  await waitForPageReady(page);
+  await page.evaluate(() => {
+    (window as any).__initialPoliteRegions = Array.from(document.querySelectorAll('[aria-live="polite"]'));
+  });
+
+  await fillInputsIfEmpty(page);
+  const actionBtn = await pickVisibleButton(page, ['#ask-the-barista', '#run', '#prompt-btn']);
+  await expect.poll(() => actionBtn.getAttribute('aria-disabled'), { timeout: 1500 }).not.toBe('true');
+  await clickWhenReady(actionBtn);
+
+  await expect.poll(async () => {
+    return await page.evaluate(() => {
+      const regions: Element[] = (window as any).__initialPoliteRegions || [];
+      return regions.some((el) => {
+        const text = el.textContent || '';
+        return el.isConnected && el.getAttribute('aria-live') === 'polite' && text.includes('Mock streaming response');
+      });
+    });
+  }, { timeout: 1500 }).toBe(true);
+});
+
+test('18. The element that receives streamed output has aria-busy="true" while the response streams in', async ({ page }) => {
+  await page.addInitScript(() => {
+    const origCreate = window.LanguageModel.create;
+    const wrapSession = (session: any) => {
+      const origStream = session.promptStreaming.bind(session);
+      session.promptStreaming = (text: any, options: any) => {
+        origStream(text, options);
+        const gated = (async function* () {
+          yield 'Mock ';
+          await new Promise<void>((resolve) => {
+            (window as any).__releaseStream = resolve;
+          });
+          yield 'streaming ';
+          yield 'response';
+        })();
+        return gated;
+      };
+      return session;
+    };
+    window.LanguageModel.create = async (options: any) => {
+      const session = await origCreate(options);
+      return wrapSession(session);
+    };
+  });
+
+  await page.reload();
+  await fillInputsIfEmpty(page);
+  const actionBtn = await pickVisibleButton(page, ['#ask-the-barista', '#run', '#prompt-btn']);
+  await expect.poll(() => actionBtn.getAttribute('aria-disabled'), { timeout: 1500 }).not.toBe('true');
+  await clickWhenReady(actionBtn);
+
+  await expect.poll(async () => {
+    return await page.evaluate(() => {
+      const busyPolite = Array.from(document.querySelectorAll('[aria-live="polite"][aria-busy="true"]'));
+      return busyPolite.some((el) => (el.textContent || '').includes('Mock '));
+    });
+  }, { timeout: 1500 }).toBe(true);
+
+  await page.evaluate(() => (window as any).__releaseStream?.());
+});
+
+test('19. After a streamed response finishes, the element that received it has aria-busy="false"', async ({ page }) => {
+  await fillInputsIfEmpty(page);
+  const actionBtn = await pickVisibleButton(page, ['#ask-the-barista', '#run', '#prompt-btn']);
+  await expect.poll(() => actionBtn.getAttribute('aria-disabled'), { timeout: 1500 }).not.toBe('true');
+  await clickWhenReady(actionBtn);
+
+  await expect.poll(async () => {
+    return await page.evaluate(() => {
+      const els = Array.from(document.querySelectorAll('[aria-busy="false"]'));
+      return els.some((el) => (el.textContent || '').includes('Mock streaming response'));
+    });
+  }, { timeout: 1500 }).toBe(true);
+});
+
+test('20. When LanguageModel.availability() returns downloadable or downloading, LanguageModel.create() is only called during transient user activation', async ({ page }) => {
+  for (const state of ['downloadable', 'downloading'] as const) {
+    await page.addInitScript((availState) => {
+      window.LanguageModel.availability = async () => {
+        window.__LM_LOGS__.calls.push({ method: 'LanguageModel.availability' });
+        return availState;
+      };
+    }, state);
+
+    await page.reload();
+    await waitForPageReady(page);
+
+    await expectNever(
+      page,
+      () => window.__LM_LOGS__.calls.some((c: any) => c.method === 'LanguageModel.create' && c.source === 'window.LanguageModel'),
+      { forMs: 300, message: `LanguageModel.create() must not run without user activation when availability is "${state}"` }
+    );
+
+    await fillInputsIfEmpty(page);
+    const downloadBtn = await pickVisibleButton(page, [
+      '#download-btn',
+      'button:has-text("Download")',
+      '#ask-the-barista',
+      '#run',
+      '#prompt-btn',
+    ]);
+    await downloadBtn.click({ timeout: 2000 });
+
+    await expect.poll(async () => {
+      const calls = await page.evaluate(() => window.__LM_LOGS__.calls.filter((c: any) => c.method === 'LanguageModel.create' && c.source === 'window.LanguageModel'));
+      return calls.length;
+    }, { timeout: 1500 }).toBeGreaterThan(0);
+
+    const logs = await page.evaluate(() => window.__LM_LOGS__.calls);
+    const availCalls = logs.filter((c: any) => c.method === 'LanguageModel.availability');
+    const createCalls = logs.filter((c: any) => c.method === 'LanguageModel.create' && c.source === 'window.LanguageModel');
+    expect(availCalls.length).toBeGreaterThan(0);
+    expect(createCalls.every((c: any) => c.userActivationActive === true)).toBe(true);
+  }
 });

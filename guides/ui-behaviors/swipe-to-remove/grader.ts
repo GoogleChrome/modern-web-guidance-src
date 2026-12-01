@@ -22,15 +22,16 @@ async function verifyInitialized(page: any): Promise<boolean> {
 
 async function loadPage(page: any) {
   await page.goto(url);
-  await page.waitForTimeout(200);
   const item = page.locator('.SwipeableList-item').first();
   if (await item.count() > 0) {
     await item.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(100);
+    await expect.poll(async () => {
+      return item.evaluate((el: Element) => el.classList.contains('is-initialized'));
+    }, { timeout: 2000 }).toBe(true).catch(() => {});
   }
 }
 
-test('1. Track has scroll-snap-type x mandatory', async ({ page }) => {
+test('Track has scroll-snap-type x mandatory', async ({ page }) => {
   await loadPage(page);
   const scrollSnapType = await page.evaluate(() => {
     const track = document.querySelector('.SwipeableList-track');
@@ -42,7 +43,7 @@ test('1. Track has scroll-snap-type x mandatory', async ({ page }) => {
   expect(scrollSnapType).toMatch(/\bmandatory\b/);
 });
 
-test('2. Track has overscroll-behavior-x none', async ({ page }) => {
+test('Track has overscroll-behavior-x none', async ({ page }) => {
   await loadPage(page);
   const overscrollBehaviorX = await page.evaluate(() => {
     const track = document.querySelector('.SwipeableList-track');
@@ -53,7 +54,7 @@ test('2. Track has overscroll-behavior-x none', async ({ page }) => {
   expect(overscrollBehaviorX).toBe('none');
 });
 
-test('3. Track hides its scrollbar with scrollbar-width none', async ({ page }) => {
+test('Track hides its scrollbar (for example with scrollbar-width: none)', async ({ page }) => {
   await loadPage(page);
   const scrollbarWidth = await page.evaluate(() => {
     const track = document.querySelector('.SwipeableList-track');
@@ -64,7 +65,7 @@ test('3. Track hides its scrollbar with scrollbar-width none', async ({ page }) 
   expect(scrollbarWidth).toBe('none');
 });
 
-test('4. Track spacers have scroll-snap-align set to be valid snap targets', async ({ page }) => {
+test('Track spacers have scroll-snap-align set to be valid snap targets', async ({ page }) => {
   await loadPage(page);
   const snapAlign = await page.evaluate(() => {
     const track = document.querySelector('.SwipeableList-track');
@@ -79,7 +80,7 @@ test('4. Track spacers have scroll-snap-align set to be valid snap targets', asy
   expect(snapAlign.afterAlign).not.toBe('none');
 });
 
-test('5. Content element has scroll-snap-align set', async ({ page }) => {
+test('Content element has scroll-snap-align set', async ({ page }) => {
   await loadPage(page);
   const contentSnapAlign = await page.evaluate(() => {
     const content = document.querySelector('.SwipeableList-content');
@@ -90,7 +91,7 @@ test('5. Content element has scroll-snap-align set', async ({ page }) => {
   expect(contentSnapAlign).not.toBe('none');
 });
 
-test('6. Content element has an opaque background to hide action behind it', async ({ page }) => {
+test('Content element has an opaque background to hide action behind it', async ({ page }) => {
   await loadPage(page);
   const isOpaque = await page.evaluate(() => {
     const content = document.querySelector('.SwipeableList-content');
@@ -107,7 +108,7 @@ test('6. Content element has an opaque background to hide action behind it', asy
   expect(isOpaque).toBe(true);
 });
 
-test('7. scroll-initial-target nearest is gated behind initialization class', async ({ page }) => {
+test('scroll-initial-target nearest is gated behind initialization class', async ({ page }) => {
   await loadPage(page);
   const results = await page.evaluate(() => {
     const item = document.querySelector('.SwipeableList-item');
@@ -137,7 +138,7 @@ test('7. scroll-initial-target nearest is gated behind initialization class', as
   expect(results.afterRemoval).not.toBe('nearest');
 });
 
-test('8. Swipe detector IntersectionObserver is rooted at the track', async ({ page }) => {
+test('Swipe detector IntersectionObserver is rooted at the track', async ({ page }) => {
   await page.addInitScript(() => {
     window.__io_spies = [];
     const OriginalIntersectionObserver = window.IntersectionObserver;
@@ -175,7 +176,7 @@ test('8. Swipe detector IntersectionObserver is rooted at the track', async ({ p
   expect(hasTrackRootedObserver).toBe(true);
 });
 
-test('9. Swipe detector has low commit and high activate thresholds', async ({ page }) => {
+test('Swipe detector has low commit and high activate thresholds', async ({ page }) => {
   await page.addInitScript(() => {
     window.__io_spies = [];
     const OriginalIntersectionObserver = window.IntersectionObserver;
@@ -225,36 +226,43 @@ test('9. Swipe detector has low commit and high activate thresholds', async ({ p
   expect(highThreshold).toBeGreaterThanOrEqual(0.7);
 });
 
-test('10. Updates data-swipe-direction attribute during swipe', async ({ page }) => {
+test('Updates data-swipe-direction attribute during swipe', async ({ page }) => {
   await loadPage(page);
   const result = await page.evaluate(async () => {
     const item = document.querySelector('.SwipeableList-item') as HTMLElement;
     const track = item?.querySelector('.SwipeableList-track') as HTMLElement;
     if (!track || !item) return null;
-    
+
+    const waitFrames = (n = 5) => new Promise<void>(resolve => {
+      let count = 0;
+      function step() {
+        if (++count >= n) resolve();
+        else requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+
     // Temporarily disable scroll snapping to prevent auto snapback
     track.style.scrollSnapType = 'none';
     const initialScrollLeft = track.scrollLeft;
-    
+
     // Swipe right (pull content right -> decrease scrollLeft)
     track.scrollLeft = initialScrollLeft - Math.round(track.clientWidth * 0.3);
-    
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await waitFrames();
     const dirLeft = item.getAttribute('data-swipe-direction') || item.dataset.swipeDirection;
-    
+
     // Reset back to center so that the next scroll crosses the threshold again
     track.scrollLeft = initialScrollLeft;
-    await new Promise(resolve => setTimeout(resolve, 100));
-    
+    await waitFrames();
+
     // Swipe left (pull content left -> increase scrollLeft)
     track.scrollLeft = initialScrollLeft + Math.round(track.clientWidth * 0.3);
-    
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await waitFrames();
     const dirRight = item.getAttribute('data-swipe-direction') || item.dataset.swipeDirection;
-    
+
     // Restore scroll snap type
     track.style.scrollSnapType = '';
-    
+
     const hasInitClass = item.classList.contains('is-initialized');
     return { dirLeft, dirRight, hasInitClass };
   });
@@ -265,61 +273,57 @@ test('10. Updates data-swipe-direction attribute during swipe', async ({ page })
   expect(result!.dirRight).toBe('right');
 });
 
-test('11. Toggles is-activating class during swipe before commit', async ({ page }) => {
+test('Toggles is-activating class during swipe before commit', async ({ page }) => {
   await loadPage(page);
-  const result = await page.evaluate(async () => {
+  await page.evaluate(() => {
     const item = document.querySelector('.SwipeableList-item') as HTMLElement;
     const track = item?.querySelector('.SwipeableList-track') as HTMLElement;
-    if (!track || !item) return null;
-    
-    // Temporarily disable scroll snapping to prevent auto snapback
-    track.style.scrollSnapType = 'none';
-    const initialScrollLeft = track.scrollLeft;
-    const width = track.clientWidth;
-    
-    track.scrollLeft = initialScrollLeft - Math.round(width * 0.4);
-    
-    await new Promise(resolve => setTimeout(resolve, 100));
-    
-    const isActivating = item.classList.contains('is-activating');
-    const isRemoving = item.classList.contains('is-removing');
-    
-    // Restore scroll snap type
-    track.style.scrollSnapType = '';
-    
-    return { isActivating, isRemoving };
+    if (track) {
+      track.style.scrollSnapType = 'none';
+      track.scrollLeft = track.scrollLeft - Math.round(track.clientWidth * 0.4);
+    }
   });
 
-  expect(result).not.toBeNull();
-  expect(result!.isActivating).toBe(true);
-  expect(result!.isRemoving).toBe(false);
+  await expect.poll(async () => {
+    return page.evaluate(() => {
+      const item = document.querySelector('.SwipeableList-item') as HTMLElement;
+      return item?.classList.contains('is-activating');
+    });
+  }).toBe(true);
+
+  const isRemoving = await page.evaluate(() => {
+    const item = document.querySelector('.SwipeableList-item') as HTMLElement;
+    return item?.classList.contains('is-removing');
+  });
+  expect(isRemoving).toBe(false);
+
+  // Restore scroll snap type
+  await page.evaluate(() => {
+    const track = document.querySelector('.SwipeableList-item .SwipeableList-track') as HTMLElement;
+    if (track) track.style.scrollSnapType = '';
+  });
 });
 
-test('12. Triggers row collapse animation when swiped past commit threshold', async ({ page }) => {
+test('Triggers row collapse animation when swiped past commit threshold', async ({ page }) => {
   await loadPage(page);
-  const result = await page.evaluate(async () => {
+  await page.evaluate(() => {
     const item = document.querySelector('.SwipeableList-item') as HTMLElement;
     const track = item?.querySelector('.SwipeableList-track') as HTMLElement;
-    if (!track || !item) return null;
-    
-    // Temporarily disable scroll snapping to prevent auto snapback
-    track.style.scrollSnapType = 'none';
-    const initialScrollLeft = track.scrollLeft;
-    const width = track.clientWidth;
-    
-    track.scrollLeft = initialScrollLeft - Math.round(width * 0.85);
-    
-    await new Promise(resolve => setTimeout(resolve, 100));
-    
-    const isRemoving = item.classList.contains('is-removing');
-    return { isRemoving };
+    if (track) {
+      track.style.scrollSnapType = 'none';
+      track.scrollLeft = track.scrollLeft - Math.round(track.clientWidth * 0.85);
+    }
   });
 
-  expect(result).not.toBeNull();
-  expect(result!.isRemoving).toBe(true);
+  await expect.poll(async () => {
+    return page.evaluate(() => {
+      const item = document.querySelector('.SwipeableList-item') as HTMLElement;
+      return item?.classList.contains('is-removing');
+    });
+  }).toBe(true);
 });
 
-test('13. Does not drive the swipe with manual pointermove transform updates', async ({ page }) => {
+test('Does not drive the swipe with manual pointermove transform updates', async ({ page }) => {
   await loadPage(page);
   const content = page.locator('.SwipeableList-content').first();
   const box = await content.boundingBox();
@@ -338,31 +342,31 @@ test('13. Does not drive the swipe with manual pointermove transform updates', a
   expect(inlineTransform).not.toContain('translate');
 });
 
-test('14. MutationObserver wires up dynamically added list items', async ({ page }) => {
+test('MutationObserver wires up dynamically added list items', async ({ page }) => {
   await loadPage(page);
-  const isWiredUp = await page.evaluate(async () => {
+  await page.evaluate(() => {
     const list = document.querySelector('.SwipeableList');
-    if (!list) return false;
-    
+    if (!list) return;
     const newItem = document.createElement('li');
+    newItem.id = 'dynamic-item-test';
     newItem.className = 'SwipeableList-item';
     newItem.innerHTML = `
       <div class="SwipeableList-track">
         <div class="SwipeableList-content">Dynamic Item</div>
       </div>
     `;
-    list.insertBefore(newItem, list.firstChild); // Prepend so it is at the top (in viewport)!
-    
-    await new Promise(resolve => setTimeout(resolve, 200));
-    
-    const hasInitClass = newItem.classList.contains('is-initialized');
-    return hasInitClass;
+    list.insertBefore(newItem, list.firstChild);
   });
 
-  expect(isWiredUp).toBe(true);
+  await expect.poll(async () => {
+    return page.evaluate(() => {
+      const newItem = document.getElementById('dynamic-item-test');
+      return newItem?.classList.contains('is-initialized') ?? false;
+    });
+  }).toBe(true);
 });
 
-test('15. scroll-initial-target fallback scrolls track programmatically when CSS.supports is false', async ({ page }) => {
+test('scroll-initial-target fallback scrolls track programmatically when CSS.supports is false', async ({ page }) => {
   await page.addInitScript(() => {
     const originalSupports = CSS.supports;
     (CSS as any).supports = function(property: string, value?: string) {
@@ -388,7 +392,7 @@ test('15. scroll-initial-target fallback scrolls track programmatically when CSS
   expect(scrollResult!.scrollLeft).toBe(scrollResult!.clientWidth);
 });
 
-test('16. ResizeObserver is attached to track when fallback is active', async ({ page }) => {
+test('ResizeObserver is attached to track when fallback is active', async ({ page }) => {
   await page.addInitScript(() => {
     const originalSupports = CSS.supports;
     (CSS as any).supports = function(property: string, value?: string) {
@@ -429,7 +433,7 @@ test('16. ResizeObserver is attached to track when fallback is active', async ({
   expect(hasTrackResizeObserver).toBe(true);
 });
 
-test('17. ResizeObserver is NOT attached to track when scroll-initial-target is supported', async ({ page }) => {
+test('ResizeObserver is NOT attached to track when scroll-initial-target is supported', async ({ page }) => {
   await page.addInitScript(() => {
     const originalSupports = CSS.supports;
     (CSS as any).supports = function(property: string, value?: string) {
@@ -470,77 +474,82 @@ test('17. ResizeObserver is NOT attached to track when scroll-initial-target is 
   expect(hasTrackResizeObserver).toBe(false);
 });
 
-test('18. Safari scroll-latching workaround defers item removal and sets inert', async ({ page }) => {
+test('Safari scroll-latching workaround defers item removal and sets inert', async ({ page }) => {
   await page.addInitScript(() => {
     (window as any).GestureEvent = class GestureEvent {};
   });
 
   await loadPage(page);
-  const result = await page.evaluate(async () => {
+  await page.evaluate(() => {
     const item = document.querySelector('.SwipeableList-item') as HTMLElement;
     const track = item?.querySelector('.SwipeableList-track') as HTMLElement;
-    if (!track || !item) return null;
-    
-    // Temporarily disable scroll snapping to prevent auto snapback
-    track.style.scrollSnapType = 'none';
-    const initialScrollLeft = track.scrollLeft;
-    const width = track.clientWidth;
-    
-    track.scrollLeft = initialScrollLeft - Math.round(width * 0.85);
-    
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    const isInDOM = !!item.parentNode;
-    const isInert = item.inert;
-    const hasInitClass = item.classList.contains('is-initialized');
-    
-    return { isInDOM, isInert, hasInitClass };
+    if (track) {
+      track.style.scrollSnapType = 'none';
+      track.scrollLeft = track.scrollLeft - Math.round(width(track) * 0.85);
+    }
+    function width(el: HTMLElement) { return el.clientWidth; }
   });
 
-  expect(result).not.toBeNull();
-  expect(result!.hasInitClass).toBe(true);
-  expect(result!.isInDOM).toBe(true);
-  expect(result!.isInert).toBe(true);
+  await expect.poll(async () => {
+    return page.evaluate(() => {
+      const item = document.querySelector('.SwipeableList-item') as HTMLElement;
+      return item?.inert ?? false;
+    });
+  }).toBe(true);
+
+  const isInDOM = await page.evaluate(() => {
+    const item = document.querySelector('.SwipeableList-item') as HTMLElement;
+    return !!item?.parentNode;
+  });
+  const hasInitClass = await page.evaluate(() => {
+    const item = document.querySelector('.SwipeableList-item') as HTMLElement;
+    return item?.classList.contains('is-initialized') ?? false;
+  });
+
+  expect(hasInitClass).toBe(true);
+  expect(isInDOM).toBe(true);
 });
 
-test('19. Non-Safari browsers remove the item immediately after collapse', async ({ page }) => {
+test('Non-Safari browsers remove the item immediately after collapse', async ({ page }) => {
   await page.addInitScript(() => {
     delete (window as any).GestureEvent;
   });
 
   await loadPage(page);
-  const result = await page.evaluate(async () => {
+
+  await page.evaluate(() => {
     const list = document.querySelector('.SwipeableList');
     const item = list?.firstElementChild as HTMLElement;
-    const track = item?.querySelector('.SwipeableList-track') as HTMLElement;
-    if (!track || !item) return null;
-    
-    // Temporarily disable scroll snapping to prevent auto snapback
-    track.style.scrollSnapType = 'none';
-    const initialScrollLeft = track.scrollLeft;
-    const width = track.clientWidth;
-    
-    track.scrollLeft = initialScrollLeft - Math.round(width * 0.85);
-    
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    const isInDOM = list?.contains(item);
-    const initialItem = document.querySelector('.SwipeableList-item') as HTMLElement;
-    const hasInitClass = initialItem ? initialItem.classList.contains('is-initialized') : false;
-    
-    return { isInDOM, hasInitClass };
+    if (item) {
+      item.id = 'collapsing-test-item';
+      const track = item.querySelector('.SwipeableList-track') as HTMLElement;
+      if (track) {
+        track.style.scrollSnapType = 'none';
+        track.scrollLeft = track.scrollLeft - Math.round(track.clientWidth * 0.85);
+      }
+    }
   });
 
-  expect(result).not.toBeNull();
-  expect(result!.hasInitClass).toBe(true);
-  expect(result!.isInDOM).toBe(false);
+  await expect.poll(async () => {
+    return page.evaluate(() => {
+      const list = document.querySelector('.SwipeableList');
+      const item = document.getElementById('collapsing-test-item');
+      return !item || !list?.contains(item);
+    });
+  }).toBe(true);
+
+  const hasInitClass = await page.evaluate(() => {
+    const initialItem = document.querySelector('.SwipeableList-item') as HTMLElement;
+    return initialItem ? initialItem.classList.contains('is-initialized') : false;
+  });
+  expect(hasInitClass).toBe(true);
 });
 
-test('20. Uses WAAPI animations to collapse row height and translate content', async ({ page }) => {
+test('Uses WAAPI animations to collapse row height and translate content', async ({ page }) => {
   await page.addInitScript(() => {
     window.__animation_spies = [];
     const originalAnimate = Element.prototype.animate;
-    Element.prototype.animate = function(keyframes: Keyframe[] | PropertyIndexedKeyframes | null, options?: number | KeyframeAnimationOptions) {
+    Element.prototype.animate = function(keyframes: Keyframe[] | PropertyIndexedKeyframes | any, options?: number | KeyframeAnimationOptions) {
       const record = {
         className: this.className,
         keyframes,
@@ -552,42 +561,35 @@ test('20. Uses WAAPI animations to collapse row height and translate content', a
   });
 
   await loadPage(page);
-  const result = await page.evaluate(async () => {
+  await page.evaluate(() => {
     const item = document.querySelector('.SwipeableList-item') as HTMLElement;
     const track = item?.querySelector('.SwipeableList-track') as HTMLElement;
-    if (!track || !item) return null;
-    
-    // Temporarily disable scroll snapping to prevent auto snapback
-    track.style.scrollSnapType = 'none';
-    const initialScrollLeft = track.scrollLeft;
-    const width = track.clientWidth;
-    
-    track.scrollLeft = initialScrollLeft - Math.round(width * 0.85);
-    
-    await new Promise(resolve => setTimeout(resolve, 100));
-    
-    const hasInitClass = item.classList.contains('is-initialized');
-    return { hasInitClass, animations: window.__animation_spies };
+    if (track) {
+      track.style.scrollSnapType = 'none';
+      track.scrollLeft = track.scrollLeft - Math.round(track.clientWidth * 0.85);
+    }
   });
 
-  expect(result).not.toBeNull();
-  expect(result!.hasInitClass).toBe(true);
-  
-  const animations = result!.animations || [];
-  const heightAnim = animations.find(a => 
-    a.className.includes('SwipeableList-item') &&
-    a.keyframes.some((k: any) => k.height !== undefined)
-  );
-  expect(heightAnim).toBeDefined();
-  
-  const translateAnim = animations.find(a => 
-    a.className.includes('SwipeableList-content') &&
-    a.keyframes.some((k: any) => k.translate !== undefined || k.transform?.includes('translate'))
-  );
-  expect(translateAnim).toBeDefined();
+  await expect.poll(async () => {
+    return page.evaluate(() => {
+      const animations = window.__animation_spies || [];
+      const heightAnim = animations.find(a => 
+        a.className.includes('SwipeableList-item') &&
+        a.keyframes?.some((k: any) => k.height !== undefined)
+      );
+      const translateAnim = animations.find(a => 
+        a.className.includes('SwipeableList-content') &&
+        a.keyframes?.some((k: any) => k.translate !== undefined || k.transform?.includes('translate'))
+      );
+      return !!heightAnim && !!translateAnim;
+    });
+  }).toBe(true);
+
+  const isInit = await verifyInitialized(page);
+  expect(isInit).toBe(true);
 });
 
-test('21. Projects focus affordance onto content element when track has focus', async ({ page }) => {
+test('Projects focus affordance onto content element when track has focus', async ({ page }) => {
   await loadPage(page);
   const result = await page.evaluate(() => {
     const item = document.querySelector('.SwipeableList-item') as HTMLElement;
@@ -618,4 +620,145 @@ test('21. Projects focus affordance onto content element when track has focus', 
   expect(result).not.toBeNull();
   expect(result!.hasInitClass).toBe(true);
   expect(result!.outlineStyleFocused).not.toBe('none');
+});
+
+test('Every swipe action can also be performed without a swipe, both with a pointer and with the keyboard', async ({ page }) => {
+  await loadPage(page);
+  const firstItem = page.locator('.SwipeableList-item').first();
+  const buttons = firstItem.locator('button');
+  expect(await buttons.count()).toBeGreaterThan(0);
+
+  await firstItem.evaluate((el) => { el.id = 'pointer-remove-target'; });
+  await buttons.first().click();
+  await expect.poll(async () => page.evaluate(() => !document.getElementById('pointer-remove-target'))).toBe(true);
+
+  const nextItem = page.locator('.SwipeableList-item').first();
+  const nextButton = nextItem.locator('button').first();
+  expect(await nextButton.count()).toBeGreaterThan(0);
+  await nextItem.evaluate((el) => { el.id = 'keyboard-remove-target'; });
+  await nextButton.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => page.evaluate(() => !document.getElementById('keyboard-remove-target'))).toBe(true);
+});
+
+test('Each control that performs a swipe action without a swipe does the same thing as that swipe', async ({ page }) => {
+  await loadPage(page);
+  const btnCount = await page.locator('.SwipeableList-item').first().locator('button').count();
+  expect(btnCount).toBeGreaterThan(0);
+
+  for (let i = 0; i < btnCount; i++) {
+    if (i > 0) await loadPage(page);
+    const firstItem = page.locator('.SwipeableList-item').first();
+    const btn = firstItem.locator('button').nth(i);
+    const direction = await btn.evaluate(
+      (el) => el.getAttribute('data-direction') || el.getAttribute('data-action-direction') || '',
+    );
+    expect(['left', 'right']).toContain(direction);
+
+    const statusEl = page.locator('[role="status"]').first();
+    expect(await statusEl.count()).toBeGreaterThan(0);
+
+    // Perform button action via click
+    await firstItem.evaluate((el) => { el.id = 'btn-action-item'; });
+    await btn.click();
+    await expect.poll(async () => page.evaluate(() => !document.getElementById('btn-action-item'))).toBe(true);
+    const btnStatus = (await statusEl.textContent() ?? '').trim();
+    expect(btnStatus.length).toBeGreaterThan(0);
+
+    // Reload and compare with matching swipe direction on the first item
+    await loadPage(page);
+    const swipeItem = page.locator('.SwipeableList-item').first();
+    await swipeItem.evaluate((el, dir) => {
+      el.id = 'swipe-action-item';
+      const track = el.querySelector('.SwipeableList-track') as HTMLElement;
+      if (track) {
+        track.style.scrollSnapType = 'none';
+        const delta = Math.round(track.clientWidth * 0.85);
+        track.scrollLeft = dir === 'right' ? track.scrollLeft + delta : track.scrollLeft - delta;
+      }
+    }, direction);
+    await expect.poll(async () => page.evaluate(() => !document.getElementById('swipe-action-item'))).toBe(true);
+    const swipeStatus = (await page.locator('[role="status"]').first().textContent() ?? '').trim();
+    expect(swipeStatus).toBe(btnStatus);
+  }
+});
+
+test('Each non-swipe action control has an accessible name that includes its item text', async ({ page }) => {
+  await loadPage(page);
+  const items = page.locator('.SwipeableList-item');
+  const count = await items.count();
+  expect(count).toBeGreaterThan(0);
+
+  const checkCount = Math.min(count, 3);
+  for (let i = 0; i < checkCount; i++) {
+    const item = items.nth(i);
+    const labelText = await item.evaluate((el) => {
+      const label = el.querySelector('.SwipeableList-label');
+      if (label) return (label.textContent ?? '').trim();
+      const clone = el.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll('button').forEach((b) => b.remove());
+      return (clone.textContent ?? '').replace(/\s+/g, ' ').trim();
+    });
+    expect(labelText.length).toBeGreaterThan(0);
+
+    const buttons = item.locator('button');
+    const btnCount = await buttons.count();
+    expect(btnCount).toBeGreaterThan(0);
+    const escaped = labelText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    for (let j = 0; j < btnCount; j++) {
+      await expect(buttons.nth(j)).toHaveAccessibleName(new RegExp(escaped, 'i'));
+    }
+  }
+});
+
+test('After the item containing focus is removed, focus is on an element inside the list or on the list heading, not on body', async ({ page }) => {
+  await loadPage(page);
+  const firstItem = page.locator('.SwipeableList-item').first();
+  const btn = firstItem.locator('button').first();
+  expect(await btn.count()).toBeGreaterThan(0);
+
+  await firstItem.evaluate((el) => { el.id = 'focused-remove-item'; });
+  await btn.focus();
+  await page.keyboard.press('Enter');
+
+  await expect.poll(async () => page.evaluate(() => !document.getElementById('focused-remove-item'))).toBe(true);
+
+  const focusValid = await page.evaluate(() => {
+    const active = document.activeElement;
+    if (!active || active === document.body) return false;
+    const list = document.querySelector('.SwipeableList, ul');
+    const headingId = list?.getAttribute('aria-labelledby');
+    const heading = headingId ? document.getElementById(headingId) : document.querySelector('h1, h2, h3');
+    return Boolean(list?.contains(active) || active === heading || heading?.contains(active));
+  });
+  expect(focusValid).toBe(true);
+});
+
+test('After an item is removed, an element with role="status" contains text naming the removed item', async ({ page }) => {
+  await loadPage(page);
+  const statusEl = page.locator('[role="status"]').first();
+  expect(await statusEl.count()).toBeGreaterThan(0);
+
+  const firstItem = page.locator('.SwipeableList-item').first();
+  const labelText = await firstItem.evaluate((el) => {
+    const label = el.querySelector('.SwipeableList-label');
+    return (label?.textContent ?? '').trim();
+  });
+  expect(labelText.length).toBeGreaterThan(0);
+
+  await firstItem.locator('button').first().click();
+  await expect(statusEl).toContainText(labelText);
+});
+
+test('The <ul> either has a list-style property value other than none or has the role="list" attribute', async ({ page }) => {
+  await loadPage(page);
+  const list = page.locator('ul.SwipeableList, ul').first();
+  expect(await list.count()).toBeGreaterThan(0);
+
+  const validListSemantics = await list.evaluate((el) => {
+    if (el.getAttribute('role') === 'list') return true;
+    const style = window.getComputedStyle(el);
+    return style.listStyleType !== 'none';
+  });
+  expect(validListSemantics).toBe(true);
 });
