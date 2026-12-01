@@ -10,7 +10,6 @@ web-feature-ids:
 
 The **Translator API** allows developers to perform client-side text translation using built-in AI models in Chrome and Edge. This approach eliminates the need for cloud-based translation services for ephemeral content, reducing costs and improving privacy by keeping data on the user's device.
 
-
 ## Prerequisites & Requirements
 
 ### API Surface & Global Scope
@@ -46,6 +45,7 @@ To run Gemini Nano and associated models, the system needs:
 **User Gesture Requirement:** When calling `availability(options)` returns `'downloadable'` or `'downloading'`, calling `Translator.create()` triggers the download of the language pack and **strictly requires a user gesture** (such as a button click) to prevent a `NotAllowedError`.
 
 `Translator.availability(options)` returns one of four string statuses:
+
 - `'available'`: The language pair model is already downloaded on the device and ready for immediate translation.
 - `'downloadable'`: The language pair is supported, but the model needs to be downloaded. A user gesture is required to initiate `Translator.create()`.
 - `'downloading'`: The language pack is currently in the process of downloading. Calling `Translator.create()` with a user gesture attaches to the download.
@@ -160,12 +160,18 @@ The API supports a wide range of BCP 47 language codes: Here are the languages s
 - **zh**: Chinese
 - **zh-Hant**: Chinese (Traditional)
 
+## Accessibility considerations
+
+**MANDATORY:** Apply the `lang` attribute to the container element for the translated content, and make sure that its value matches the BCP 47 language code for the target language, for example `lang="es"` for Spanish.
+
 ## Security & Performance
 
 - **Permissions Policy:** Cross-origin iframes require explicit permission.
+
   ```html
   <iframe src="https://example.com/" allow="translator"></iframe>
   ```
+
 - **Web Workers:** Currently **not supported** due to Permission Policy
   complexities.
 - **Privacy:** No data is sent to Google servers during the translation process
@@ -185,11 +191,24 @@ if ('Translator' in self) {
 }
 ```
 
-If the `Translator` API is unsupported or availability checks return `'unavailable'`, you must gracefully fall back. 
+If the `Translator` API is unsupported or availability checks return `'unavailable'`, you must gracefully fall back.
 
 Recommended options:
+
 1. **Remote API Fallback**: Redirect the translation request to a server endpoint or cloud remote API (such as the Vertex AI Gemini API) to deliver translation functionality.
 2. **Graceful Degradation**: Visually disable translation control elements or buttons while showing an end-user friendly note (e.g., `"Client-side translation is currently unsupported in this browser"`). Do not allow unhandled exceptions.
 3. **Polyfill Fallback**: You can use community-maintained polyfills like `built-in-ai-task-apis-polyfills` or `prompt-api-polyfill` to emulate the API surface using remote services.
 
 > **Privacy and Cost Implications:** These polyfills possibly proxy requests to remote servers (such as Gemini API over the cloud), though local processing is an option, too. Remote processing completely nullifies the on-device privacy guarantees of the native Built-in AI APIs and will often incur server-side API usage costs.
+
+## Verifying the implementation
+
+If you have browser automation or inspection tools, check the integration in a live browser. Tell the developer what you checked and which browser setup you used.
+
+{{ INCLUDE("../language-model/guide.md#built-in-ai-live-browser-checks") }}
+
+### Translator checks
+
+- **Language pairs:** Call `Translator.availability({ sourceLanguage, targetLanguage })` with the same pair you pass to `Translator.create()`, and confirm unsupported pairs that return `unavailable` switch to the fallback UI. In Chrome, language packs come through the component updater rather than `OptimizationHints`, so supported pairs can report `downloadable` even without the Chrome launch flags.
+- **No legacy API:** Confirm the fallback path doesn't reference the deprecated `window.ai.translator`.
+- **Input budget and output language:** Check large passages against `translator.inputQuota` with `translator.measureInputUsage()` (chunk long text or use `translateStreaming()` when needed), handle `QuotaExceededError` rejections, and confirm the translated output container carries the target BCP 47 `lang` attribute.
