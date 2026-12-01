@@ -218,11 +218,53 @@ describe('modern-web CLI', () => {
       assert.strictEqual(resJson.status, 1);
       const data = JSON.parse(resJson.stdout);
       assert.strictEqual(data.totalFindings, 0);
-      assert.match(data.error ?? '', /Unknown or unsupported analyzer guide ID: nonexistent-guide-id/);
+      assert.match(data.error ?? '', /Unknown or unsupported legacy-scan guide ID: nonexistent-guide-id/);
 
       const resHuman = runCLI(['legacy-scan', tempDir, '--guide', 'nonexistent-guide-id']);
       assert.strictEqual(resHuman.status, 1);
-      assert.match(resHuman.stderr, /Unknown or unsupported analyzer guide ID: nonexistent-guide-id/);
+      assert.match(resHuman.stderr, /Unknown or unsupported legacy-scan guide ID: nonexistent-guide-id/);
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it('forwards --max-files to legacy-scan and exposes it in gd --help', () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-max-files-test-'));
+    try {
+      for (let i = 1; i <= 4; i++) {
+        fs.writeFileSync(
+          path.join(tempDir, `form${i}.html`),
+          `<form action="/login"><input type="password" name="p${i}"></form>`,
+        );
+      }
+
+      const cappedRes = runCLI(['legacy-scan', tempDir, '--max-files', '2', '--json']);
+      assert.strictEqual(cappedRes.status, 0);
+      const cappedData = JSON.parse(cappedRes.stdout);
+      assert.strictEqual(cappedData.totalFindings, 2);
+      assert.strictEqual(cappedData.scannedFileCount, 2);
+      assert.strictEqual(cappedData.eligibleFileCount, 4);
+      assert.strictEqual(cappedData.truncatedByMaxFiles, true);
+
+      const unlimitedRes = runCLI(['legacy-scan', tempDir, '--max-files', '0', '--json']);
+      assert.strictEqual(unlimitedRes.status, 0);
+      const unlimitedData = JSON.parse(unlimitedRes.stdout);
+      assert.strictEqual(unlimitedData.totalFindings, 4);
+      assert.strictEqual(unlimitedData.scannedFileCount, 4);
+      assert.strictEqual(unlimitedData.truncatedByMaxFiles, undefined);
+
+      const badRes = runCLI(['legacy-scan', tempDir, '--max-files', 'abc', '--json']);
+      assert.strictEqual(badRes.status, 1);
+      const badData = JSON.parse(badRes.stdout);
+      assert.match(badData.error ?? '', /Invalid --max-files value/);
+
+      const gdPath = path.resolve(import.meta.dirname, '../../bin/gd.ts');
+      const gdHelp = spawnSync('node', [gdPath, '--help'], {
+        encoding: 'utf8',
+        env: { ...process.env, NO_COLOR: '1' },
+      });
+      assert.strictEqual(gdHelp.status, 0);
+      assert.match(gdHelp.stdout, /--max-files <count>/);
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }
@@ -257,26 +299,151 @@ describe('modern-web CLI', () => {
       assert.strictEqual(failGuideRes.status, 1);
       assert.strictEqual(fs.existsSync(logPath), false, 'Failed analyze run with unknown guide must not log');
 
-      // 3. Successful analyze call -> exit code 0, SHOULD log to modern-web.log
+      // 3. Successful analyze alias call -> exit code 0, SHOULD log tool: 'legacy-scan' to modern-web.log
       const okRes = runCLIWithLogging(['analyze', tempDir, '--json']);
       assert.strictEqual(okRes.status, 0);
       assert.strictEqual(fs.existsSync(logPath), true, 'Successful analyze run should create modern-web.log');
       const logContent = fs.readFileSync(logPath, 'utf8');
       const parsedLog = JSON.parse(logContent.trim());
-      assert.strictEqual(parsedLog.tool, 'analyze');
+      assert.strictEqual(parsedLog.tool, 'legacy-scan');
       assert.ok(Array.isArray(parsedLog.result));
 
-      // 4. Successful legacy-scan call -> exit code 0, SHOULD also log tool: 'analyze' to modern-web.log
+      // 4. Successful legacy-scan call -> exit code 0, SHOULD also log tool: 'legacy-scan' to modern-web.log
       fs.rmSync(logPath, { force: true });
       const okLegacyScanRes = runCLIWithLogging(['legacy-scan', tempDir, '--json']);
       assert.strictEqual(okLegacyScanRes.status, 0);
       assert.strictEqual(fs.existsSync(logPath), true, 'Successful legacy-scan run should create modern-web.log');
       const legacyScanLog = JSON.parse(fs.readFileSync(logPath, 'utf8').trim());
-      assert.strictEqual(legacyScanLog.tool, 'analyze');
+      assert.strictEqual(legacyScanLog.tool, 'legacy-scan');
       assert.ok(Array.isArray(legacyScanLog.result));
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
       fs.rmSync(logDir, { recursive: true, force: true });
+    }
+  });
+
+  it('lists --telemetry=false in --help', () => {
+    const { status, stdout } = runCLI(['--help']);
+    assert.strictEqual(status, 0);
+    assert.ok(stdout.includes('--telemetry=false'));
+  });
+
+  it('prints usage and exits 1 on an unknown option', () => {
+    for (const [args, option] of [
+      [['list', '--no-telemetry'], '--no-telemetry'],
+      [['search', '--telemtry=false', 'dialog'], '--telemtry'],
+      [['--bogus', 'retrieve', smallUngated], '--bogus'],
+      [['list', '-x'], '-x'],
+      [['--bogus'], '--bogus'],
+      [['list', '--toString'], '--toString'],
+      [['list', '--choose'], '--choose'],
+    ] as const) {
+      const res = runCLI([...args]);
+      assert.strictEqual(res.status, 1, args.join(' '));
+      assert.ok(res.stderr.includes(`Unknown option: ${option}`), `${args.join(' ')}: ${res.stderr}`);
+      assert.strictEqual(res.stdout.trim().split('\n')[0], 'Usage: modern-web-guidance <command> [args]');
+    }
+
+    assert.strictEqual(runCLI(['list', '--skill-version', '2026_01_01-test']).status, 0);
+    assert.strictEqual(runCLI(['search', '--', '--bogus']).status, 0);
+  });
+
+  it('rejects --telemetry values other than true or false', () => {
+    const { status, stderr } = runCLI(['list', '--telemetry=off']);
+    assert.strictEqual(status, 1);
+    assert.match(stderr, /Invalid option "--telemetry=off"/);
+
+    for (const args of [['list', '--telemetry'], ['list', '--telemetry', 'false']]) {
+      const res = runCLI(args);
+      assert.strictEqual(res.status, 1, args.join(' '));
+      assert.match(res.stderr, /Use --telemetry=true or --telemetry=false/);
+    }
+  });
+
+  it('accepts --telemetry with legacy-scan before or after the command', () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-no-telemetry-scan-'));
+    try {
+      for (const args of [
+        ['--telemetry=false', 'legacy-scan', tempDir, '--json'],
+        ['legacy-scan', tempDir, '--json', '--telemetry=false'],
+        ['legacy-scan', '--telemetry=true', tempDir, '--json'],
+      ]) {
+        const res = runCLI(args);
+        assert.strictEqual(res.status, 0, `${args.join(' ')}: ${res.stderr}`);
+        assert.strictEqual(JSON.parse(res.stdout).targetDir, tempDir);
+      }
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it('turns --telemetry=false into DISABLE_TELEMETRY=1 for npx without forwarding the flag', () => {
+    const tempBinDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-no-telemetry-npx-'));
+    const logFile = path.join(tempBinDir, 'npx-call.json');
+    fs.writeFileSync(
+      path.join(tempBinDir, 'npx'),
+      `#!/bin/sh\nnode -e 'require("node:fs").writeFileSync(process.argv[1], JSON.stringify({ args: process.argv.slice(2), disableTelemetry: process.env.DISABLE_TELEMETRY ?? null }))' "${logFile}" "$@"\n`,
+      { mode: 0o755 }
+    );
+    // Run from a temp project and home so the developer's own `.mwgrc` files cannot opt out.
+    const projectDir = path.join(tempBinDir, 'project');
+    fs.mkdirSync(path.join(projectDir, '.git'), { recursive: true });
+    // Pin NODE_TEST_CONTEXT so no telemetry is sent while DISABLE_TELEMETRY is unset.
+    const recordNpxCall = (args: string[]): { args: string[]; disableTelemetry: string | null } => {
+      fs.rmSync(logFile, { force: true });
+      const result = spawnSync('node', [scriptPath, ...args], {
+        encoding: 'utf8',
+        cwd: projectDir,
+        env: {
+          ...process.env,
+          NO_COLOR: '1',
+          PATH: `${tempBinDir}${path.delimiter}${process.env.PATH}`,
+          HOME: tempBinDir,
+          USERPROFILE: tempBinDir,
+          DISABLE_TELEMETRY: undefined,
+          NODE_TEST_CONTEXT: process.env.NODE_TEST_CONTEXT ?? 'child-v8',
+          npm_config_user_agent: undefined,
+        },
+      });
+      assert.strictEqual(result.status, 0, `${args.join(' ')}: ${result.stderr}`);
+      return JSON.parse(fs.readFileSync(logFile, 'utf8'));
+    };
+
+    try {
+      const baseline = recordNpxCall(['install', '--agent', 'claude-code']);
+      assert.strictEqual(baseline.disableTelemetry, null);
+      assert.deepStrictEqual(baseline.args.slice(-2), ['--agent', 'claude-code']);
+
+      for (const args of [
+        ['install', '--telemetry=false', '--agent', 'claude-code'],
+        ['--telemetry=false', 'install', '--agent', 'claude-code'],
+        ['install', '--agent', 'claude-code', '--telemetry=false'],
+      ]) {
+        const call = recordNpxCall(args);
+        assert.deepStrictEqual(call.args, baseline.args, args.join(' '));
+        assert.strictEqual(call.disableTelemetry, '1', args.join(' '));
+      }
+
+      assert.strictEqual(recordNpxCall(['uninstall']).disableTelemetry, null);
+      assert.strictEqual(recordNpxCall(['--telemetry=false', 'uninstall']).disableTelemetry, '1');
+
+      const leftOn = recordNpxCall(['install', '--telemetry=true', '--agent', 'claude-code']);
+      assert.deepStrictEqual(leftOn.args, baseline.args);
+      assert.strictEqual(leftOn.disableTelemetry, null);
+
+      const afterTerminator = recordNpxCall(['install', '--', '--telemetry=false']);
+      assert.deepStrictEqual(afterTerminator.args.slice(-2), ['--', '--telemetry=false']);
+      assert.strictEqual(afterTerminator.disableTelemetry, null);
+
+      fs.writeFileSync(path.join(projectDir, '.mwgrc'), JSON.stringify({ telemetry: false }));
+      assert.strictEqual(recordNpxCall(['uninstall']).disableTelemetry, '1', '.mwgrc opt-out reaches the skills runner');
+      assert.strictEqual(
+        recordNpxCall(['install', '--telemetry=true', '--agent', 'claude-code']).disableTelemetry,
+        '1',
+        '--telemetry=true must not undo .mwgrc opt-out'
+      );
+    } finally {
+      fs.rmSync(tempBinDir, { recursive: true, force: true });
     }
   });
 
@@ -293,11 +460,13 @@ describe('modern-web CLI', () => {
     try {
       const result = spawnSync('node', [scriptPath, 'uninstall'], {
         encoding: 'utf8',
+        cwd: tempBinDir,
         env: {
           ...process.env,
           PATH: `${tempBinDir}:${process.env.PATH}`,
           NO_COLOR: '1',
           DISABLE_TELEMETRY: '1',
+          npm_config_user_agent: undefined,
         },
       });
 
@@ -307,6 +476,58 @@ describe('modern-web CLI', () => {
       assert.deepStrictEqual(args.slice(0, 3), ['-y', 'skills', 'remove']);
     } finally {
       fs.rmSync(tempBinDir, { recursive: true, force: true });
+    }
+  });
+
+  it('wires the detected runner and its prefix args into skills commands', () => {
+    // Runner selection itself is unit-tested in skills-runner.test.ts; this only
+    // checks that the CLI call sites use runner.cmd and splice in prefixArgs.
+    const cases = [
+      {
+        cmd: 'install',
+        ua: 'pnpm/10.30.3 npm/? node/v24.12.0 linux x64',
+        expectedBin: 'pnpx',
+        expectedArgs: ['skills', 'add', 'GoogleChrome/modern-web-guidance', '--skill', 'modern-web-guidance'],
+      },
+      {
+        cmd: 'update',
+        ua: 'yarn/4.5.0 npm/? node/v24.12.0 linux x64',
+        expectedBin: 'yarn',
+        expectedArgs: ['dlx', 'skills', 'update'],
+      },
+    ];
+
+    for (const tc of cases) {
+      const tempBinDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-runner-cli-'));
+      for (const bin of ['npx', 'pnpx', 'yarn']) {
+        const logFile = path.join(tempBinDir, `${bin}-args.json`);
+        fs.writeFileSync(
+          path.join(tempBinDir, bin),
+          `#!/bin/sh\nnode -e 'require("node:fs").writeFileSync(process.argv[1], JSON.stringify(process.argv.slice(2)))' "${logFile}" "$@"\n`,
+          { mode: 0o755 }
+        );
+      }
+      try {
+        const result = spawnSync('node', [scriptPath, tc.cmd], {
+          encoding: 'utf8',
+          cwd: tempBinDir,
+          env: {
+            ...process.env,
+            PATH: `${tempBinDir}:${process.env.PATH}`,
+            NO_COLOR: '1',
+            DISABLE_TELEMETRY: '1',
+            npm_config_user_agent: tc.ua,
+          },
+        });
+        assert.strictEqual(result.status, 0, `${tc.cmd} failed: ${result.stderr}`);
+        const expectedLog = path.join(tempBinDir, `${tc.expectedBin}-args.json`);
+        assert.ok(fs.existsSync(expectedLog), `${tc.expectedBin} should be invoked for ${tc.cmd}`);
+        assert.strictEqual(fs.existsSync(path.join(tempBinDir, 'npx-args.json')), false, 'npx must not be invoked');
+        const recorded: string[] = JSON.parse(fs.readFileSync(expectedLog, 'utf8'));
+        assert.deepStrictEqual(recorded.slice(0, tc.expectedArgs.length), tc.expectedArgs);
+      } finally {
+        fs.rmSync(tempBinDir, { recursive: true, force: true });
+      }
     }
   });
 });
