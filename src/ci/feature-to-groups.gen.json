@@ -404,6 +404,9 @@
   "float-clear": [
     "css"
   ],
+  "flow-start-flow-end": [
+    "css"
+  ],
   "focus-visible": [
     "css"
   ],
@@ -1153,9 +1156,6 @@
     "security"
   ],
   "tmp-path-length": [
-    "css"
-  ],
-  "tmp-text-decoration-inset": [
     "css"
   ],
   "tmp-webcrypto-modern-algos": [
