@@ -720,13 +720,31 @@ test.describe('visual-effects Target Grader', () => {
           bg: [number, number, number, number],
         ): [number, number, number, number] => {
           const a = fg[3] + bg[3] * (1 - fg[3]);
-          if (a === 0) return [255, 255, 255, 1];
+          if (a === 0) return [0, 0, 0, 0];
           return [
             (fg[0] * fg[3] + bg[0] * bg[3] * (1 - fg[3])) / a,
             (fg[1] * fg[3] + bg[1] * bg[3] * (1 - fg[3])) / a,
             (fg[2] * fg[3] + bg[2] * bg[3] * (1 - fg[3])) / a,
             a,
           ];
+        };
+
+        const blendAndComposite = (
+          fg: [number, number, number, number],
+          bg: [number, number, number, number],
+          blendMode: string,
+        ): [number, number, number, number] => {
+          if (!blendMode || blendMode === 'normal') return composite(fg, bg);
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.clearRect(0, 0, 1, 1);
+          ctx.fillStyle = `rgba(${Math.round(bg[0])}, ${Math.round(bg[1])}, ${Math.round(bg[2])}, ${bg[3]})`;
+          ctx.fillRect(0, 0, 1, 1);
+          ctx.globalCompositeOperation = blendMode as GlobalCompositeOperation;
+          ctx.fillStyle = `rgba(${Math.round(fg[0])}, ${Math.round(fg[1])}, ${Math.round(fg[2])}, ${fg[3]})`;
+          ctx.fillRect(0, 0, 1, 1);
+          ctx.globalCompositeOperation = 'source-over';
+          const data = ctx.getImageData(0, 0, 1, 1).data;
+          return [data[0]!, data[1]!, data[2]!, data[3]! / 255];
         };
 
         const luminance = ([r, g, b]: [number, number, number, number]): number => {
@@ -821,11 +839,12 @@ test.describe('visual-effects Target Grader', () => {
           return stops;
         };
 
-        // Composite any upper normal-blend gradient layers over a lower stop using the worst-case (lowest-contrast) upper stop.
+        // Composite lower gradient layers onto baseBg first, apply the stop's blend mode, then composite/blend upper layers.
         const getLayerAwareStops = (
           bgImage: string,
           blendModeStr: string,
-          baseBg: [number, number, number, number],
+          hostBg: [number, number, number, number],
+          behindBg: [number, number, number, number],
           fgRaw: [number, number, number, number],
         ): Array<{ label: string; color: [number, number, number, number] }> => {
           const layers = splitTopLevelComma(bgImage);
@@ -845,15 +864,33 @@ test.describe('visual-effects Target Grader', () => {
             const layer = parsedLayers[i]!;
             for (const stop of layer.stops) {
               if (stop.rgba[3] === 0) continue;
-              let eff = composite(stop.rgba, baseBg);
+              let lowerBg = hostBg;
+              for (let k = parsedLayers.length - 1; k > i; k--) {
+                const lower = parsedLayers[k]!;
+                if (lower.stops.length === 0) continue;
+                let worstLower = lowerBg;
+                let worstRatio = Infinity;
+                for (const lStop of lower.stops) {
+                  const afterLower = blendAndComposite(lStop.rgba, lowerBg, lower.blend);
+                  const visible = composite(blendAndComposite(stop.rgba, afterLower, layer.blend), behindBg);
+                  const r = contrast(composite(fgRaw, visible), visible);
+                  if (r < worstRatio) {
+                    worstRatio = r;
+                    worstLower = afterLower;
+                  }
+                }
+                lowerBg = worstLower;
+              }
+              let eff = blendAndComposite(stop.rgba, lowerBg, layer.blend);
               for (let j = i - 1; j >= 0; j--) {
                 const upper = parsedLayers[j]!;
-                if (upper.blend !== 'normal' || upper.stops.length === 0) continue;
+                if (upper.stops.length === 0) continue;
                 let worstColor = eff;
                 let worstRatio = Infinity;
                 for (const uStop of upper.stops) {
-                  const candidate = composite(uStop.rgba, eff);
-                  const r = contrast(composite(fgRaw, candidate), candidate);
+                  const candidate = blendAndComposite(uStop.rgba, eff, upper.blend);
+                  const visible = composite(candidate, behindBg);
+                  const r = contrast(composite(fgRaw, visible), visible);
                   if (r < worstRatio) {
                     worstRatio = r;
                     worstColor = candidate;
@@ -861,7 +898,7 @@ test.describe('visual-effects Target Grader', () => {
                 }
                 eff = worstColor;
               }
-              results.push({ label: stop.label, color: eff });
+              results.push({ label: stop.label, color: composite(eff, behindBg) });
             }
           }
           return results;
@@ -912,7 +949,8 @@ test.describe('visual-effects Target Grader', () => {
 
           const hostCs = window.getComputedStyle(gradientHost);
           const hostBgClipText = isBgClipText(hostCs);
-          const baseBg = getEffectiveSolidBg(gradientHost);
+          const hostBg = resolveColor(hostCs.backgroundColor) ?? [0, 0, 0, 0];
+          const pageBg = getEffectiveSolidBg(gradientHost.parentElement);
           const fgRaw = isIcon ? resolveColor(cs.fill && cs.fill !== 'none' ? cs.fill : cs.color) : resolveColor(cs.color);
           if (!fgRaw) continue;
 
@@ -927,7 +965,6 @@ test.describe('visual-effects Target Grader', () => {
           if (isGradientFilledText) {
             const stops = extractGradientStops(hostCs.backgroundImage);
             if (stops.length === 0) continue;
-            const pageBg = getEffectiveSolidBg(gradientHost.parentElement);
             let compared = false;
             for (const stopStr of stops) {
               const stopCol = resolveColor(stopStr);
@@ -946,7 +983,8 @@ test.describe('visual-effects Target Grader', () => {
             const layerStops = getLayerAwareStops(
               hostCs.backgroundImage,
               hostCs.backgroundBlendMode || 'normal',
-              baseBg,
+              hostBg,
+              pageBg,
               fgRaw,
             );
             if (layerStops.length === 0) continue;
