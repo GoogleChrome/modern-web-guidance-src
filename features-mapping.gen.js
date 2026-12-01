@@ -1119,7 +1119,7 @@ window.__featuresMapping = {
     "text-decoration",
     "text-decoration-skip-ink",
     "text-decoration-skip-ink-all",
-    "tmp-text-decoration-inset",
+    "text-decoration-inset",
     "text-decoration-skip-spaces",
     "background-clip-border-area",
     "border-shape",
