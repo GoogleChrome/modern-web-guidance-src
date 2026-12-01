@@ -87,7 +87,7 @@ _View an example:_ [the `navigation-drawer` guide](https://github.com/GoogleChro
 #### The full list
 
 <details>
-<summary><strong>269 modern web features</strong></summary>
+<summary><strong>277 modern web features</strong></summary>
 
 ### CSS & Layout (144 features)
 
@@ -160,44 +160,47 @@ _View an example:_ [the `navigation-drawer` guide](https://github.com/GoogleChro
 | [&lt;progress>](https://web-platform-dx.github.io/web-features-explorer/features/progress/) | [HTML setter methods](https://web-platform-dx.github.io/web-features-explorer/features/html-setters/) | [ToggleEvent source](https://web-platform-dx.github.io/web-features-explorer/features/toggleevent-source/) |
 | [&lt;slot>](https://web-platform-dx.github.io/web-features-explorer/features/slot/) | [HTML streaming setters](https://web-platform-dx.github.io/web-features-explorer/features/html-streaming-setters/) |  |
 
-### JavaScript & APIs (87 features)
+### JavaScript & APIs (95 features)
 
 | | | |
 | :--- | :--- | :--- |
-| [&lt;install>](https://web-platform-dx.github.io/web-features-explorer/features/install/) | [Form-associated WebMCP attributes](https://web-platform-dx.github.io/web-features-explorer/features/declarative-webmcp/) | [Resize observer](https://web-platform-dx.github.io/web-features-explorer/features/resize-observer/) |
-| [&lt;meta name="text-scale">](https://web-platform-dx.github.io/web-features-explorer/features/meta-text-scale/) | [HTML processing instructions](https://web-platform-dx.github.io/web-features-explorer/features/html-processing-instructions/) | [Sanitizer API](https://web-platform-dx.github.io/web-features-explorer/features/sanitizer/) |
-| [&lt;template for>](https://web-platform-dx.github.io/web-features-explorer/features/template-for/) | [image()](https://web-platform-dx.github.io/web-features-explorer/features/image-function/) | [Scheduler API](https://web-platform-dx.github.io/web-features-explorer/features/scheduler/) |
-| [AbortController and AbortSignal](https://web-platform-dx.github.io/web-features-explorer/features/aborting/) | [inputmode](https://web-platform-dx.github.io/web-features-explorer/features/inputmode/) | [Small, large, and dynamic viewport units](https://web-platform-dx.github.io/web-features-explorer/features/viewport-unit-variants/) |
-| [AbortSignal.any()](https://web-platform-dx.github.io/web-features-explorer/features/abortsignal-any/) | [integrity() for url()](https://web-platform-dx.github.io/web-features-explorer/features/url-integrity/) | [Soft navigation performance entries](https://web-platform-dx.github.io/web-features-explorer/features/soft-navigations/) |
-| [AbortSignal.timeout()](https://web-platform-dx.github.io/web-features-explorer/features/abortsignal-timeout/) | [Interaction contentful paint performance entries](https://web-platform-dx.github.io/web-features-explorer/features/interaction-contentful-paint/) | [Speculation rules](https://web-platform-dx.github.io/web-features-explorer/features/speculation-rules/) |
-| [ARIA attribute reflection](https://web-platform-dx.github.io/web-features-explorer/features/aria-attribute-reflection/) | [Intersection observer](https://web-platform-dx.github.io/web-features-explorer/features/intersection-observer/) | [structuredClone()](https://web-platform-dx.github.io/web-features-explorer/features/structured-clone/) |
-| [ariaNotify()](https://web-platform-dx.github.io/web-features-explorer/features/arianotify/) | [Intl.DurationFormat](https://web-platform-dx.github.io/web-features-explorer/features/intl-duration-format/) | [Subresource integrity](https://web-platform-dx.github.io/web-features-explorer/features/subresource-integrity/) |
-| [Array by copy](https://web-platform-dx.github.io/web-features-explorer/features/array-by-copy/) | [Keyboard events](https://web-platform-dx.github.io/web-features-explorer/features/keyboard-events/) | [Summarizer](https://web-platform-dx.github.io/web-features-explorer/features/summarizer/) |
-| [Array findLast() and findLastIndex()](https://web-platform-dx.github.io/web-features-explorer/features/array-findlast/) | [Language detector](https://web-platform-dx.github.io/web-features-explorer/features/languagedetector/) | [SVG](https://web-platform-dx.github.io/web-features-explorer/features/svg/) |
-| [Array grouping](https://web-platform-dx.github.io/web-features-explorer/features/array-group/) | [LanguageModel](https://web-platform-dx.github.io/web-features-explorer/features/languagemodel/) | [SVG filters](https://web-platform-dx.github.io/web-features-explorer/features/svg-filters/) |
-| [Async clipboard](https://web-platform-dx.github.io/web-features-explorer/features/async-clipboard/) | [Lazy-loading images and iframes](https://web-platform-dx.github.io/web-features-explorer/features/loading-lazy/) | [Temporal](https://web-platform-dx.github.io/web-features-explorer/features/temporal/) |
-| [autocorrect](https://web-platform-dx.github.io/web-features-explorer/features/autocorrect/) | [light-dark() image values](https://web-platform-dx.github.io/web-features-explorer/features/light-dark-image/) | [Text encoding and decoding](https://web-platform-dx.github.io/web-features-explorer/features/text-encoding/) |
-| [beforeinstallprompt](https://web-platform-dx.github.io/web-features-explorer/features/beforeinstallprompt/) | [Local network access](https://web-platform-dx.github.io/web-features-explorer/features/local-network-access/) | [text-decoration-inset](https://web-platform-dx.github.io/web-features-explorer/features/tmp-text-decoration-inset/) |
-| [border-shape](https://web-platform-dx.github.io/web-features-explorer/features/border-shape/) | [Long animation frames performance entries](https://web-platform-dx.github.io/web-features-explorer/features/long-animation-frames/) | [text-fit](https://web-platform-dx.github.io/web-features-explorer/features/text-fit/) |
-| [Connection allowlists](https://web-platform-dx.github.io/web-features-explorer/features/connection-allowlists/) | [long-animation-frames-style-layout](https://web-platform-dx.github.io/web-features-explorer/features/tmp-long-animation-frames-style-layout/) | [Top-level await](https://web-platform-dx.github.io/web-features-explorer/features/top-level-await/) |
-| [corner-shape](https://web-platform-dx.github.io/web-features-explorer/features/corner-shape/) | [Navigation API](https://web-platform-dx.github.io/web-features-explorer/features/navigation/) | [touch-action](https://web-platform-dx.github.io/web-features-explorer/features/touch-action/) |
-| [Credential management](https://web-platform-dx.github.io/web-features-explorer/features/credential-management/) | [navigator.install()](https://web-platform-dx.github.io/web-features-explorer/features/navigator-install/) | [Translator](https://web-platform-dx.github.io/web-features-explorer/features/translator/) |
-| [cross-origin() for url()](https://web-platform-dx.github.io/web-features-explorer/features/url-cross-origin/) | [Origin](https://web-platform-dx.github.io/web-features-explorer/features/origin/) | [Trusted types](https://web-platform-dx.github.io/web-features-explorer/features/trusted-types/) |
-| [Document-Isolation-Policy](https://web-platform-dx.github.io/web-features-explorer/features/document-isolation-policy/) | [Page visibility](https://web-platform-dx.github.io/web-features-explorer/features/page-visibility/) | [URL](https://web-platform-dx.github.io/web-features-explorer/features/url/) |
-| [document.modelContext](https://web-platform-dx.github.io/web-features-explorer/features/document-modelcontext/) | [Page visibility state performance entries](https://web-platform-dx.github.io/web-features-explorer/features/page-visibility-state/) | [User agent client hints](https://web-platform-dx.github.io/web-features-explorer/features/ua-client-hints/) |
-| [email-verification](https://web-platform-dx.github.io/web-features-explorer/features/tmp-email-verification/) | [Partitioned cookies](https://web-platform-dx.github.io/web-features-explorer/features/partitioned-cookies/) | [Web app manifest](https://web-platform-dx.github.io/web-features-explorer/features/manifest/) |
-| [enterkeyhint](https://web-platform-dx.github.io/web-features-explorer/features/enterkeyhint/) | [Password credentials](https://web-platform-dx.github.io/web-features-explorer/features/password-credentials/) | [Web app origin migration](https://web-platform-dx.github.io/web-features-explorer/features/app-migration/) |
-| [Error cause](https://web-platform-dx.github.io/web-features-explorer/features/error-cause/) | [Permissions policy](https://web-platform-dx.github.io/web-features-explorer/features/permissions-policy/) | [Web authentication](https://web-platform-dx.github.io/web-features-explorer/features/webauthn/) |
-| [Event timing performance entries](https://web-platform-dx.github.io/web-features-explorer/features/event-timing/) | [Pointer Events](https://web-platform-dx.github.io/web-features-explorer/features/pointer-events-api/) | [Web authentication signal methods](https://web-platform-dx.github.io/web-features-explorer/features/webauthn-signals/) |
-| [Events](https://web-platform-dx.github.io/web-features-explorer/features/events/) | [Promise.withResolvers()](https://web-platform-dx.github.io/web-features-explorer/features/promise-withresolvers/) | [Web Cryptography](https://web-platform-dx.github.io/web-features-explorer/features/web-cryptography/) |
-| [Federated credential management](https://web-platform-dx.github.io/web-features-explorer/features/fedcm/) | [Referrer policy](https://web-platform-dx.github.io/web-features-explorer/features/referrer-policy/) | [WebAssembly](https://web-platform-dx.github.io/web-features-explorer/features/wasm/) |
-| [Fetch](https://web-platform-dx.github.io/web-features-explorer/features/fetch/) | [referrer-policy() for url()](https://web-platform-dx.github.io/web-features-explorer/features/url-referrer-policy/) | [webcrypto-modern-algos](https://web-platform-dx.github.io/web-features-explorer/features/tmp-webcrypto-modern-algos/) |
-| [fetchLater](https://web-platform-dx.github.io/web-features-explorer/features/fetchlater/) | [Registered custom properties](https://web-platform-dx.github.io/web-features-explorer/features/registered-custom-properties/) | [WebOTP](https://web-platform-dx.github.io/web-features-explorer/features/web-otp/) |
+| [&lt;install>](https://web-platform-dx.github.io/web-features-explorer/features/install/) | [Form-associated WebMCP attributes](https://web-platform-dx.github.io/web-features-explorer/features/declarative-webmcp/) | [Sanitizer API](https://web-platform-dx.github.io/web-features-explorer/features/sanitizer/) |
+| [&lt;meta name="text-scale">](https://web-platform-dx.github.io/web-features-explorer/features/meta-text-scale/) | [HTML processing instructions](https://web-platform-dx.github.io/web-features-explorer/features/html-processing-instructions/) | [Scheduler API](https://web-platform-dx.github.io/web-features-explorer/features/scheduler/) |
+| [&lt;template for>](https://web-platform-dx.github.io/web-features-explorer/features/template-for/) | [image()](https://web-platform-dx.github.io/web-features-explorer/features/image-function/) | [Small, large, and dynamic viewport units](https://web-platform-dx.github.io/web-features-explorer/features/viewport-unit-variants/) |
+| [2D canvas](https://web-platform-dx.github.io/web-features-explorer/features/canvas-2d/) | [inputmode](https://web-platform-dx.github.io/web-features-explorer/features/inputmode/) | [Soft navigation performance entries](https://web-platform-dx.github.io/web-features-explorer/features/soft-navigations/) |
+| [AbortController and AbortSignal](https://web-platform-dx.github.io/web-features-explorer/features/aborting/) | [integrity() for url()](https://web-platform-dx.github.io/web-features-explorer/features/url-integrity/) | [Speculation rules](https://web-platform-dx.github.io/web-features-explorer/features/speculation-rules/) |
+| [AbortSignal.any()](https://web-platform-dx.github.io/web-features-explorer/features/abortsignal-any/) | [Interaction contentful paint performance entries](https://web-platform-dx.github.io/web-features-explorer/features/interaction-contentful-paint/) | [structuredClone()](https://web-platform-dx.github.io/web-features-explorer/features/structured-clone/) |
+| [AbortSignal.timeout()](https://web-platform-dx.github.io/web-features-explorer/features/abortsignal-timeout/) | [Intersection observer](https://web-platform-dx.github.io/web-features-explorer/features/intersection-observer/) | [Subresource integrity](https://web-platform-dx.github.io/web-features-explorer/features/subresource-integrity/) |
+| [ARIA attribute reflection](https://web-platform-dx.github.io/web-features-explorer/features/aria-attribute-reflection/) | [Intl.DurationFormat](https://web-platform-dx.github.io/web-features-explorer/features/intl-duration-format/) | [Summarizer](https://web-platform-dx.github.io/web-features-explorer/features/summarizer/) |
+| [ariaNotify()](https://web-platform-dx.github.io/web-features-explorer/features/arianotify/) | [JavaScript modules in workers](https://web-platform-dx.github.io/web-features-explorer/features/js-modules-workers/) | [SVG](https://web-platform-dx.github.io/web-features-explorer/features/svg/) |
+| [Array by copy](https://web-platform-dx.github.io/web-features-explorer/features/array-by-copy/) | [Keyboard events](https://web-platform-dx.github.io/web-features-explorer/features/keyboard-events/) | [SVG filters](https://web-platform-dx.github.io/web-features-explorer/features/svg-filters/) |
+| [Array findLast() and findLastIndex()](https://web-platform-dx.github.io/web-features-explorer/features/array-findlast/) | [Language detector](https://web-platform-dx.github.io/web-features-explorer/features/languagedetector/) | [Temporal](https://web-platform-dx.github.io/web-features-explorer/features/temporal/) |
+| [Array grouping](https://web-platform-dx.github.io/web-features-explorer/features/array-group/) | [LanguageModel](https://web-platform-dx.github.io/web-features-explorer/features/languagemodel/) | [Text encoding and decoding](https://web-platform-dx.github.io/web-features-explorer/features/text-encoding/) |
+| [Async clipboard](https://web-platform-dx.github.io/web-features-explorer/features/async-clipboard/) | [Lazy-loading images and iframes](https://web-platform-dx.github.io/web-features-explorer/features/loading-lazy/) | [text-decoration-inset](https://web-platform-dx.github.io/web-features-explorer/features/tmp-text-decoration-inset/) |
+| [autocorrect](https://web-platform-dx.github.io/web-features-explorer/features/autocorrect/) | [light-dark() image values](https://web-platform-dx.github.io/web-features-explorer/features/light-dark-image/) | [text-fit](https://web-platform-dx.github.io/web-features-explorer/features/text-fit/) |
+| [beforeinstallprompt](https://web-platform-dx.github.io/web-features-explorer/features/beforeinstallprompt/) | [Local network access](https://web-platform-dx.github.io/web-features-explorer/features/local-network-access/) | [Top-level await](https://web-platform-dx.github.io/web-features-explorer/features/top-level-await/) |
+| [border-shape](https://web-platform-dx.github.io/web-features-explorer/features/border-shape/) | [Long animation frames performance entries](https://web-platform-dx.github.io/web-features-explorer/features/long-animation-frames/) | [touch-action](https://web-platform-dx.github.io/web-features-explorer/features/touch-action/) |
+| [Connection allowlists](https://web-platform-dx.github.io/web-features-explorer/features/connection-allowlists/) | [long-animation-frames-style-layout](https://web-platform-dx.github.io/web-features-explorer/features/tmp-long-animation-frames-style-layout/) | [Translator](https://web-platform-dx.github.io/web-features-explorer/features/translator/) |
+| [corner-shape](https://web-platform-dx.github.io/web-features-explorer/features/corner-shape/) | [Navigation API](https://web-platform-dx.github.io/web-features-explorer/features/navigation/) | [Trusted types](https://web-platform-dx.github.io/web-features-explorer/features/trusted-types/) |
+| [Credential management](https://web-platform-dx.github.io/web-features-explorer/features/credential-management/) | [navigator.install()](https://web-platform-dx.github.io/web-features-explorer/features/navigator-install/) | [URL](https://web-platform-dx.github.io/web-features-explorer/features/url/) |
+| [cross-origin() for url()](https://web-platform-dx.github.io/web-features-explorer/features/url-cross-origin/) | [Offscreen canvas](https://web-platform-dx.github.io/web-features-explorer/features/offscreen-canvas/) | [User agent client hints](https://web-platform-dx.github.io/web-features-explorer/features/ua-client-hints/) |
+| [Document-Isolation-Policy](https://web-platform-dx.github.io/web-features-explorer/features/document-isolation-policy/) | [Origin](https://web-platform-dx.github.io/web-features-explorer/features/origin/) | [Web app manifest](https://web-platform-dx.github.io/web-features-explorer/features/manifest/) |
+| [document.modelContext](https://web-platform-dx.github.io/web-features-explorer/features/document-modelcontext/) | [Page visibility](https://web-platform-dx.github.io/web-features-explorer/features/page-visibility/) | [Web app origin migration](https://web-platform-dx.github.io/web-features-explorer/features/app-migration/) |
+| [email-verification](https://web-platform-dx.github.io/web-features-explorer/features/tmp-email-verification/) | [Page visibility state performance entries](https://web-platform-dx.github.io/web-features-explorer/features/page-visibility-state/) | [Web authentication](https://web-platform-dx.github.io/web-features-explorer/features/webauthn/) |
+| [enterkeyhint](https://web-platform-dx.github.io/web-features-explorer/features/enterkeyhint/) | [Partitioned cookies](https://web-platform-dx.github.io/web-features-explorer/features/partitioned-cookies/) | [Web authentication signal methods](https://web-platform-dx.github.io/web-features-explorer/features/webauthn-signals/) |
+| [Error cause](https://web-platform-dx.github.io/web-features-explorer/features/error-cause/) | [Password credentials](https://web-platform-dx.github.io/web-features-explorer/features/password-credentials/) | [Web Cryptography](https://web-platform-dx.github.io/web-features-explorer/features/web-cryptography/) |
+| [Event timing performance entries](https://web-platform-dx.github.io/web-features-explorer/features/event-timing/) | [Permissions policy](https://web-platform-dx.github.io/web-features-explorer/features/permissions-policy/) | [WebAssembly](https://web-platform-dx.github.io/web-features-explorer/features/wasm/) |
+| [Events](https://web-platform-dx.github.io/web-features-explorer/features/events/) | [Pointer Events](https://web-platform-dx.github.io/web-features-explorer/features/pointer-events-api/) | [webcrypto-modern-algos](https://web-platform-dx.github.io/web-features-explorer/features/tmp-webcrypto-modern-algos/) |
+| [Federated credential management](https://web-platform-dx.github.io/web-features-explorer/features/fedcm/) | [Promise.withResolvers()](https://web-platform-dx.github.io/web-features-explorer/features/promise-withresolvers/) | [WEBGL_multi_draw WebGL extension](https://web-platform-dx.github.io/web-features-explorer/features/webgl-multi-draw/) |
+| [Fetch](https://web-platform-dx.github.io/web-features-explorer/features/fetch/) | [Referrer policy](https://web-platform-dx.github.io/web-features-explorer/features/referrer-policy/) | [WebGL2](https://web-platform-dx.github.io/web-features-explorer/features/webgl2/) |
+| [fetchLater](https://web-platform-dx.github.io/web-features-explorer/features/fetchlater/) | [referrer-policy() for url()](https://web-platform-dx.github.io/web-features-explorer/features/url-referrer-policy/) | [WebGPU](https://web-platform-dx.github.io/web-features-explorer/features/webgpu/) |
+| [Fixed-width SIMD (WebAssembly)](https://web-platform-dx.github.io/web-features-explorer/features/wasm-simd/) | [Registered custom properties](https://web-platform-dx.github.io/web-features-explorer/features/registered-custom-properties/) | [WebOTP](https://web-platform-dx.github.io/web-features-explorer/features/web-otp/) |
+| [Float16Array](https://web-platform-dx.github.io/web-features-explorer/features/float16array/) | [Resize observer](https://web-platform-dx.github.io/web-features-explorer/features/resize-observer/) |  |
 
 </details>
 
 <details>
-<summary><strong>206 real-world developer use cases</strong></summary>
+<summary><strong>209 real-world developer use cases</strong></summary>
 
 <h3>accessibility</h3>
 
@@ -279,6 +282,8 @@ _View an example:_ [the `navigation-drawer` guide](https://github.com/GoogleChro
 - **[break-up-long-tasks](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/performance/break-up-long-tasks.md)**: Break up heavy synchronous processing (complex computations and/or long loops) or DOM updates to improve Interaction to Next Paint (INP) responsiveness and let the browser handle user input and repaint the screen.
 - **[calculate-total-foreground-time](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/performance/calculate-total-foreground-time.md)**: Calculate the total time a user actually spent viewing a page, excluding periods when the tab was in the background.
 - **[conditional-async-dependencies](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/performance/conditional-async-dependencies.md)**: Conditionally load or initialize async dependencies (such as importing polyfills for missing web features) without requiring complex orchestration across all of a page's script dependencies.
+- **[custom-ml-model-inference](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/performance/custom-ml-model-inference.md)**: Run custom machine learning models, such as classifiers, small vision or audio networks, or similarity scoring, directly in the browser on the user's device.
+- **[data-parallel-computation](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/performance/data-parallel-computation.md)**: Speed up large data-parallel calculations, such as physics simulations, matrix math, or statistical models, on the user's device.
 - **[defer-rendering-heavy-content](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/performance/defer-rendering-heavy-content.md)**: Reduce rendering times in content-heavy web pages (e.g. pages with long feeds, lots of articles, or complex dashboards), by deferring rendering for any content that is not immediately visible to the user.
 - **[defer-work-until-scroll-ends](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/performance/defer-work-until-scroll-ends.md)**: Defer expensive operations like DOM updates, data fetching, analytics tracking, or layout recalculation until after scrolling completes to maintain smooth scroll performance.
 - **[deliver-optimized-decorative-images](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/performance/deliver-optimized-decorative-images.md)**: Deliver optimized decorative images (such as backgrounds, UI icons, or complex masks) by simultaneously providing next-generation image formats (like AVIF or WebP) alongside multiple pixel densities (like 1x and 2x) so the browser can dynamically negotiate the best combination of file size and visual quality for the user's device capabilities.
@@ -293,6 +298,7 @@ _View an example:_ [the `navigation-drawer` guide](https://github.com/GoogleChro
 - **[improve-next-page-load-performance](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/performance/improve-next-page-load-performance.md)**: Improve page load performance by prefetching or prerendering pages that the user is likely to visit next.
 - **[interaction-paint-timing](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/performance/interaction-paint-timing.md)**: Measure the time it takes for user interactions and client-side navigations to render new contentful updates on screen.
 - **[interactions-in-complex-layouts](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/performance/interactions-in-complex-layouts.md)**: Make interactions snappier and more responsive (reducing Interaction to Next Paint (INP) scores) by avoiding layout re-calculations in complex layouts, such as data-heavy dashboards or spreadsheet-style grids.
+- **[large-scene-rendering](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/performance/large-scene-rendering.md)**: Render scenes with thousands of different objects, such as CAD assemblies, multi-layer design canvases, or large 3D worlds whose visible objects change as the camera moves, at high frame rates.
 - **[lazy-load-video-and-audio](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/performance/lazy-load-video-and-audio.md)**: Defer downloading offscreen video and audio assets, including video poster images and preloaded media data, until the media player approaches the viewport to conserve bandwidth and reduce network contention during initial page load.
 - **[optimize-image-priority](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/performance/optimize-image-priority.md)**: Optimize the loading priority of Largest Contentful Paint (LCP) candidate images and deprioritize non-critical images to reduce critical resource load delays.
 - **[optimize-preload-priority](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/performance/optimize-preload-priority.md)**: Optimize the relative priority of preloaded content to reduce critical resource load delays.
@@ -475,6 +481,8 @@ Configure Origin Trial and volatile feature opt-ins for a repository with an opt
 | `npx modern-web-guidance@latest set-allow-origin-trials` | `"allowOriginTrials": true` | Unlocks guides for experimental Origin Trial APIs. |
 | `npx modern-web-guidance@latest set-allow-volatile-features` | `"allowVolatileFeatures": true` | Unlocks guides for volatile single-engine features. |
 
+Set `"telemetry": false` in the project `.mwgrc` or `~/.mwgrc` (both are checked) to opt out of usage telemetry (see [Telemetry & Privacy](#-telemetry--privacy)).
+
 ## <img src="https://github.com/GoogleChrome/modern-web-guidance/raw/main/.github/img/cpu.svg" width="24" height="24" style="vertical-align: middle; margin-right: 4px;"> How It Works
 
 1. **Activation**: The coding agent activates the `modern-web-guidance` skill because of a relevant task. The agent is instructed to use the `modern-web-guidance` CLI for web platform queries.
@@ -564,6 +572,24 @@ codex plugin add modern-web-guidance@googlechrome
 ```
 </details>
 
+<details>
+<summary><b>Qoder CLI</b></summary>
+
+```shell
+qoder plugin marketplace add GoogleChrome/modern-web-guidance
+qoder plugin install modern-web-guidance@googlechrome
+```
+</details>
+
+<details>
+<summary><b>Qwen Code</b></summary>
+
+```shell
+qwen plugin marketplace add GoogleChrome/modern-web-guidance
+qwen plugin install modern-web-guidance@googlechrome
+```
+</details>
+
 ## <img src="https://github.com/GoogleChrome/modern-web-guidance/raw/main/.github/img/refresh-cw.svg" width="24" height="24" style="vertical-align: middle; margin-right: 4px;"> Updating
 
 If you installed the skill using `npx modern-web-guidance@latest install`, you can update with: `npx modern-web-guidance@latest update`.
@@ -643,10 +669,16 @@ npx modern-web-guidance@latest install --choose
 Google collects anonymous usage information to improve the tool's reliability, relevance, and performance. Collected information includes installation counts, the calling agent name, guide retrieval IDs, and CLI tool search queries generated by the agent (e.g. "dark mode scrollbar color-scheme"). Raw user prompts are not collected. You can inspect what is collected in [modern-web.ts](https://github.com/GoogleChrome/modern-web-guidance-src/blob/main/src/cli/modern-web.ts).
 
 > [!TIP]
-> **To Opt-Out:** set the `DISABLE_TELEMETRY=1` env variable in your shell profile (e.g., `.bashrc` or `.zshrc`):
-> ```bash
-> export DISABLE_TELEMETRY=1
-> ```
+> **To Opt-Out:** use any one of these options. Telemetry stays off if any of them is set:
+> - Pass `--telemetry=false` to a command. This works in every shell, including PowerShell and `cmd.exe`:
+>   ```shell
+>   npx modern-web-guidance@latest install --telemetry=false
+>   ```
+> - Add `"telemetry": false` to your project's `.mwgrc` (commit it to opt out your whole team) or to `~/.mwgrc`.
+> - Set the `DISABLE_TELEMETRY=1` env variable in your shell profile (e.g., `.bashrc` or `.zshrc`):
+>   ```bash
+>   export DISABLE_TELEMETRY=1
+>   ```
 
 Google handles this data in accordance with the [Google Privacy Policy](https://policies.google.com/privacy).
 
