@@ -138,6 +138,7 @@ describe('determineAgent', () => {
       ['qodercli', KNOWN_AGENTS.QODER],
       ['qoder-cli', KNOWN_AGENTS.QODER],
       ['qoder-cn', KNOWN_AGENTS.QODER],
+      ['qodercn', KNOWN_AGENTS.QODER],
       ['v0-agent', KNOWN_AGENTS.V0],
       ['fx-runner', KNOWN_AGENTS.FX],
       ['eve', KNOWN_AGENTS.EVE],

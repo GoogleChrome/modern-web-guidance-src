@@ -55,6 +55,7 @@ const AI_AGENT_ALIASES: Readonly<Record<string, KnownAgentNames>> = {
   qwen_code: KNOWN_AGENTS.QWEN_CODE,
   qwen: KNOWN_AGENTS.QWEN_CODE,
   qodercli: KNOWN_AGENTS.QODER,
+  qodercn: KNOWN_AGENTS.QODER,
 };
 
 const KNOWN_AGENT_PREFIXES = [
