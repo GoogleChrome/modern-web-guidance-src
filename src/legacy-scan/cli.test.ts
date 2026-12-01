@@ -1014,7 +1014,7 @@ describe('runLegacyScanCli', () => {
 
     it('documents [paths...] in CLI_HELP', () => {
       assert.match(CLI_HELP, /legacy-scan \[paths\.\.\.\] \[options\]/);
-      assert.match(CLI_HELP, /--max-files <count>.*applies per directory/);
+      assert.match(CLI_HELP, /--max-files <count>.*in total across directories/);
     });
 
     it('scans every explicit file and lists them in targets', async () => {
@@ -1084,6 +1084,54 @@ describe('runLegacyScanCli', () => {
         assert.equal(res.exitCode, 0);
         assert.equal(res.data?.totalFindings, 2);
         assert.deepEqual(findingFiles(res.data), ['app/SignIn.html', 'extra.html']);
+        assert.equal(res.data?.scannedFileCount, 2);
+      });
+    });
+
+    it('counts each file once when overlapping targets hit --max-files', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['app/one.html', 'app/two.html']);
+
+        for (const order of [['.', 'app'], ['app', '.']]) {
+          const res = await runLegacyScanCli([...order, '--max-files', '1', ...JSON_ARGS], { cwd: dir });
+          assert.equal(res.data?.scannedFileCount, 1);
+          assert.equal(res.data?.eligibleFileCount, 2);
+          assert.equal(res.data?.truncatedByMaxFiles, true);
+          assert.deepEqual(findingFiles(res.data), ['app/one.html']);
+        }
+      });
+    });
+
+    it('counts a file once when it is passed explicitly and inside a directory', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['app/one.html', 'app/two.html']);
+
+        const res = await runLegacyScanCli(['app', 'app/one.html', ...JSON_ARGS], { cwd: dir });
+        assert.equal(res.data?.scannedFileCount, 2);
+
+        const capped = await runLegacyScanCli(['app/one.html', 'app', '--max-files', '1', ...JSON_ARGS], { cwd: dir });
+        assert.equal(capped.data?.scannedFileCount, 1);
+        assert.equal(capped.data?.eligibleFileCount, 2);
+      });
+    });
+
+    it('does not count a file as skipped when another directory target scans it', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['app/SignIn.html', 'tests/SignIn.html']);
+
+        const res = await runLegacyScanCli(['.', 'tests', ...JSON_ARGS], { cwd: dir });
+        assert.equal(res.data?.scannedFileCount, 2);
+        assert.ok(res.data && !('skippedDocsAndTestsCount' in res.data));
+      });
+    });
+
+    it('does not count an explicitly scanned test file as skipped', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['app/SignIn.html', 'app/SignIn.test.html', 'app/Other.test.html']);
+
+        const res = await runLegacyScanCli(['.', 'app/SignIn.test.html', ...JSON_ARGS], { cwd: dir });
+        assert.equal(res.data?.scannedFileCount, 2);
+        assert.equal(res.data?.skippedDocsAndTestsCount, 1);
       });
     });
 
@@ -1103,6 +1151,12 @@ describe('runLegacyScanCli', () => {
         const libsFirst = await runLegacyScanCli(['libs', '.', '--json'], { cwd: dir });
         assert.deepEqual(findingLines(rootFirst.data), ['libs/aos.js:1', 'libs/aos.js:4']);
         assert.deepEqual(findingLines(libsFirst.data), ['libs/aos.js:1', 'libs/aos.js:4']);
+        assert.equal(rootFirst.data?.scannedFileCount, 1);
+
+        // The second look at an already scanned file is not charged to the cap.
+        const capped = await runLegacyScanCli(['.', 'libs', '--max-files', '1', '--json'], { cwd: dir });
+        assert.deepEqual(findingLines(capped.data), ['libs/aos.js:1', 'libs/aos.js:4']);
+        assert.ok(capped.data && !('truncatedByMaxFiles' in capped.data));
       });
     });
 
@@ -1161,16 +1215,25 @@ describe('runLegacyScanCli', () => {
       });
     });
 
-    it('applies --max-files to each directory and sums the counts', async () => {
+    it('shares one --max-files budget across directories', async () => {
       await withTempDir(async (dir) => {
         await writeLegacyFiles(dir, ['a/one.html', 'a/two.html', 'b/one.html', 'b/two.html']);
 
-        const res = await runLegacyScanCli(['a', 'b', '--max-files', '1', ...JSON_ARGS], { cwd: dir });
+        const res = await runLegacyScanCli(['a', 'b', '--max-files', '3', ...JSON_ARGS], { cwd: dir });
         assert.equal(res.exitCode, 0);
-        assert.equal(res.data?.scannedFileCount, 2);
+        assert.equal(res.data?.scannedFileCount, 3);
         assert.equal(res.data?.eligibleFileCount, 4);
         assert.equal(res.data?.truncatedByMaxFiles, true);
-        assert.deepEqual(findingFiles(res.data), ['a/one.html', 'b/one.html']);
+        assert.deepEqual(findingFiles(res.data), ['a/one.html', 'a/two.html', 'b/one.html']);
+
+        const exhausted = await runLegacyScanCli(['a', 'b', '--max-files', '1', ...JSON_ARGS], { cwd: dir });
+        assert.equal(exhausted.data?.scannedFileCount, 1);
+        assert.equal(exhausted.data?.eligibleFileCount, 4);
+        assert.deepEqual(findingFiles(exhausted.data), ['a/one.html']);
+
+        const uncapped = await runLegacyScanCli(['a', 'b', '--max-files', '4', ...JSON_ARGS], { cwd: dir });
+        assert.equal(uncapped.data?.scannedFileCount, 4);
+        assert.ok(uncapped.data && !('truncatedByMaxFiles' in uncapped.data));
 
         await writeLegacyFiles(dir, ['c.html']);
         const mixed = await runLegacyScanCli(['a', 'c.html', '--max-files', '1', ...JSON_ARGS], { cwd: dir });

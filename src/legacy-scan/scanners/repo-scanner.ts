@@ -29,8 +29,24 @@ export interface RepoScanStats {
   truncatedByMaxFiles?: boolean;
 }
 
+/**
+ * Files seen so far across the roots of one multi-root scan, as absolute paths.
+ * `eligible` includes `scanned`; a file skipped under one root can be eligible under another.
+ */
+export interface MultiRootScanState {
+  readonly scanned: Set<string>;
+  readonly eligible: Set<string>;
+  readonly skippedDocsAndTests: Set<string>;
+}
+
 export interface RepoScanOptions extends ScanOptions {
   readonly maxFiles?: number;
+  /**
+   * Makes `maxFiles` one budget across every root scanned with the same state. A file an
+   * earlier root already scanned is scanned again, since roots can classify it differently,
+   * but is not charged to the budget or counted in `stats.scannedFileCount`.
+   */
+  readonly multiRoot?: MultiRootScanState;
 }
 
 /**
@@ -158,6 +174,7 @@ export async function scanRepoFiles(
   options?: RepoScanOptions,
 ): Promise<ScanFinding[]> {
   const maxFiles = resolveMaxFiles(options?.maxFiles);
+  const multiRoot = options?.multiRoot;
   const session = createScanSession(rules, options);
 
   if (session.activeEngines.size === 0) {
@@ -185,6 +202,7 @@ export async function scanRepoFiles(
     const disposition = classifyFile(relPath, undefined, session);
     if (disposition === 'skipped-docs-tests') {
       skippedDocsAndTestsCount++;
+      multiRoot?.skippedDocsAndTests.add(join(resolvedRepoDir, relPath));
     } else if (disposition !== 'skip') {
       if (isPackageJsonPath(relPath)) {
         pkgCandidates.push(relPath);
@@ -196,13 +214,32 @@ export async function scanRepoFiles(
 
   const candidates = [...pkgCandidates, ...otherCandidates];
   const findings: ScanFinding[] = [];
+  const budget = maxFiles - (multiRoot?.scanned.size ?? 0);
+  const isAlreadyScanned = (relPath: string): boolean =>
+    multiRoot?.scanned.has(join(resolvedRepoDir, relPath)) ?? false;
   let scannedFileCount = 0;
+  let remainingCandidateCount = 0;
   let idx = 0;
 
-  while (idx < candidates.length && scannedFileCount < maxFiles) {
-    const batchLimit = Math.min(FILE_READ_CONCURRENCY, maxFiles - scannedFileCount);
-    const batch = candidates.slice(idx, idx + batchLimit);
-    idx += batch.length;
+  while (idx < candidates.length) {
+    const batch: string[] = [];
+    let newInBatch = 0;
+    while (idx < candidates.length && batch.length < FILE_READ_CONCURRENCY) {
+      const relPath = candidates[idx];
+      if (relPath !== undefined && !isAlreadyScanned(relPath)) {
+        if (scannedFileCount >= budget) {
+          remainingCandidateCount++;
+          multiRoot?.eligible.add(join(resolvedRepoDir, relPath));
+          idx++;
+          continue;
+        }
+        // A read in this batch can still fail and free its slot, so decide in the next batch.
+        if (scannedFileCount + newInBatch >= budget) break;
+        newInBatch++;
+      }
+      idx++;
+      if (relPath !== undefined) batch.push(relPath);
+    }
 
     const reads = await Promise.all(
       batch.map((relPath) =>
@@ -213,13 +250,16 @@ export async function scanRepoFiles(
       const relPath = batch[i];
       const read = reads[i];
       if (relPath !== undefined && read !== undefined) {
-        scannedFileCount++;
+        if (!isAlreadyScanned(relPath)) {
+          scannedFileCount++;
+          multiRoot?.scanned.add(join(resolvedRepoDir, relPath));
+          multiRoot?.eligible.add(join(resolvedRepoDir, relPath));
+        }
         findings.push(...scanLoadedFile(session, relPath, read.content, read.kind));
       }
     }
   }
 
-  const remainingCandidateCount = candidates.length - idx;
   if (options?.stats) {
     options.stats.skippedDocsAndTestsCount = skippedDocsAndTestsCount;
     options.stats.scannedFileCount = scannedFileCount;
