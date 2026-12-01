@@ -430,3 +430,27 @@ test('findChangedGuideFiles, copyChangedGuideFiles, and buildSuggestedEditsSecti
   assert.strictEqual(fs.statSync(path.join(orig, 'targets', 'daily-grind', 'task.md')).mtimeMs, taskMtimeBefore);
 });
 
+
+test('buildSuggestedEditsSection fences survive code fences inside the diff, and the section is found in a CRLF body', () => {
+  const diff = ['--- a/guide.md', '+++ b/guide.md', '@@ -1,5 +1,5 @@', ' ```css', '-a { color: red }', '+a { color: blue }', ' ```', ' After the snippet.'].join('\n');
+  const section = buildSuggestedEditsSection([{ file: 'guides/css/x/guide.md', diff }], [], 'results/guides/css/x/suggestions.patch');
+  assert.ok(section.includes(`\`\`\`\`diff\n${diff}\n\`\`\`\`\n`), 'a four-backtick fence wraps a diff that contains triple backticks');
+
+  // GitHub returns PR bodies with CRLF line endings.
+  const crlfBody = `# Report\n${section}`.replace(/\n/g, '\r\n');
+  assert.ok(extractSuggestedEditsSection(crlfBody)?.startsWith('## Suggested Edits'));
+});
+
+test('findGraderCoverageWarnings ignores commented-out tests', () => {
+  const file = 'targets/daily-grind/grader.ts';
+  const active = "test('a', () => {});\ntest('b', () => {});\n";
+
+  // Deleting commented-out examples removes no coverage.
+  const withExamples = `// test('example', () => {});\n/*\ntest('old', () => {});\n*/\n${active}`;
+  assert.deepStrictEqual(findGraderCoverageWarnings([{ file, before: withExamples, after: active }]), []);
+
+  // Commenting a test out does.
+  const disabled = findGraderCoverageWarnings([{ file, before: active, after: "test('a', () => {});\n// test('b', () => {});\n" }]);
+  assert.strictEqual(disabled.length, 1);
+  assert.ok(disabled[0]!.includes('from 2 to 1'));
+});

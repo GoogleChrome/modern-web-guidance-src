@@ -358,7 +358,9 @@ export function buildSuggestedEditsSection(
       continue;
     }
     budget -= diff.length;
-    section += `### \`${file}\`\n\n\`\`\`diff\n${diff.trimEnd()}\n\`\`\`\n\n`;
+    const body = diff.trimEnd();
+    const fence = fenceFor(body);
+    section += `### \`${file}\`\n\n${fence}diff\n${body}\n${fence}\n\n`;
   }
   if (omitted.length > 0) {
     section += `Not shown here because of the PR body size limit (see \`${patchDisplayPath}\`): ${omitted.map(f => `\`${f}\``).join(', ')}.\n`;
@@ -372,8 +374,17 @@ export function extractSuggestedEditsSection(report: string): string | undefined
   return start === -1 ? undefined : report.slice(start).trim();
 }
 
+/** A backtick fence longer than any backtick run in `text`. A diff of `guide.md` has ` ``` ` context lines that would close a plain triple fence. */
+function fenceFor(text: string): string {
+  let longest = 2;
+  for (const m of text.matchAll(/`+/g)) longest = Math.max(longest, m[0].length);
+  return '`'.repeat(longest + 1);
+}
+
+/** Counts `test(...)` and `test.only(...)` calls that start a line, so commented-out tests don't count. */
 function countActiveTests(source: string): number {
-  return source.match(/(?:^|\s)test(?:\.only)?\s*\(\s*(['"`])/g)?.length ?? 0;
+  const withoutBlockComments = source.replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '');
+  return withoutBlockComments.match(/^[ \t]*test(?:\.only)?\s*\(\s*['"`]/gm)?.length ?? 0;
 }
 
 export function findGraderCoverageWarnings(changes: readonly GuideFileChange[]): string[] {
