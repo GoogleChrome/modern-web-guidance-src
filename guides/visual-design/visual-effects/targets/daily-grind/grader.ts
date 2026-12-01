@@ -882,11 +882,14 @@ test.describe('visual-effects Target Grader', () => {
           const isIcon = el.tagName.toLowerCase() === 'svg';
           if (!hasOwnText && !isIcon) continue;
 
+          const isBgClipText = (style: CSSStyleDeclaration): boolean =>
+            style.backgroundClip === 'text' ||
+            (style as CSSStyleDeclaration & { webkitBackgroundClip?: string }).webkitBackgroundClip === 'text';
+
           // Find effective gradient background on self or nearest non-occluded ancestor
           let gradientHost: Element | null = null;
-          let bgClipText =
-            cs.backgroundClip === 'text' ||
-            (cs as CSSStyleDeclaration & { webkitBackgroundClip?: string }).webkitBackgroundClip === 'text';
+          let childHasBg = false;
+          const bgClipText = isBgClipText(cs);
 
           let curr: Element | null = el;
           while (curr) {
@@ -899,12 +902,16 @@ test.describe('visual-effects Target Grader', () => {
             if (cBg && cBg[3] >= 0.99) {
               break;
             }
+            if ((cBg && cBg[3] > 0) || (ccs.backgroundImage && ccs.backgroundImage !== 'none')) {
+              childHasBg = true;
+            }
             curr = curr.parentElement;
           }
 
           if (!gradientHost) continue;
 
           const hostCs = window.getComputedStyle(gradientHost);
+          const hostBgClipText = isBgClipText(hostCs);
           const baseBg = getEffectiveSolidBg(gradientHost);
           const fgRaw = isIcon ? resolveColor(cs.fill && cs.fill !== 'none' ? cs.fill : cs.color) : resolveColor(cs.color);
           if (!fgRaw) continue;
@@ -914,14 +921,18 @@ test.describe('visual-effects Target Grader', () => {
           const isLargeText = fontSize >= 24 || (fontSize >= 18.66 && fontWeight >= 700);
           const minContrast = isIcon || isLargeText ? 3.0 : 4.5;
 
-          if (bgClipText && gradientHost === el) {
+          const isGradientFilledText =
+            (bgClipText && gradientHost === el) || (!isIcon && hostBgClipText && fgRaw[3] === 0 && !childHasBg);
+
+          if (isGradientFilledText) {
             const stops = extractGradientStops(hostCs.backgroundImage);
             if (stops.length === 0) continue;
-            const pageBg = getEffectiveSolidBg(el.parentElement);
-            checked++;
+            const pageBg = getEffectiveSolidBg(gradientHost.parentElement);
+            let compared = false;
             for (const stopStr of stops) {
               const stopCol = resolveColor(stopStr);
               if (!stopCol || stopCol[3] === 0) continue;
+              compared = true;
               const effStop = composite(stopCol, pageBg);
               const ratio = contrast(effStop, pageBg);
               if (ratio < minContrast) {
@@ -930,6 +941,7 @@ test.describe('visual-effects Target Grader', () => {
                 );
               }
             }
+            if (compared) checked++;
           } else {
             const layerStops = getLayerAwareStops(
               hostCs.backgroundImage,
