@@ -75,7 +75,7 @@ If your dropdown or flyout includes a directional arrow or border that needs to 
 
 Using popovers may result in controls being obscured when they receive focus, which would result in a fail against WCAG 2.4.11 Focus Not Obscured (Minimum) (Level AA), as focused items cannot be completely obscured. While there may not be generic guidance to completely mitigate against this issue, consider strategies that adjust the position of the popover or its presence.
 
-Keyboard navigation does not close a `popover=auto` tooltip, so ensure that tooltips do not obscure interactive elements as they receive focus via keyboard. If the tooltip is likely to obscure an interactive element when it receives focus, either change the position of the tooltip to prevent focus being obscured, or dismiss the tooltip if it is no longer relevant to the user.
+Keyboard navigation does not close a `popover="auto"` panel, so ensure that popovers do not obscure interactive elements as they receive focus via keyboard. If the popover is likely to obscure an interactive element when it receives focus, either change the position of the popover to prevent focus being obscured, or dismiss the popover if it is no longer relevant to the user.
 
 ## Fallback strategies
 
