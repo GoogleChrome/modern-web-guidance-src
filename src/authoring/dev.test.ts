@@ -858,3 +858,101 @@ test('classifyCalibrationFailure distinguishes grader_bug, golden_missed_require
   );
 });
 
+
+test('calibrateTargetWithRetries keeps the loosening snapshot across a rewrite that runs zero baseline tests', async () => {
+  const { calibrateTargetWithRetries } = await import('./dev.ts');
+  const { Agents } = await import('../harness/config.ts');
+
+  let grader = 'v1';
+  let call = 0;
+  const outcome = await calibrateTargetWithRetries(
+    { baseApp: 'daily-grind', maxRetries: 3 },
+    {
+      testGrader: async () => {
+        call++;
+        if (call === 1) {
+          return {
+            success: false,
+            errorDetails: 'Claude failed Test B',
+            solutions: { [Agents.CLAUDE_CODE]: { passed: 1, failed: 1, failingTests: ['Test B'] } },
+            zeroPassrate: { passed: 0, failed: 2, passingTests: [], failingTests: ['Test A', 'Test B'] },
+          };
+        }
+        if (call === 2) {
+          // The rewrite doesn't compile: nothing runs on the baseline.
+          return {
+            success: false,
+            errorDetails: 'Playwright syntax error',
+            solutions: { [Agents.CLAUDE_CODE]: { passed: 0, failed: 0, failingTests: [] } },
+            zeroPassrate: { passed: 0, failed: 0, passingTests: [], failingTests: [] },
+          };
+        }
+        // The next rewrite compiles but lets Test B pass on the baseline.
+        return {
+          success: false,
+          errorDetails: 'Baseline passed Test B',
+          solutions: { [Agents.CLAUDE_CODE]: { passed: 2, failed: 0, failingTests: [] } },
+          zeroPassrate: { passed: 1, failed: 1, passingTests: ['Test B'], failingTests: ['Test A'] },
+        };
+      },
+      rewriteGrader: async () => { grader = `v${call + 1}`; },
+      regenerateGolden: async () => {},
+      checkSelectorCoupling: () => null,
+      readGrader: () => grader,
+      writeGrader: (c) => { grader = c; },
+    }
+  );
+
+  assert.strictEqual(outcome.success, false);
+  assert.ok(outcome.errorDetails?.includes('LOOSENING_BLOCKED'));
+  assert.strictEqual(grader, 'v1', 'reverts to the last grader whose baseline ran, not the one that failed to compile');
+});
+
+test('calibrateTargetWithRetries allows a renamed baseline test but blocks a deleted one', async () => {
+  const { calibrateTargetWithRetries } = await import('./dev.ts');
+  const { Agents } = await import('../harness/config.ts');
+
+  const run = (afterRewrite: { failed: number; failingTests: string[]; passed?: number; passingTests?: string[] }) => {
+    let call = 0;
+    return calibrateTargetWithRetries(
+      { baseApp: 'daily-grind', maxRetries: 3 },
+      {
+        testGrader: async () => {
+          call++;
+          if (call === 1) {
+            return {
+              success: false,
+              errorDetails: 'Claude failed Test B',
+              solutions: { [Agents.CLAUDE_CODE]: { passed: 1, failed: 1, failingTests: ['Test B'] } },
+              zeroPassrate: { passed: 1, failed: 2, passingTests: ['Test C'], failingTests: ['Test A', 'Test B'] },
+            };
+          }
+          return {
+            success: true,
+            solutions: { [Agents.CLAUDE_CODE]: { passed: afterRewrite.failed, failed: 0, failingTests: [] } },
+            zeroPassrate: { passed: 0, passingTests: [], ...afterRewrite },
+          };
+        },
+        rewriteGrader: async () => {},
+        regenerateGolden: async () => {},
+        checkSelectorCoupling: () => null,
+        readGrader: () => 'grader',
+        writeGrader: () => {},
+      }
+    );
+  };
+
+  const renamed = await run({ failed: 2, failingTests: ['Test A', 'group › Test B'] });
+  assert.strictEqual(renamed.success, true, 'same number of failing baseline tests under a new title is not loosening');
+
+  const deleted = await run({ failed: 1, failingTests: ['Test A'] });
+  assert.strictEqual(deleted.success, false);
+  assert.ok(deleted.errorDetails?.includes('LOOSENING_BLOCKED'));
+  assert.ok(deleted.errorDetails?.includes('Test B'));
+
+  // Test C already existed (it passed on the baseline), so it failing now doesn't stand in for the deleted Test B.
+  const deletedWhileAnotherStartedFailing = await run({ failed: 2, failingTests: ['Test A', 'Test C'] });
+  assert.strictEqual(deletedWhileAnotherStartedFailing.success, false);
+  assert.ok(deletedWhileAnotherStartedFailing.errorDetails?.includes('LOOSENING_BLOCKED'));
+  assert.ok(deletedWhileAnotherStartedFailing.errorDetails?.includes('Test B'));
+});

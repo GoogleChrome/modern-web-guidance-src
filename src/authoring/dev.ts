@@ -426,28 +426,37 @@ export async function calibrateTargetWithRetries(
 ): Promise<CalibrationLoopResult> {
   let prevGraderSource: string | null = null;
   let prevBaselineFailingTests = new Set<string>();
+  let prevBaselineTests = new Set<string>();
   let sharedFailureRetries = 0;
   const regeneratedPageLoadAgents = new Set<SolutionAgent>();
 
   for (let attempt = 1; attempt <= opts.maxRetries + 1; attempt++) {
     const res = await deps.testGrader();
+    const baselineRan = res.zeroPassrate.passed + res.zeroPassrate.failed > 0;
     const rewriteGrader = async (ctx: string) => {
-      prevGraderSource = deps.readGrader();
-      prevBaselineFailingTests = new Set(res.zeroPassrate.failingTests ?? []);
+      // A grader that ran no baseline tests (e.g. it doesn't compile) has nothing to compare against, so keep the last snapshot that did.
+      if (baselineRan) {
+        prevGraderSource = deps.readGrader();
+        prevBaselineFailingTests = new Set(res.zeroPassrate.failingTests ?? []);
+        prevBaselineTests = new Set([...res.zeroPassrate.passingTests, ...prevBaselineFailingTests]);
+      }
       await deps.rewriteGrader(ctx);
     };
 
-    if (prevGraderSource !== null && prevBaselineFailingTests.size > 0 && res.zeroPassrate.passed + res.zeroPassrate.failed > 0) {
+    if (prevGraderSource !== null && prevBaselineFailingTests.size > 0 && baselineRan) {
       const newlyPassing = res.zeroPassrate.passingTests.filter(t => prevBaselineFailingTests.has(t));
       const presentOnBaseline = new Set([...res.zeroPassrate.passingTests, ...(res.zeroPassrate.failingTests ?? [])]);
-      const dropped = res.zeroPassrate.failingTests
+      const missing = res.zeroPassrate.failingTests
         ? [...prevBaselineFailingTests].filter(t => !presentOnBaseline.has(t))
         : [];
+      // Titles are compared exactly, so a renamed or moved test looks missing. It only counts as dropped when no new failing test took its place.
+      const added = (res.zeroPassrate.failingTests ?? []).filter(t => !prevBaselineTests.has(t));
+      const dropped = missing.length > added.length ? missing : [];
       if (newlyPassing.length > 0 || dropped.length > 0) {
         deps.writeGrader(prevGraderSource);
         const reasons: string[] = [];
         if (newlyPassing.length > 0) reasons.push(`now passing on baseline: ${newlyPassing.join(', ')}`);
-        if (dropped.length > 0) reasons.push(`missing/renamed from baseline: ${dropped.join(', ')}`);
+        if (dropped.length > 0) reasons.push(`no longer run on baseline: ${dropped.join(', ')}`);
         const msg = `LOOSENING_BLOCKED: ${GRADER_FILE} rewrite loosened previously failing baseline check(s) (${reasons.join('; ')}) and was reverted.`;
         console.error(cRed(`❌ ${msg}`));
         return { success: false, errorDetails: msg };
