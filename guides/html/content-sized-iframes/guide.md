@@ -47,8 +47,7 @@ Both opt-ins are required. The iframe keeps its style, script, and origin isolat
   }
 </style>
 
-<!-- loading="lazy" defers offscreen embeds. It also makes sure the iframe is laid out
-     before its document loads (see "Load the embedded document after the host lays out the frame"). -->
+<!-- loading="lazy" defers offscreen embeds. -->
 <iframe class="embed" src="https://widgets.example/comments?post=42" title="Comments" loading="lazy"></iframe>
 ```
 
@@ -79,8 +78,9 @@ Logical values resolve against the writing mode of the `<iframe>` element, not t
           content="allow-origins=https://blog.example https://news.example">
     <style>
       /* DO NOT size the content with viewport units (vh/dvh/svh) or height: 100% on
-         html/body. The frame's initial containing block (ICB) is locked at its first
-         layout, so these resolve to the initial frame height instead of following the content. */
+         html/body. Those resolve against the iframe's viewport height rather than
+         the content height, creating circular sizing or holding the frame at its
+         initial 150px height. */
     </style>
   </head>
   <body>…</body>
@@ -113,10 +113,11 @@ async function loadMoreComments() {
 }
 ```
 
-**Optional:** Height can also change without your code doing anything, for example when images decode, web fonts swap, or a `<details>` element toggles. For these cases, observe the document and request a resize whenever its size changes. Growing the frame does not change the embedded document's initial containing block, so this doesn't cause a resize loop.
+**Optional:** Height can also change without your code doing anything—for example when the iframe's width changes (window resize or device rotation), images decode, web fonts swap, or a `<details>` element toggles. For these cases, observe the document and request a resize whenever its size changes. As long as `html` and `body` don't depend on viewport height, observing `document.documentElement` does not cause a resize loop.
 
 ```js
-// OPTIONAL: catch height changes your code doesn't trigger directly.
+// OPTIONAL: catch height changes your code doesn't trigger directly
+// (such as width-change reflow, image decoding, font swaps, or <details> toggles).
 new ResizeObserver(() => requestFrameResize()).observe(document.documentElement);
 ```
 
@@ -124,36 +125,7 @@ new ResizeObserver(() => requestFrameResize()).observe(document.documentElement)
 
 - **Both opt-ins are required.** Without the `<meta>` (or with an origin that isn't allowed), the iframe keeps its default 150px height even with `frame-sizing` set. Without `frame-sizing`, the `<meta>` does nothing.
 - **Explicit heights win.** A `height` attribute or CSS `height` disables content sizing. When you keep a legacy height as a fallback, override it with `height: auto` inside `@supports (frame-sizing: content-height)`.
-- **The frame never gets shorter than it was at the embedded document's first layout.** The embedded document's initial containing block (ICB) is locked at that size (150px for an unsized iframe, or the `min-height` if one is set). Content shorter than that leaves empty space, and `requestResize()` can't shrink the frame below it.
-- **Width changes after load are not re-measured.** Because the ICB is locked, content that reflows when the iframe's width changes later (window resize, device rotation, a container animating its width) doesn't update the frame height, even after `requestResize()`. Size the iframe to its final width before it loads, for example `width: 100%` of a stable container. If an exact fit matters after a large width change, reload a stateless embed by reassigning its `src`.
 - **Layout shift.** The frame grows when the embedded document loads, after the host page renders. For embeds in the first viewport, reserve space with `min-height`. Use `loading="lazy"` for embeds below the fold.
-
-### Load the embedded document after the host lays out the frame
-
-{# Browser bug: https://issues.chromium.org/issues/575887314 (Chrome 154+, still in 155).
-   Inline srcdoc fails on ~50% of loads (frame ~3x too tall, locked ICB floor). Reassigning
-   srcdoc does not recover it; assigning srcdoc after the host's first layout does (0/16 bad). #}
-
-In Chrome 154, if the embedded document lays out **before** the embedding page has laid out the `<iframe>`, the frame locks in a wrong height (often several times taller than the content) that `requestResize()` can't fix. It's a race, so it only happens on some loads, with `srcdoc` written in the HTML and with `src` documents that load almost instantly (cached, or from a service worker).
-
-- For `src` embeds, add `loading="lazy"` so loading starts after the frame is laid out.
-- For `srcdoc` embeds (`loading="lazy"` doesn't help), keep the markup in a `data-srcdoc` attribute and assign `srcdoc` from script after the host has rendered:
-
-```html
-<!-- The markup must include the responsive-embedded-sizing <meta> in its <head>. -->
-<iframe class="preview" title="Preview"
-        data-srcdoc="<!doctype html><html><head><meta name=&quot;responsive-embedded-sizing&quot; content=&quot;allow-origins=*&quot;>…"></iframe>
-```
-
-```js
-// Assign after the host's first layout so the frame has a real size when the embedded document lays out.
-const frame = document.querySelector('iframe.preview');
-requestAnimationFrame(() => {
-  frame.srcdoc = frame.dataset.srcdoc;
-});
-```
-
-DO NOT reassign `srcdoc` to recover an affected frame (`frame.srcdoc = frame.srcdoc`, re-adding the attribute, or appending whitespace): the reloaded document inherits the wrong height.
 
 ## Fallback strategies
 
