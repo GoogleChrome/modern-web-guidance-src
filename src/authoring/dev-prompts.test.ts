@@ -364,3 +364,15 @@ test('all reference files and type definitions referenced in grader generation e
     );
   }
 });
+
+test('buildApplyReviewFeedbackPrompt caps the branch diff and suggested edits so the prompt fits in one argv entry', () => {
+  const prompt = buildApplyReviewFeedbackPrompt({
+    guideName: 'dialog',
+    comments: '- **@reviewer** commented:\nPlease apply the suggested task.md edit.',
+    branchDiff: '+x\n'.repeat(100_000),
+    suggestedEdits: `## Suggested Edits\n${'+y\n'.repeat(100_000)}`,
+  });
+  assert.ok(Buffer.byteLength(prompt) < 128 * 1024, `prompt is ${Buffer.byteLength(prompt)} bytes`);
+  assert.strictEqual(prompt.match(/\.\.\.\[truncated \d+ chars\]/g)?.length, 2);
+  assert.ok(prompt.includes('Please apply the suggested task.md edit.'));
+});

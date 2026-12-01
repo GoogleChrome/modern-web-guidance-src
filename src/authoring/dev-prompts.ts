@@ -103,8 +103,15 @@ export interface GraderPromptOptions {
   };
 }
 
-// `runAgent` passes the prompt via CLI argv (`-p <prompt>`); cap failure logs to stay well below Linux's 128 KB `MAX_ARG_STRLEN` (`spawn E2BIG`).
+// `runAgent` passes the prompt via CLI argv (`-p <prompt>`); cap the variable-length parts to stay well below Linux's 128 KB `MAX_ARG_STRLEN` (`spawn E2BIG`).
 const MAX_FAILURE_CONTEXT_CHARS = 16_000;
+const MAX_BRANCH_DIFF_CHARS = 40_000;
+// Just above the report's own embedded-diff budget, so a normal `## Suggested Edits` section is never cut.
+const MAX_SUGGESTED_EDITS_CHARS = 34_000;
+
+function truncateForPrompt(text: string, maxChars: number): string {
+  return text.length > maxChars ? `${text.slice(0, maxChars)}\n...[truncated ${text.length - maxChars} chars]` : text;
+}
 
 export function buildTargetGraderPrompt(opts: GraderPromptOptions): string {
   const taskFile = opts.taskFile ?? TASK_FILE;
@@ -116,10 +123,7 @@ export function buildTargetGraderPrompt(opts: GraderPromptOptions): string {
     prReviewContextBlock = '\n' + parts.join('\n\n') + '\n\n---\n';
   }
 
-  const truncatedFailure =
-    opts.failureContext && opts.failureContext.length > MAX_FAILURE_CONTEXT_CHARS
-      ? `${opts.failureContext.slice(0, MAX_FAILURE_CONTEXT_CHARS)}\n...[truncated ${opts.failureContext.length - MAX_FAILURE_CONTEXT_CHARS} chars]`
-      : opts.failureContext;
+  const truncatedFailure = opts.failureContext && truncateForPrompt(opts.failureContext, MAX_FAILURE_CONTEXT_CHARS);
 
   const contextBlock = truncatedFailure
     ? `### ⚠️ CALIBRATION FAILURES TO FIX IN THE GRADER
@@ -283,11 +287,11 @@ export function buildApplyReviewFeedbackPrompt(opts: ReviewFeedbackPromptOptions
     parts.push(`## Branch Commits against main:\n\`\`\`\n${opts.branchCommits.trim()}\n\`\`\``);
   }
   if (opts.branchDiff) {
-    parts.push(`## Branch Diff against main:\n\`\`\`diff\n${opts.branchDiff.trim()}\n\`\`\``);
+    parts.push(`## Branch Diff against main:\n\`\`\`diff\n${truncateForPrompt(opts.branchDiff.trim(), MAX_BRANCH_DIFF_CHARS)}\n\`\`\``);
   }
   parts.push(`## Reviewer Comments & Feedback to Address:\n${opts.comments.trim()}`);
   if (opts.suggestedEdits) {
-    parts.push(`## Suggested Edits From The Previous Evaluation Report (not applied):\nAn automated report proposed these edits; none of them are applied. Apply a suggested edit only when a reviewer comment above asks for it, and ignore the rest.\n\n${opts.suggestedEdits.trim()}`);
+    parts.push(`## Suggested Edits From The Previous Evaluation Report (not applied):\nAn automated report proposed these edits; none of them are applied. Apply a suggested edit only when a reviewer comment above asks for it, and ignore the rest.\n\n${truncateForPrompt(opts.suggestedEdits.trim(), MAX_SUGGESTED_EDITS_CHARS)}`);
   }
 
   const contextBlock = parts.join('\n\n');
@@ -339,7 +343,7 @@ export function buildDevReportPrompt(opts: DevReportPromptOptions): string {
       parts.push(`## Branch Commits against main:\n\`\`\`\n${opts.prContext.branchCommits.trim()}\n\`\`\``);
     }
     if (opts.prContext.branchDiff) {
-      parts.push(`## Branch Diff against main:\n\`\`\`diff\n${opts.prContext.branchDiff.trim()}\n\`\`\``);
+      parts.push(`## Branch Diff against main:\n\`\`\`diff\n${truncateForPrompt(opts.prContext.branchDiff.trim(), MAX_BRANCH_DIFF_CHARS)}\n\`\`\``);
     }
     if (opts.prContext.comments) {
       parts.push(`## PR Comments & Reviewer Feedback:\n${opts.prContext.comments.trim()}`);
