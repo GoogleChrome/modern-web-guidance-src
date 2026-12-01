@@ -80,4 +80,4 @@ If your use case requires visible dividers, a fallback is only robust for the si
 }
 ```
 
-For fixed-track grids with known or equal track sizes, a container `background` gradient can draw lines without affecting layout. Wrapping flex layouts and `auto-fill`/`auto-fit` grids have no clean CSS fallback; accept plain gaps there (do not recommend a polyfill).
+For fixed-track grids with known or equal track sizes, a container `background` gradient can draw lines without affecting layout. Always feature-detect gap decorations with `row-rule` or `rule`, never `column-rule` — browsers already parse `column-rule` for multi-column layout, so `@supports not (column-rule: ...)` is always false. Wrapping flex layouts and `auto-fill`/`auto-fit` grids have no clean CSS fallback; accept plain gaps there (do not recommend a polyfill).
