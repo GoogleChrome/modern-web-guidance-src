@@ -377,7 +377,14 @@ test.describe('swipe-to-reveal Target Grader', () => {
         return (state.__swipeStableFrames ?? 0) >= 3;
       });
 
-      await trigger.click();
+      // Use DOM click so Playwright's scroll-into-view doesn't reset scrollLeft when the trigger is scrolled off the left edge.
+      await expect(trigger).toBeVisible();
+      await trigger.evaluate((el) => {
+        if (!(el instanceof HTMLElement)) {
+          throw new Error('Expected trigger to be an HTMLElement');
+        }
+        el.click();
+      });
       await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     });
   });
