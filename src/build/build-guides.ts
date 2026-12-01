@@ -19,9 +19,11 @@ import { config } from "../core/skills-config.ts";
 import { getFeatureName } from "../core/baseline.ts";
 import { rootDir, outDir } from "../core/paths.ts";
 import { CATEGORIES } from "../core/categories.ts";
+import { getPublishedGuideSlugs, loadRedirects, validateRedirects } from "../core/redirects.ts";
 import {
   escapeHtml,
   formatDevsiteGateNotices,
+  formatDevsiteRedirectsYaml,
   toDevsiteMarkdown,
 } from "./devsite-markdown.ts";
 import type { UseCase } from "../rag/guides.ts";
@@ -117,6 +119,8 @@ export async function computePipelineHash(
     path.join(rootDir, "src/core/feature-gates.ts"),
     path.join(rootDir, "features/origin-trials.json"),
     path.join(rootDir, "features/volatile-features.json"),
+    path.join(rootDir, "src/core/redirects.ts"),
+    path.join(rootDir, "guides/redirects.json"),
     path.join(rootDir, "src/build/devsite-markdown.ts"),
     path.join(rootDir, "src/core/categories.ts"),
     path.join(rootDir, "src/core/headings.ts"),
@@ -161,6 +165,9 @@ function evaluateCacheHit(
       path.join(paths.cachedGuides, '_toc.yaml'),
     ];
     if (devsiteFiles.some(file => !fs.existsSync(file))) {
+      return false;
+    }
+    if (Object.keys(loadRedirects()).length > 0 && !fs.existsSync(path.join(paths.cachedGuides, '_redirects.yaml'))) {
       return false;
     }
   } else {
@@ -523,6 +530,16 @@ export async function processGuides(opts: BuildOptions): Promise<boolean> {
 
     const tocContent = generateGuidesTocYaml(devsiteGuides);
     fs.writeFileSync(path.join(buildGuidesDir, '_toc.yaml'), tocContent);
+
+    const redirects = loadRedirects();
+    const redirectErrors = validateRedirects(redirects, getPublishedGuideSlugs());
+    if (redirectErrors.length > 0) {
+      throw new Error(`Invalid guides/redirects.json:\n${redirectErrors.map((e) => `  - ${e}`).join('\n')}`);
+    }
+    const redirectsContent = formatDevsiteRedirectsYaml(redirects);
+    if (redirectsContent) {
+      fs.writeFileSync(path.join(buildGuidesDir, '_redirects.yaml'), redirectsContent);
+    }
 
     const manifestPath = path.join(cachePaths.cacheDir, 'manifest.json');
     const manifest = {
