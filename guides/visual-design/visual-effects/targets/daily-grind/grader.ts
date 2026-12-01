@@ -706,11 +706,10 @@ test.describe('visual-effects Target Grader', () => {
 
         const resolveColor = (cssColor: string): [number, number, number, number] | null => {
           const trimmed = cssColor.trim();
-          if (!trimmed || trimmed === 'none') return null;
+          if (!trimmed || trimmed === 'none' || !CSS.supports('color', trimmed)) return null;
           ctx.clearRect(0, 0, 1, 1);
           ctx.fillStyle = 'rgba(0, 0, 0, 0)';
           ctx.fillStyle = trimmed;
-          // Detect invalid color by checking if fillStyle stayed transparent when input wasn't transparent
           ctx.fillRect(0, 0, 1, 1);
           const data = ctx.getImageData(0, 0, 1, 1).data;
           return [data[0]!, data[1]!, data[2]!, data[3]! / 255];
