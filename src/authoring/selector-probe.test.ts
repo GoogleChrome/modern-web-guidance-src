@@ -55,4 +55,26 @@ describe('checkGraderGoldenSelectorCoupling', () => {
     assert.ok(res.includes('#golden-modal (L2)'));
     assert.ok(res.includes('.golden-badge (L3)'));
   });
+
+  it('ignores "." and "#" inside attribute selectors', (t) => {
+    const { baseAppDir, goldenPatchPaths } = setupFixture(t);
+    const graderSource = [
+      'const a = page.locator(\'a[href="#golden-modal"]\');',
+      'const b = page.locator("[data-kind=\'.golden-badge\'] > .base-card");',
+    ].join('\n');
+    const res = checkGraderGoldenSelectorCoupling({ graderSource, baseAppDir, taskMd: '- Show a badge and modal.', goldenPatchPaths });
+    assert.strictEqual(res, null);
+  });
+
+  it('checks selectors passed to $, $$, $eval and $$eval', (t) => {
+    const { baseAppDir, goldenPatchPaths } = setupFixture(t);
+    const graderSource = [
+      'const a = await page.$eval(".golden-badge", el => el.textContent);',
+      'const b = await page.$$("#golden-modal");',
+    ].join('\n');
+    const res = checkGraderGoldenSelectorCoupling({ graderSource, baseAppDir, taskMd: '- Show a badge and modal.', goldenPatchPaths });
+    assert.ok(res !== null);
+    assert.ok(res.includes('.golden-badge (L1)'));
+    assert.ok(res.includes('#golden-modal (L2)'));
+  });
 });

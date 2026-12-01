@@ -4,7 +4,10 @@ import { Project, SyntaxKind, Node, type CallExpression } from 'ts-morph';
 
 const SELECTOR_METHODS = new Set([
   'locator', 'querySelector', 'querySelectorAll', 'closest', 'matches', 'waitForSelector', 'resolveSelector',
+  '$', '$$', '$eval', '$$eval',
 ]);
+// `[src$=".webp"]` and `[href="#menu"]` contain `.` and `#` that are attribute values, not class or id selectors.
+const ATTRIBUTE_SELECTOR = /\[(?:"[^"]*"|'[^']*'|[^\]])*\]/g;
 const CLASS_TOKEN_METHODS = new Set(['contains', 'add', 'remove', 'toggle', 'getElementsByClassName']);
 const IGNORED_DIRS = new Set(['node_modules', '.astro', 'dist', '.git', 'test-results']);
 
@@ -59,7 +62,7 @@ function collectQueriedSelectors(graderSource: string): Array<{ prefix: '.' | '#
       for (const arg of call.getArguments()) {
         for (const text of extractLiteralTexts(arg)) {
           if (isSelectorCall) {
-            for (const m of text.matchAll(/([.#])([a-zA-Z_-][a-zA-Z0-9_-]*)/g)) {
+            for (const m of text.replace(ATTRIBUTE_SELECTOR, ' ').matchAll(/([.#])([a-zA-Z_-][a-zA-Z0-9_-]*)/g)) {
               found.push({ prefix: m[1] as '.' | '#', name: m[2]!, line });
             }
           } else {
