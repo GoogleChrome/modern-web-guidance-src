@@ -336,7 +336,14 @@ describe('triagePullRequest orchestration', () => {
         meta: {
           author: 'googler-colleague',
           body: 'No linked issue yet',
+          participantLogins: ['commenter'],
           claState: 'success'
+        },
+        hasWriteAccess: login => {
+          if (login === 'commenter') {
+            throw new Error('should not check participant write access for org members');
+          }
+          return false;
         },
         isOrgMember: login => login === 'googler-colleague'
       });
