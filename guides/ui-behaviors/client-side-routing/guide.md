@@ -24,7 +24,7 @@ Choose the appropriate architecture before implementing:
 
 ### Intercept navigations with the Navigation API
 
-The `navigate` event fires for link clicks, Back, Forward, and programmatic navigations. Intercept same-origin navigations that change the view, skip your own same-document `history.pushState()` and `replaceState()` calls (such as tab state), and let downloads, POST form submissions (`event.formData`), and same-page `#hash` jumps proceed natively. GET form submissions are intercepted like link clicks:
+The `navigate` event fires for link clicks, Back, Forward, and programmatic navigations. Only intercept same-origin navigations that change the view. Skip your own same-document `history.pushState()` and `replaceState()` calls (such as tab state), and let downloads, POST form submissions (`event.formData`), and same-page `#hash` jumps proceed natively. GET form submissions are intercepted like link clicks:
 
 ```javascript
 let latestNavigation;
