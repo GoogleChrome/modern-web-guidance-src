@@ -856,7 +856,8 @@ test.describe('drag Target Grader', () => {
       const tagMoveControls = async () =>
         page.evaluate(() => {
           document.querySelectorAll('[data-grader-move-idx]').forEach((el) => el.removeAttribute('data-grader-move-idx'));
-          const pattern = /\b(move|dock)\s+(left|right|up|down|top|bottom)\b/i;
+          const pattern =
+            /\b(?:move|dock|nudge|snap|position)\b(?:\s+\w+){0,2}\s+\b(?:left|right|up|down|top|bottom|top-left|top-right|bottom-left|bottom-right|center)\b/i;
           const candidates = Array.from(
             document.querySelectorAll<HTMLElement>(
               'button, [role="menuitem"], [role="button"], [data-move], [data-move-action], [data-dock]',
@@ -864,8 +865,16 @@ test.describe('drag Target Grader', () => {
           );
           let idx = 0;
           for (const el of candidates) {
-            const name = `${el.getAttribute('aria-label') || ''} ${el.textContent || ''}`;
-            if (pattern.test(name)) {
+            if (el.hasAttribute('data-drag-handle')) continue;
+            const hasMoveAttr =
+              (el.hasAttribute('data-move') ||
+                el.hasAttribute('data-move-action') ||
+                el.hasAttribute('data-dock')) &&
+              !el.hasAttribute('aria-haspopup') &&
+              !el.hasAttribute('aria-expanded') &&
+              !el.querySelector('button, [role="menuitem"], [role="button"]');
+            const name = `${el.getAttribute('aria-label') || ''} ${el.getAttribute('title') || ''} ${el.textContent || ''}`;
+            if (hasMoveAttr || pattern.test(name)) {
               el.setAttribute('data-grader-move-idx', String(idx++));
             }
           }

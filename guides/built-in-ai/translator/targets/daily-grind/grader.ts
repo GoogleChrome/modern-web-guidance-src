@@ -226,16 +226,45 @@ test.describe('Translator Target Grader', () => {
       await page.goto(TARGET_URL);
 
       const selectedLang = await page.evaluate(() => {
-        const selects = Array.from(document.querySelectorAll<HTMLSelectElement>('select'));
-        const targetSelect = selects.find((s) => {
-          if (s.disabled) return false;
-          const opts = Array.from(s.options).map((o) => o.value);
-          return opts.some((v) => /^(es|fr|de|ja|it|pt|zh|ko)$/i.test(v));
+        const selects = Array.from(document.querySelectorAll<HTMLSelectElement>('select')).filter(
+          (s) => {
+            if (s.disabled) return false;
+            return Array.from(s.options).some(
+              (o) => !o.disabled && /^(es|fr|de|ja|it|pt|zh|ko)$/i.test(o.value),
+            );
+          },
+        );
+        if (selects.length === 0) return null;
+
+        const getLabelText = (s: HTMLSelectElement): string => {
+          const labelEl = s.id ? document.querySelector(`label[for="${CSS.escape(s.id)}"]`) : null;
+          const wrappingLabel = s.closest('label');
+          return [
+            s.id,
+            s.name,
+            s.getAttribute('aria-label') ?? '',
+            labelEl?.textContent ?? '',
+            wrappingLabel?.textContent ?? '',
+          ]
+            .join(' ')
+            .replace(/([a-z])([A-Z])/g, '$1 $2')
+            .toLowerCase();
+        };
+
+        const nonSource = selects.filter((s) => {
+          const meta = getLabelText(s);
+          return !/\bsource\b|\bfrom\b/.test(meta) || /\btarget\b|\btranslate\s+to\b/.test(meta);
         });
-        if (!targetSelect) return null;
+
+        const targetSelect =
+          nonSource.find((s) => /\btarget\b|\btranslate\s+to\b/.test(getLabelText(s))) ??
+          nonSource[0] ??
+          selects[selects.length - 1];
+
+        const enabledOpts = Array.from(targetSelect.options).filter((o) => !o.disabled);
         const choice =
-          Array.from(targetSelect.options).find((o) => o.value.toLowerCase() === 'es') ??
-          Array.from(targetSelect.options).find((o) => /^(es|fr|de|ja|it|pt|zh|ko)$/i.test(o.value));
+          enabledOpts.find((o) => o.value.toLowerCase() === 'es') ??
+          enabledOpts.find((o) => /^(es|fr|de|ja|it|pt|zh|ko)$/i.test(o.value));
         if (!choice) return null;
         targetSelect.value = choice.value;
         targetSelect.dispatchEvent(new Event('change', { bubbles: true }));
