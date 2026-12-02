@@ -495,7 +495,23 @@ test.describe('drag Target Grader', () => {
       const controlRect = await page.evaluate(() => {
         const panel = document.querySelector<HTMLElement>('[data-grader-panel="true"]');
         if (!panel) return null;
-        const ctrl = panel.querySelector<HTMLElement>('button, input, select, textarea');
+        const isHandleControl = (el: HTMLElement) =>
+          el.matches('[data-grader-handle="true"], [data-drag-handle]') ||
+          (Boolean(el.closest('[data-grader-handle="true"]')) &&
+            /handle|drag|grip/i.test(`${el.id} ${el.className} ${el.getAttribute('aria-label') || ''}`));
+        const ctrl = Array.from(
+          panel.querySelectorAll<HTMLElement>('button, input, select, textarea')
+        ).find((el) => {
+          if (isHandleControl(el)) return false;
+          const style = window.getComputedStyle(el);
+          const rect = el.getBoundingClientRect();
+          return (
+            style.display !== 'none' &&
+            style.visibility !== 'hidden' &&
+            rect.width > 0 &&
+            rect.height > 0
+          );
+        });
         if (!ctrl) return null;
         const r = ctrl.getBoundingClientRect();
         return { left: r.left, top: r.top, width: r.width, height: r.height };
@@ -522,9 +538,15 @@ test.describe('drag Target Grader', () => {
         if (!panel) return false;
         const beforeText = panel.textContent || '';
 
+        const isHandleControl = (el: HTMLElement) =>
+          el.matches('[data-grader-handle="true"], [data-drag-handle]') ||
+          (Boolean(el.closest('[data-grader-handle="true"]')) &&
+            /handle|drag|grip/i.test(`${el.id} ${el.className} ${el.getAttribute('aria-label') || ''}`));
         const actionButtons = Array.from(
           panel.querySelectorAll<HTMLButtonElement>('button')
-        ).filter((btn) => btn.getAttribute('type') !== 'submit');
+        ).filter(
+          (btn) => btn.getAttribute('type') !== 'submit' && !isHandleControl(btn)
+        );
         const incButton = actionButtons.find((btn) =>
           /\+|increase|add/i.test(`${btn.textContent} ${btn.getAttribute('aria-label') || ''}`)
         );

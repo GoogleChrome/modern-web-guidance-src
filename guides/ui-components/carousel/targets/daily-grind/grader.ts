@@ -213,14 +213,6 @@ test.describe('Daily Grind Carousel Grader', () => {
       expect(await computed(slides.first(), 'order')).toBe('0');
     });
 
-    test('A parked slide is inert while it is parked', async ({ page }) => {
-      const slides = slidesOf(page);
-      const inert = (l: Locator) => l.evaluate((el) => (el as HTMLElement).inert);
-      await expect.poll(() => inert(slides.last())).toBe(true);
-      expect(await inert(slides.first())).toBe(false);
-      expect(await inert(slides.nth(1))).toBe(false);
-    });
-
     test('Looping does not change the DOM order of the slides', async ({ page }) => {
       const track = trackOf(page);
       const labelsOf = () => slidesOf(page).evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));

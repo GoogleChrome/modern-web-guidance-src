@@ -133,6 +133,8 @@ test.describe('Scroll Snap Realtime Feedback', () => {
     const context2 = await page.context().browser()!.newContext();
     const page2 = await context2.newPage();
     await page2.addInitScript(() => {
+      delete (HTMLElement.prototype as any).onscrollsnapchanging;
+      delete (HTMLElement.prototype as any).onscrollsnapchange;
       delete (Element.prototype as any).onscrollsnapchanging;
       delete (Element.prototype as any).onscrollsnapchange;
       if ('onscrollsnapchanging' in window) {
@@ -263,6 +265,8 @@ test.describe('Scroll Snap Realtime Feedback', () => {
   test('When scrollsnapchanging is unsupported, the fallback toggles pending on the thumbnail corresponding to the gallery-item nearest the viewport center during scrolling', async ({ page }) => {
     // Disable native scrollsnapchanging support
     await page.addInitScript(() => {
+      delete (HTMLElement.prototype as any).onscrollsnapchanging;
+      delete (HTMLElement.prototype as any).onscrollsnapchange;
       delete (Element.prototype as any).onscrollsnapchanging;
       delete (Element.prototype as any).onscrollsnapchange;
       if ('onscrollsnapchanging' in window) {
@@ -304,9 +308,15 @@ test.describe('Scroll Snap Realtime Feedback', () => {
   test('When scrollsnapchanging is unsupported, the fallback promotes the thumbnail to active when scrolling settles', async ({ page }) => {
     // Disable native scrollsnapchanging support
     await page.addInitScript(() => {
+      delete (HTMLElement.prototype as any).onscrollsnapchanging;
+      delete (HTMLElement.prototype as any).onscrollsnapchange;
       delete (Element.prototype as any).onscrollsnapchanging;
+      delete (Element.prototype as any).onscrollsnapchange;
       if ('onscrollsnapchanging' in window) {
         delete (window as any).onscrollsnapchanging;
+      }
+      if ('onscrollsnapchange' in window) {
+        delete (window as any).onscrollsnapchange;
       }
     });
 

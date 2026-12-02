@@ -114,8 +114,19 @@ test.describe(`Accessible Error Announcement Expectations: ${demoName}`, () => {
     
     // Check initial state (valid / un-interacted)
     const initialMatches = await input.evaluate((el: HTMLInputElement) => {
-      const errId = el.getAttribute('aria-errormessage') || el.getAttribute('aria-describedby');
-      const errMsg = errId ? (document.getElementById(errId) || document.querySelector(`#${CSS.escape(errId)}`)) : el.parentElement?.querySelector('.error-message, .error-msg, [role="alert"]');
+      const explicitErr = (el.dataset.error || el.getAttribute('aria-errormessage') || '')
+        .split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).find(Boolean) ?? null;
+      const describedNodes = (el.getAttribute('aria-describedby') || '')
+        .split(/\s+/).filter(Boolean).map((id) => document.getElementById(id))
+        .filter((node): node is HTMLElement => Boolean(node));
+      const describedErr = describedNodes.find(
+        (node) => node.className.includes('error') || node.id.includes('error') || node.getAttribute('role') === 'alert'
+      ) ?? null;
+      const errMsg = explicitErr ??
+        describedErr ??
+        (el.parentElement?.querySelector('.error-message, .error-msg, [role="alert"], [class*="error"]:not(input):not(select):not(textarea)') as HTMLElement | null) ??
+        describedNodes.find((node) => !/hint|help|desc/i.test(`${node.id} ${node.className}`)) ??
+        null;
       if (!errMsg) return true;
       const style = window.getComputedStyle(errMsg);
       const isVisible = style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0' && (errMsg.textContent ?? '').trim() !== '';
@@ -134,13 +145,16 @@ test.describe(`Accessible Error Announcement Expectations: ${demoName}`, () => {
       const ariaInvalid = attr === 'true' || attr === '';
 
       // Attempt to find the error message associated with this input
-      let errMsg: HTMLElement | null = null;
-      
-      const errId = el.getAttribute('aria-errormessage') || el.getAttribute('aria-describedby');
-      if (errId) {
-        errMsg = (document.getElementById(errId) || document.querySelector(`#${CSS.escape(errId)}`)) as HTMLElement | null;
-      }
-      
+      const explicitErr = (el.dataset.error || el.getAttribute('aria-errormessage') || '')
+        .split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).find(Boolean) ?? null;
+      const describedNodes = (el.getAttribute('aria-describedby') || '')
+        .split(/\s+/).filter(Boolean).map((id) => document.getElementById(id))
+        .filter((node): node is HTMLElement => Boolean(node));
+      const describedErr = describedNodes.find(
+        (node) => node.className.includes('error') || node.id.includes('error') || node.getAttribute('role') === 'alert'
+      ) ?? null;
+      let errMsg: HTMLElement | null = explicitErr ?? describedErr;
+
       if (!errMsg) {
         // Fallback: look for an adjacent or sibling element with an error-related class
         const sibling = el.nextElementSibling as HTMLElement;
@@ -153,8 +167,12 @@ test.describe(`Accessible Error Announcement Expectations: ${demoName}`, () => {
         // Fallback: look inside the parent container
         const parent = el.parentElement;
         if (parent) {
-          errMsg = parent.querySelector('.error-message, .error-msg, [role="alert"]') as HTMLElement;
+          errMsg = parent.querySelector('.error-message, .error-msg, [role="alert"], [class*="error"]:not(input):not(select):not(textarea)') as HTMLElement;
         }
+      }
+
+      if (!errMsg) {
+        errMsg = describedNodes.find((node) => !/hint|help|desc/i.test(`${node.id} ${node.className}`)) ?? null;
       }
 
       if (!errMsg) {
@@ -180,24 +198,21 @@ test.describe(`Accessible Error Announcement Expectations: ${demoName}`, () => {
     await expect(input).toHaveAttribute('aria-invalid', 'true');
 
     const errorText = await input.evaluate((el: HTMLInputElement) => {
-      const errId = el.dataset.error || el.getAttribute('aria-errormessage') || el.getAttribute('aria-describedby');
-      let errMsg: HTMLElement | null = null;
-      if (errId) {
-        for (const id of errId.split(/\s+/)) {
-          const candidate = document.getElementById(id);
-          if (candidate && (candidate.className.includes('error') || id.includes('error') || candidate.getAttribute('role') === 'alert')) {
-            errMsg = candidate;
-            break;
-          }
-        }
-      }
-      if (!errMsg) {
-        errMsg = (el.parentElement?.querySelector('.error-message, .error-msg, [role="alert"], [class*="error"]') ?? null) as HTMLElement | null;
-      }
+      const explicitErr = (el.dataset.error || el.getAttribute('aria-errormessage') || '')
+        .split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).find(Boolean) ?? null;
+      const describedErr = (el.getAttribute('aria-describedby') || '')
+        .split(/\s+/).filter(Boolean).map((id) => document.getElementById(id))
+        .find((node) => node && (node.className.includes('error') || node.id.includes('error') || node.getAttribute('role') === 'alert')) ?? null;
+      const errMsg = explicitErr ?? describedErr ??
+        (el.parentElement?.querySelector('.error-message, .error-msg, [role="alert"], [class*="error"]:not(input):not(select):not(textarea)') as HTMLElement | null) ?? null;
       if (!errMsg) return '';
       const style = window.getComputedStyle(errMsg);
       const visible = style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0';
-      return visible ? (errMsg.textContent ?? '').replace(/\s+/g, ' ').trim() : '';
+      if (!visible) return '';
+      // Strip decorative icon elements with aria-hidden or role="img" so we match the core error message text
+      const clone = errMsg.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll('[aria-hidden="true"], [role="img"]').forEach((n) => n.remove());
+      return (clone.textContent ?? '').replace(/\s+/g, ' ').trim();
     });
 
     expect(errorText.length).toBeGreaterThan(0);
@@ -213,22 +228,28 @@ test.describe(`Accessible Error Announcement Expectations: ${demoName}`, () => {
     // Verify on load no field exposes its error text in its accessible description,
     // then trigger invalidation to verify error descriptions are genuinely wired up.
     const preLoad = await fields.evaluateAll((inputs) => {
+      const extractCoreText = (node: Element | null) => {
+        if (!node) return '';
+        const clone = node.cloneNode(true) as HTMLElement;
+        clone.querySelectorAll('[aria-hidden="true"], [role="img"]').forEach((n) => n.remove());
+        return (clone.textContent ?? '').replace(/\s+/g, ' ').trim();
+      };
       return inputs.map((el, idx) => {
         const htmlEl = el as HTMLElement;
         const errId = htmlEl.dataset.error || htmlEl.getAttribute('aria-errormessage');
         let errEl = errId ? document.getElementById(errId) : null;
         if (!errEl && htmlEl.parentElement) {
-          errEl = htmlEl.parentElement.querySelector('.error-message, .error-msg, [role="alert"], [class*="error"]');
+          errEl = htmlEl.parentElement.querySelector('.error-message, .error-msg, [role="alert"], [class*="error"]:not(input):not(select):not(textarea)');
         }
         const describedIds = (htmlEl.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
         const describedText = describedIds
-          .map((id) => document.getElementById(id)?.textContent ?? '')
+          .map((id) => extractCoreText(document.getElementById(id)))
           .join(' ')
           .replace(/\s+/g, ' ')
           .trim();
         return {
           idx,
-          staticErrorText: (errEl?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+          staticErrorText: extractCoreText(errEl),
           describedText,
         };
       });
@@ -247,16 +268,24 @@ test.describe(`Accessible Error Announcement Expectations: ${demoName}`, () => {
     const postInvalid = await fields.evaluateAll((inputs) => {
       return inputs.map((el, idx) => {
         const htmlEl = el as HTMLElement;
-        const errId = htmlEl.dataset.error || htmlEl.getAttribute('aria-errormessage');
-        let errEl = errId ? document.getElementById(errId) : null;
-        if (!errEl && htmlEl.parentElement) {
-          errEl = htmlEl.parentElement.querySelector('.error-message, .error-msg, [role="alert"], [class*="error"]');
-        }
+        const explicitErr = (htmlEl.dataset.error || htmlEl.getAttribute('aria-errormessage') || '')
+          .split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).find(Boolean) ?? null;
+        const describedErr = (htmlEl.getAttribute('aria-describedby') || '')
+          .split(/\s+/).filter(Boolean).map((id) => document.getElementById(id))
+          .find((node) => node && (node.className.includes('error') || node.id.includes('error') || node.getAttribute('role') === 'alert')) ?? null;
+        const errEl = explicitErr ?? describedErr ??
+          (htmlEl.parentElement?.querySelector('.error-message, .error-msg, [role="alert"], [class*="error"]:not(input):not(select):not(textarea)') as HTMLElement | null) ?? null;
         const visible = Boolean(errEl && window.getComputedStyle(errEl).display !== 'none' && window.getComputedStyle(errEl).visibility !== 'hidden');
+        let errorText = '';
+        if (visible && errEl) {
+          const clone = errEl.cloneNode(true) as HTMLElement;
+          clone.querySelectorAll('[aria-hidden="true"], [role="img"]').forEach((n) => n.remove());
+          errorText = (clone.textContent ?? '').replace(/\s+/g, ' ').trim();
+        }
         return {
           idx,
           isInvalid: htmlEl.getAttribute('aria-invalid') === 'true',
-          errorText: visible ? (errEl?.textContent ?? '').replace(/\s+/g, ' ').trim() : '',
+          errorText,
         };
       }).filter((item) => item.isInvalid && item.errorText.length > 0);
     });
@@ -280,10 +309,17 @@ test.describe(`Accessible Error Announcement Expectations: ${demoName}`, () => {
     await input.blur();
 
     const errorText = await input.evaluate((el: HTMLInputElement) => {
-      const errId = el.dataset.error || el.getAttribute('aria-errormessage');
-      const errEl = (errId ? document.getElementById(errId) : null) ??
-        el.parentElement?.querySelector('.error-message, .error-msg, [role="alert"], [class*="error"]');
-      return (errEl?.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const explicitErr = (el.dataset.error || el.getAttribute('aria-errormessage') || '')
+        .split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).find(Boolean) ?? null;
+      const describedErr = (el.getAttribute('aria-describedby') || '')
+        .split(/\s+/).filter(Boolean).map((id) => document.getElementById(id))
+        .find((node) => node && (node.className.includes('error') || node.id.includes('error') || node.getAttribute('role') === 'alert')) ?? null;
+      const errEl = explicitErr ?? describedErr ??
+        (el.parentElement?.querySelector('.error-message, .error-msg, [role="alert"], [class*="error"]:not(input):not(select):not(textarea)') as HTMLElement | null) ?? null;
+      if (!errEl) return '';
+      const clone = errEl.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll('[aria-hidden="true"], [role="img"]').forEach((n) => n.remove());
+      return (clone.textContent ?? '').replace(/\s+/g, ' ').trim();
     });
     expect(errorText.length).toBeGreaterThan(0);
 
