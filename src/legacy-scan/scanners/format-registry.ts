@@ -1,5 +1,3 @@
-import { posix } from 'node:path';
-
 export type FormatEngine = 'dom' | 'js' | 'css' | 'dependency';
 export type FormatStatus = 'supported' | 'expected-skip' | 'unsupported';
 
@@ -317,14 +315,22 @@ export function getEnginesForSourceExtension(ext: string): ReadonlySet<FormatEng
   return ENGINES_BY_EXTENSION.get(ext.toLowerCase());
 }
 
+function posixExtname(normalizedPath: string): string {
+  const trimmed = normalizedPath.replace(/\/+$/, '');
+  const base = trimmed.slice(trimmed.lastIndexOf('/') + 1);
+  if (base === '..') return '';
+  const dot = base.lastIndexOf('.');
+  return dot > 0 ? base.slice(dot) : '';
+}
+
 /**
  * Returns the supported scanner engines for a file path (`package.json` or supported
- * source extension via `posix.extname`), or `undefined` if unsupported.
+ * source extension), or `undefined` if unsupported.
  */
 export function getEnginesForPath(relPath: string): ReadonlySet<FormatEngine> | undefined {
   const normalized = relPath.replace(/\\/g, '/').toLowerCase();
   if (isPackageJsonPath(normalized)) {
     return PACKAGE_JSON_ENGINES;
   }
-  return ENGINES_BY_EXTENSION.get(posix.extname(normalized));
+  return ENGINES_BY_EXTENSION.get(posixExtname(normalized));
 }

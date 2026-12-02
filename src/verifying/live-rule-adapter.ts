@@ -571,7 +571,7 @@ export function runLiveAnalyzerRules(
     }
   }
 
-  // 1. Calibrated DOM rules from src/analyzing/rules/.
+  // 1. Calibrated DOM rules from src/legacy-scan/rules/.
   for (const rule of LIVE_DOM_RULES) {
     const candidates: Element[] = [];
     const seenCandidates = new Set<Element>();
@@ -617,7 +617,7 @@ export function runLiveAnalyzerRules(
     }
   }
 
-  // 2. Calibrated CSS rules from src/analyzing/rules/ against live stylesheets.
+  // 2. Calibrated CSS rules from src/legacy-scan/rules/ against live stylesheets.
   const sheets = collectLiveStylesheets(doc, shadowRoots);
   const docHasDarkColorScheme = documentDeclaresDarkColorScheme(doc, sheets);
   for (const sheet of sheets) {

@@ -128,7 +128,7 @@ export function resolveElementSource(
       });
     }
 
-    cursor = getParentAcrossShadow(cursor);
+    cursor = getParentElementCrossingShadow(cursor);
   }
 
   const fallbackNg = resolveAngularFrame(element, win, false);
@@ -183,15 +183,23 @@ function deriveComponentName(filePath: string, fallback: string): string {
   return stem || fallback;
 }
 
-function getParentAcrossShadow(el: Element): Element | null {
+/** Returns whether `node` is a `ShadowRoot` safely across iframe realms. */
+export function isShadowRootNode(node: Node | null | undefined): node is ShadowRoot {
+  if (!node || node.nodeType !== 11) return false;
+  const host = (node as Partial<ShadowRoot>).host;
+  return Boolean(host && host.nodeType === 1);
+}
+
+/**
+ * Returns `el`'s parent `Element`, stepping out of open Shadow DOM roots onto
+ * the shadow host when `el` is a top-level shadow child.
+ */
+export function getParentElementCrossingShadow(el: Element): Element | null {
   if (el.parentElement) return el.parentElement;
-  const root = el.getRootNode?.();
-  if (root && typeof root === 'object' && 'host' in root) {
-    const host = (root as { host?: unknown }).host;
-    if (host && typeof host === 'object' && 'tagName' in host) {
-      return host as Element;
-    }
-  }
+  const parentNode = el.parentNode;
+  if (isShadowRootNode(parentNode)) return parentNode.host;
+  const rootNode = typeof el.getRootNode === 'function' ? el.getRootNode() : null;
+  if (isShadowRootNode(rootNode)) return rootNode.host;
   return null;
 }
 
@@ -275,11 +283,7 @@ function resolveReactFiberFrame(fiber: unknown): SourceFrame | null {
 
     const debugStack = readProp(cursor, '_debugStack');
     const stackText =
-      debugStack instanceof Error
-        ? (debugStack.stack ?? '')
-        : typeof debugStack === 'string'
-          ? debugStack
-          : readString(debugStack, 'stack');
+      typeof debugStack === 'string' ? debugStack : readString(debugStack, 'stack');
     if (stackText) {
       const parsed = parseErrorStackFrame(stackText);
       if (parsed) {

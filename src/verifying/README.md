@@ -24,7 +24,7 @@ modern-web-guidance verify http://localhost:3000 --dir ./src
 
 ## Architecture
 
-- `live-rule-adapter.ts`: runs the browser-compatible calibrated DOM and CSS rules from `src/analyzing/rules/` directly against the live DOM and loaded CSSOM stylesheets.
+- `live-rule-adapter.ts`: runs the browser-compatible calibrated DOM and CSS rules from `src/legacy-scan/rules/` directly against the live DOM and loaded CSSOM stylesheets.
 - `browser-audit.ts` + `source-locator.ts`: pure, browser-safe TypeScript combining `live-rule-adapter.ts` with runtime-only Modern Web Guidance checks (layout clipping, responsive tables, native UI primitives, LCP/CLS), compiled into an IIFE (`window.__mwgAudit`) at build time for reuse by DevTools and IDE extensions.
 - `cdp.ts`: zero-dependency Node 22 WebSocket CDP client (Playwright headless shell or local Chrome).
 - `verify.ts`: orchestrates CDP runtime/hydration/network listeners, compiled DOM/CSS audit, `DOMDebugger.getEventListeners` click-handler checks, Escape focus-trap probing, `legacy-scan`, and `--baseline` filtering.

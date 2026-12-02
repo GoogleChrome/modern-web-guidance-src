@@ -15,7 +15,11 @@
  */
 
 import { runLiveAnalyzerRules } from './live-rule-adapter.ts';
-import { resolveElementSource } from './source-locator.ts';
+import {
+  getParentElementCrossingShadow,
+  isShadowRootNode,
+  resolveElementSource,
+} from './source-locator.ts';
 import type {
   BrowserAuditFinding,
   FindingCategory,
@@ -96,25 +100,6 @@ const CANDIDATE_TAGS = new Set([
   'thead',
   'th',
 ]);
-
-function isShadowRootNode(node: Node | null | undefined): node is ShadowRoot {
-  return Boolean(
-    node &&
-      node.nodeType === 11 &&
-      'host' in node &&
-      (node as ShadowRoot).host &&
-      (node as ShadowRoot).host.nodeType === 1,
-  );
-}
-
-function getParentElementCrossingShadow(el: Element): Element | null {
-  if (el.parentElement) return el.parentElement;
-  const parentNode = el.parentNode;
-  if (isShadowRootNode(parentNode)) {
-    return parentNode.host;
-  }
-  return null;
-}
 
 function isElementInSubtree(root: Element, node: Element): boolean {
   let cursor: Element | null = node;
@@ -897,7 +882,7 @@ export function runPageAudit(
     );
   }
 
-  // 2. Calibrated MWG DOM + CSS analyzer rules from src/analyzing/rules/.
+  // 2. Calibrated MWG DOM + CSS rules from src/legacy-scan/rules/.
   for (const match of runLiveAnalyzerRules(doc, { isExcluded })) {
     if (isRuleIgnored(match.element, match.rule.guideId)) continue;
     push(
