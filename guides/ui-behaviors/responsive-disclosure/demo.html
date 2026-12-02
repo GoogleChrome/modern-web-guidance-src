@@ -561,6 +561,10 @@
       align-content: start;
     }
 
+    .drawer-inline:empty {
+      display: none;
+    }
+
     @media (prefers-reduced-motion: no-preference) {
       .drawer-dialog {
         --drawer-opacity: 0;
@@ -610,30 +614,19 @@
         align-items: start;
       }
 
-      .drawer-trigger,
-      .drawer-header {
+      .drawer-trigger {
         display: none;
       }
 
-      .drawer-dialog {
-        position: static;
-        display: block;
-        inline-size: 100%;
-        block-size: auto;
-        max-block-size: none;
+      .drawer-inline {
+        padding: 0.75rem;
         border: 1px solid var(--border);
         border-radius: var(--radius-md);
-        box-shadow: none;
-        opacity: 1;
-        translate: none;
-        transition: none;
       }
 
-      .drawer-surface {
-        display: block;
-        block-size: auto;
-        padding: 0.75rem;
-        overflow: visible;
+      .drawer-dialog,
+      .drawer-dialog::backdrop {
+        transition: none;
       }
     }
 
@@ -895,9 +888,8 @@
       <div class="example-header">
         <h2 id="ex3-heading">3. Static to modal drawer</h2>
         <p>
-          For heavy or task-focused content needing modal isolation: a single <code>&lt;dialog&gt;</code>
-          docks inline at <code>&gt;= 580px</code>, and switches to
-          <code>.showModal()</code> below that with a <code>ResizeObserver</code> handoff back to static.
+          For heavy or task-focused content needing modal isolation: one content subtree moves between
+          the inline layout at <code>&gt;= 580px</code> and a modal <code>&lt;dialog&gt;</code> below it.
         </p>
       </div>
 
@@ -913,15 +905,16 @@
         <div id="drawer-stage" class="demo-stage drawer-stage">
           <div class="stage-pad">
             <div class="drawer-layout">
+              <div id="drawer-inline" class="drawer-inline"></div>
               <dialog id="drawer-dialog" class="drawer-dialog" aria-labelledby="drawer-heading">
-                <div class="drawer-surface">
+                <div id="drawer-surface" class="drawer-surface">
                   <div class="drawer-header">
                     <h3 id="drawer-heading">Task Panel</h3>
                     <form method="dialog">
                       <button id="drawer-close" class="btn" aria-labelledby="drawer-close drawer-heading">Close</button>
                     </form>
                   </div>
-                  <div class="drawer-blocks">
+                  <div id="drawer-content" class="drawer-blocks">
                     <div class="content-block">
                       <span class="block-label">Drawer Content</span>
                       <h3>Secondary Content</h3>
@@ -951,7 +944,7 @@
                 <p>
                   When the stage is narrower than <code>580px</code>, the trigger opens
                   <code>&lt;dialog&gt;</code> modally; widening past <code>580px</code> closes the modal
-                  layer and restores inline docking.
+                  layer and moves the content inline.
                 </p>
               </div>
             </div>
@@ -1199,6 +1192,31 @@
     // =========================================================================
     const drawerDialog = document.getElementById('drawer-dialog');
     const drawerTrigger = document.getElementById('drawer-trigger');
+    const drawerClose = document.getElementById('drawer-close');
+    const drawerContent = document.getElementById('drawer-content');
+    const drawerInline = document.getElementById('drawer-inline');
+    const drawerSurface = document.getElementById('drawer-surface');
+    const drawerInput = document.getElementById('drawer-panel-input');
+
+    function moveDrawerContent(destination) {
+      if (drawerContent.parentElement === destination) return;
+      if ('moveBefore' in destination) {
+        destination.moveBefore(drawerContent, null);
+      } else {
+        destination.insertBefore(drawerContent, null);
+      }
+    }
+
+    drawerTrigger.addEventListener('focusout', (event) => {
+      if (event.relatedTarget) return;
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body &&
+            getComputedStyle(drawerTrigger).display === 'none' &&
+            drawerContent.parentElement === drawerInline) {
+          drawerInput.focus({ preventScroll: true });
+        }
+      });
+    });
 
     drawerTrigger.addEventListener('click', () => {
       if (!drawerDialog.open) {
@@ -1214,28 +1232,36 @@
     });
 
     drawerDialog.addEventListener('close', () => {
-      drawerTrigger.setAttribute('aria-expanded', 'false');
+      drawerTrigger.setAttribute('aria-expanded', String(drawerDialog.open));
     });
 
     bindStageControls(
       'drawer-stage',
-      (w) => (w >= 580 ? 'Wide (Static)' : 'Narrow (Dialog)'),
+      (w) => (w >= 580 && CSS.supports('container-type: inline-size') ? 'Wide (Static)' : 'Narrow (Dialog)'),
       (mode) => {
         const isWide = mode.startsWith('Wide');
-        const focusedEl = drawerDialog.contains(document.activeElement) ? document.activeElement : null;
+        const focusedEl = drawerContent.contains(document.activeElement) ? document.activeElement : null;
+        const closeWasFocused = document.activeElement === drawerClose;
 
         if (isWide) {
           if (drawerDialog.open) {
             drawerDialog.close();
           }
+          moveDrawerContent(drawerInline);
+          if (focusedEl) {
+            focusedEl.focus({ preventScroll: true });
+          } else if (closeWasFocused) {
+            drawerInput.focus({ preventScroll: true });
+          }
         } else {
+          moveDrawerContent(drawerSurface);
           if (focusedEl && !drawerDialog.open) {
             drawerDialog.showModal();
+            drawerTrigger.setAttribute('aria-expanded', 'true');
           }
-        }
-
-        if (focusedEl && document.activeElement !== focusedEl) {
-          focusedEl.focus({ preventScroll: true });
+          if (focusedEl) {
+            focusedEl.focus({ preventScroll: true });
+          }
         }
       }
     );

@@ -13,6 +13,12 @@
 - When narrowing hides a focused descendant of a closed popover, focus moves to the disclosure trigger.
 - For modal drawer disclosure using `<dialog>`, the trigger button opens `<dialog>` via `.showModal()` below the threshold, updates `aria-expanded` on open and close, and closes via a native `<form method="dialog">` (or `formmethod="dialog"`), `Escape`, or backdrop dismissal.
 - When a `<dialog>` drawer widens past the threshold, an open modal closes (`.close()`) and focus on an active descendant control is preserved across the transition.
+- Above the threshold, the shared content is outside the closed `<dialog>` and is not exposed as a dialog.
+- Below the threshold, the shared content is inside the `<dialog>`.
+- When narrowing moves focused inline content into the `<dialog>`, the dialog opens modally and the focused descendant retains focus.
+- Input values in the shared content survive moves between the inline container and the dialog.
+- When `moveBefore()` is supported, the shared content is moved with `moveBefore()`.
+- When `moveBefore()` is unsupported and the shared content is moved, focus on a descendant is restored after the move.
 - Keyboard focus on disclosure controls uses `:focus-visible` outlines.
 - Popover and drawer boundaries that rely on `box-shadow` get explicit borders inside `@media (forced-colors: active)`.
 - Popover and drawer entry/exit animations are gated behind `@media (prefers-reduced-motion: no-preference)`.

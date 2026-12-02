@@ -7,6 +7,7 @@ web-feature-ids:
   - details
   - details-content
   - container-queries
+  - move-before
 guides:
   - move-dom-element-without-losing-state
 ---
@@ -72,20 +73,19 @@ When widening, call `hidePopover()` if the popover is open so it exits the top l
 
 ## Static to modal `<dialog>` drawer
 
-Use `<dialog>` with `.showModal()` when the disclosed content is task-focused or needs modal isolation (focus trap, backdrop, and `Escape` dismissal). Dismiss the modal with a native `<form method="dialog">` button inside the dialog header and a backdrop click check (`event.target === dialog`). Where Invoker Commands are supported, `<button commandfor="dlg" command="close">` is an equivalent form-free alternative.
+Use `<dialog>` with `.showModal()` when the disclosed content is task-focused or needs modal isolation (focus trap, backdrop, and `Escape` dismissal). If modal isolation is not needed, a popover avoids moving the content. Dismiss the modal with a native `<form method="dialog">` button inside the dialog header and a backdrop click check (`event.target === dialog`). Where Invoker Commands are supported, `<button commandfor="dlg" command="close">` is an equivalent form-free alternative.
 
-Author the `<dialog>` with `aria-labelledby` pointing at a heading in its header, plus the native close form, and a trigger with `aria-controls` and `aria-expanded="false"` outside the dialog. Set `aria-expanded="true"` when calling `dialog.showModal()` and reset it on the `close` event so `Escape`, form submission, backdrop clicks, and breakpoint `.close()` calls all stay in sync:
+Author the `<dialog>` with `aria-labelledby` pointing at a heading in its header, plus the native close form, and a trigger with `aria-controls` and `aria-expanded="false"` outside the dialog. Set `aria-expanded="true"` when calling `dialog.showModal()` and sync it on the `close` event so `Escape`, form submission, backdrop clicks, and breakpoint `.close()` calls all stay in sync, even if the dialog has reopened:
 
 ```js
-dialog.addEventListener('close', () => trigger.setAttribute('aria-expanded', 'false'));
+dialog.addEventListener('close', () => trigger.setAttribute('aria-expanded', String(dialog.open)));
 ```
 
-In wide containers, hide the trigger and modal header (`display: none`), arrange the sidebar and main content to suit the layout, and dock `<dialog>` statically. Because a closed `<dialog>` defaults to `display: none`, the wide `@container` rule must set `position: static`, `display: block`, `inline-size: 100%`, `block-size: auto`, `max-block-size: none`, and `box-shadow: none` to undo modal positioning and size limits.
+Do not display a closed `<dialog>` inline with CSS: it still exposes dialog semantics. Keep one content subtree and move it between an inline container and the dialog. Hide the trigger in the wide layout; leave the closed dialog hidden.
 
-In the `ResizeObserver` handoff, call `dialog.close()` if `dialog.open` is true when widening, call `dialog.showModal()` if a descendant held focus and `!dialog.open` when narrowing, and restore focus with `{ preventScroll: true }`.
+In the `ResizeObserver` handoff, capture focus if it is inside the content. When widening, close an open dialog, move the content to the inline container, and restore focus to the captured descendant. If the trigger or dialog close button was focused and is now hidden, move focus to an appropriate element in the inline content. When narrowing, move the content into the dialog; if a descendant had focus, open the dialog with `showModal()` and restore that focus. Otherwise leave the dialog closed until the user opens it.
 
-> [!NOTE]
-> If your layout cannot share one wrapper element (for example, moving a live `<iframe>` or video between two separate containers), see {{ GUIDE_REF("move-dom-element-without-losing-state") }} to reparent the subtree atomically without resetting element state.
+Use `destination.moveBefore(content, null)` to move the connected subtree without resetting its state. Keep the dialog's label and close control inside the dialog rather than moving them with the shared content. See {{ GUIDE_REF("move-dom-element-without-losing-state") }} for more on moving stateful content.
 
 ## Accessibility and motion
 
@@ -98,6 +98,10 @@ In the `ResizeObserver` handoff, call `dialog.close()` if `dialog.open` is true 
 {{ FEATURE_FALLBACKS("popover") }}
 
 {{ BASELINE_STATUS("dialog") }}
+
+{{ BASELINE_STATUS("move-before") }}
+
+If your Baseline target does not support `moveBefore()`, detect it with `'moveBefore' in destination` and use `destination.insertBefore(content, null)` when resetting embedded state is acceptable. Restore focus after the move. The fallback can reload iframes or restart media and animations; if those resets are unacceptable, keep the trigger visible and retain the dialog at all widths instead of moving the content.
 
 {{ BASELINE_STATUS("details") }}
 
