@@ -285,13 +285,91 @@ test.describe('Position-Aware Tooltips Grader', () => {
 
     await page.goto(targetUrl);
 
-    const read = () =>
+    expect(await page.locator('[popover]').count()).toBeGreaterThan(0);
+
+    // Ensure enough vertical scroll room above and below the anchor so scrolling
+    // it to both viewport edges triggers anchor-position flipping on short pages.
+    await page.evaluate(() => {
+      const anchor = document.querySelector('#anchor, [popovertarget]') as HTMLElement | null;
+      if (!anchor) return;
+      const vh = window.innerHeight;
+      const initialRect = anchor.getBoundingClientRect();
+      const initialAbsTop = initialRect.top + window.scrollY;
+      if (initialAbsTop < vh) {
+        const currentTop = parseFloat(getComputedStyle(document.body).paddingBlockStart) || 0;
+        document.body.style.paddingBlockStart = `${currentTop + Math.ceil(vh - initialAbsTop)}px`;
+      }
+      const rect = anchor.getBoundingClientRect();
+      const absTop = rect.top + window.scrollY;
+      const spaceBelow = document.documentElement.scrollHeight - (absTop + rect.height);
+      if (spaceBelow < vh) {
+        const currentBottom = parseFloat(getComputedStyle(document.body).paddingBlockEnd) || 0;
+        document.body.style.paddingBlockEnd = `${currentBottom + Math.ceil(vh - spaceBelow)}px`;
+      }
+    });
+
+    const readState = () =>
       page.evaluate(() => {
-        const c = document.querySelector('[popover] *') || document.querySelector('[popover]');
-        if (!c) return '';
-        const b = getComputedStyle(c, '::before');
-        const s = getComputedStyle(c);
-        return [b.content, s.borderRadius, s.marginBlockStart, s.marginBlockEnd].join('|');
+        const popover = document.querySelector('[popover]') as HTMLElement | null;
+        const anchor = document.querySelector('#anchor, [popovertarget]') as HTMLElement | null;
+        if (!popover || !anchor) return null;
+
+        const pRect = popover.getBoundingClientRect();
+        const aRect = anchor.getBoundingClientRect();
+        const side =
+          pRect.top + pRect.height / 2 < aRect.top + aRect.height / 2 ? 'above' : 'below';
+
+        const readPseudo = (el: Element, pseudo: '::before' | '::after') => {
+          const cs = getComputedStyle(el, pseudo);
+          if (cs.content === 'none' || cs.content === 'normal') return '';
+          return [
+            cs.content,
+            cs.clipPath,
+            cs.transform,
+            cs.rotate,
+            cs.top,
+            cs.bottom,
+            cs.left,
+            cs.right,
+            cs.insetBlockStart,
+            cs.insetBlockEnd,
+            cs.insetInlineStart,
+            cs.insetInlineEnd,
+            cs.borderColor,
+            cs.borderWidth,
+            cs.borderRadius,
+            cs.marginBlockStart,
+            cs.marginBlockEnd,
+            cs.marginInlineStart,
+            cs.marginInlineEnd,
+          ].join(',');
+        };
+
+        const descendants = Array.from(popover.querySelectorAll('*'));
+        const pseudoSig = [popover, ...descendants]
+          .map((el) => `${readPseudo(el, '::before')};${readPseudo(el, '::after')}`)
+          .join('||');
+        const innerSig = descendants
+          .map((el) => {
+            const s = getComputedStyle(el);
+            return [
+              s.borderRadius,
+              s.marginBlockStart,
+              s.marginBlockEnd,
+              s.marginInlineStart,
+              s.marginInlineEnd,
+              s.paddingBlockStart,
+              s.paddingBlockEnd,
+              s.transform,
+              s.clipPath,
+            ].join(',');
+          })
+          .join('||');
+
+        return {
+          side,
+          styleSig: `${pseudoSig}###${innerSig}`,
+        };
       });
 
     const isOpen = await page
@@ -306,15 +384,18 @@ test.describe('Position-Aware Tooltips Grader', () => {
     await page
       .locator('#anchor, [popovertarget]')
       .first()
-      .evaluate((el) => el.scrollIntoView({ block: 'end' }));
-    const before = await read();
-    expect(before).not.toBe('');
+      .evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
+    const before = await readState();
+    expect(before).not.toBeNull();
 
     await page
       .locator('#anchor, [popovertarget]')
       .first()
-      .evaluate((el) => el.scrollIntoView({ block: 'start' }));
-    await expect.poll(read).not.toBe(before);
+      .evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    await expect.poll(async () => {
+      const after = await readState();
+      return Boolean(after && before && after.side !== before.side && after.styleSig !== before.styleSig);
+    }).toBe(true);
 
     const jsListenerRegistered = await page.evaluate(() =>
       Boolean((window as any).__jsFlipListenerRegistered),
