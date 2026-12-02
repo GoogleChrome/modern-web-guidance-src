@@ -180,27 +180,27 @@
       <fieldset>
         <legend>Notifications</legend>
 
-        <label class="master">
-          <input type="checkbox" class="checkbox" />
+        <label class="master" for="notify-all">
+          <input type="checkbox" class="checkbox" id="notify-all" />
           Select all notifications
         </label>
 
         <div class="checkbox-group">
-          <label>
-            <input type="checkbox" class="checkbox" name="notify" value="repairs" aria-describedby="notify-1-hint" checked />
+          <label for="notify-repairs">
+            <input type="checkbox" class="checkbox" id="notify-repairs" name="notify" value="repairs" aria-describedby="notify-1-hint" checked />
             Tell me when a repair is finished, including <strong>routine servicing</strong> and any emergency work
           </label>
           <small class="hint" id="notify-1-hint">Sent as soon as the workshop marks the job complete.</small>
-          <label>
-            <input type="checkbox" class="checkbox" name="notify" value="parts" />
+          <label for="notify-parts">
+            <input type="checkbox" class="checkbox" id="notify-parts" name="notify" value="parts" />
             Parts arrivals
           </label>
-          <label>
-            <input type="checkbox" class="checkbox" name="notify" value="digest" />
+          <label for="notify-digest">
+            <input type="checkbox" class="checkbox" id="notify-digest" name="notify" value="digest" />
             Weekly digest
           </label>
-          <label>
-            <input type="checkbox" class="checkbox" name="notify" value="recalls" />
+          <label for="notify-recalls">
+            <input type="checkbox" class="checkbox" id="notify-recalls" name="notify" value="recalls" />
             Safety recalls
           </label>
         </div>
@@ -214,62 +214,62 @@
       <fieldset>
         <legend id="crew-legend">Ship crew</legend>
 
-        <label class="master">
-          <input type="checkbox" class="checkbox" />
+        <label class="master" for="crew-all">
+          <input type="checkbox" class="checkbox" id="crew-all" />
           Select all crew
         </label>
 
         <div class="checkbox-group scroll-list" id="crew" role="group" aria-labelledby="crew-legend">
-          <label>
-            <input type="checkbox" class="checkbox" name="crew" value="ada" checked />
+          <label for="crew-ada">
+            <input type="checkbox" class="checkbox" id="crew-ada" name="crew" value="ada" checked />
             Ada Navigator
           </label>
-          <label>
-            <input type="checkbox" class="checkbox" name="crew" value="bolt" />
+          <label for="crew-bolt">
+            <input type="checkbox" class="checkbox" id="crew-bolt" name="crew" value="bolt" />
             Bolt Engineer
           </label>
-          <label>
-            <input type="checkbox" class="checkbox" name="crew" value="cog" checked />
+          <label for="crew-cog">
+            <input type="checkbox" class="checkbox" id="crew-cog" name="crew" value="cog" checked />
             Cog Mechanic
           </label>
-          <label>
-            <input type="checkbox" class="checkbox" name="crew" value="dial" />
+          <label for="crew-dial">
+            <input type="checkbox" class="checkbox" id="crew-dial" name="crew" value="dial" />
             Dial Pilot
           </label>
-          <label>
-            <input type="checkbox" class="checkbox" name="crew" value="echo" />
+          <label for="crew-echo">
+            <input type="checkbox" class="checkbox" id="crew-echo" name="crew" value="echo" />
             Echo Radio Operator
           </label>
-          <label>
-            <input type="checkbox" class="checkbox" name="crew" value="flux" />
+          <label for="crew-flux">
+            <input type="checkbox" class="checkbox" id="crew-flux" name="crew" value="flux" />
             Flux Technician
           </label>
-          <label>
-            <input type="checkbox" class="checkbox" name="crew" value="gear" />
+          <label for="crew-gear">
+            <input type="checkbox" class="checkbox" id="crew-gear" name="crew" value="gear" />
             Gear Quartermaster
           </label>
-          <label>
-            <input type="checkbox" class="checkbox" name="crew" value="hex" />
+          <label for="crew-hex">
+            <input type="checkbox" class="checkbox" id="crew-hex" name="crew" value="hex" />
             Hex Analyst
           </label>
-          <label>
-            <input type="checkbox" class="checkbox" name="crew" value="ion" />
+          <label for="crew-ion">
+            <input type="checkbox" class="checkbox" id="crew-ion" name="crew" value="ion" />
             Ion Gunner
           </label>
-          <label>
-            <input type="checkbox" class="checkbox" name="crew" value="jolt" />
+          <label for="crew-jolt">
+            <input type="checkbox" class="checkbox" id="crew-jolt" name="crew" value="jolt" />
             Jolt Medic
           </label>
-          <label>
-            <input type="checkbox" class="checkbox" name="crew" value="kilo" />
+          <label for="crew-kilo">
+            <input type="checkbox" class="checkbox" id="crew-kilo" name="crew" value="kilo" />
             Kilo Cook
           </label>
-          <label>
-            <input type="checkbox" class="checkbox" name="crew" value="lathe" />
+          <label for="crew-lathe">
+            <input type="checkbox" class="checkbox" id="crew-lathe" name="crew" value="lathe" />
             Lathe Fabricator
           </label>
-          <label>
-            <input type="checkbox" class="checkbox" name="crew" value="mono" disabled />
+          <label for="crew-mono">
+            <input type="checkbox" class="checkbox" id="crew-mono" name="crew" value="mono" disabled />
             Mono Cadet (on leave)
           </label>
         </div>
