@@ -3193,6 +3193,35 @@
       ]
     },
     {
+      "id": "skeleton",
+      "category": "ui-components",
+      "title": "Skeleton loading pattern",
+      "description": "Build skeleton placeholders from existing semantic content using one loading hook and border-shape, so loading states reserve space and reduce layout shifts.",
+      "features": [
+        "border-shape",
+        "color-mix",
+        "prefers-reduced-motion",
+        "inert",
+        "cap",
+        "function",
+        "lh",
+        "line-clamp",
+        "user-select",
+        "forced-colors",
+        "aspect-ratio",
+        "object-position",
+        "has",
+        "where",
+        "shape-function"
+      ],
+      "demos": [
+        {
+          "id": "demo",
+          "path": "guides/ui-components/skeleton/demo.html"
+        }
+      ]
+    },
+    {
       "id": "spinner",
       "category": "ui-components",
       "title": "Loading spinner",
@@ -3705,6 +3734,7 @@
     "appearance",
     "aria-attribute-reflection",
     "arianotify",
+    "aspect-ratio",
     "async-clipboard",
     "attr",
     "audio",
@@ -3720,8 +3750,10 @@
     "calc-size",
     "canvas-2d",
     "canvas-html",
+    "cap",
     "cascade-layers",
     "clip-path",
+    "color-mix",
     "color-scheme",
     "conic-gradients",
     "connection-allowlists",
@@ -3807,6 +3839,7 @@
     "navigator-install",
     "nesting",
     "not",
+    "object-position",
     "offscreen-canvas",
     "origin",
     "overflow-clip",
@@ -3853,6 +3886,7 @@
     "selection",
     "shadow-dom",
     "shadow-parts",
+    "shape-function",
     "sibling-count",
     "slot",
     "soft-navigations",
@@ -3909,6 +3943,7 @@
     "webauthn-signals",
     "webgl-multi-draw",
     "webgl2",
-    "webgpu"
+    "webgpu",
+    "where"
   ]
 }

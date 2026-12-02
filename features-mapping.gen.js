@@ -988,11 +988,21 @@ window.__featuresMapping = {
     "scroll-target-group"
   ],
   "skeleton": [
-    "masks",
-    "text-decoration",
-    "gradients",
+    "border-shape",
+    "color-mix",
     "prefers-reduced-motion",
-    "registered-custom-properties"
+    "inert",
+    "cap",
+    "function",
+    "lh",
+    "line-clamp",
+    "user-select",
+    "forced-colors",
+    "aspect-ratio",
+    "object-position",
+    "has",
+    "where",
+    "shape-function"
   ],
   "spinner": [
     "prefers-reduced-motion",
