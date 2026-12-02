@@ -142,6 +142,31 @@ test('evaluateScenarioResults splits infra errors (isEarlyFailure: true) from ag
       }]);
     });
 
+    await t.test('post-exit generation_failed.json (exitCode 0) surfaces first stderr line as infra error', () => {
+      fs.writeFileSync(
+        path.join(tempDir, 'generation_failed.json'),
+        JSON.stringify({
+          agentName: 'claude_code',
+          exitCode: 0,
+          stderr: 'Failed to capture agent patch from /tmp/work: fatal: not a git repository\n\nbenign warning',
+        })
+      );
+      const res = evaluateScenarioResults(
+        tempDir,
+        'test-guide',
+        graderPath,
+        path.join(tempDir, 'results.json'),
+        false,
+        path.join(tempDir, 'index.html')
+      );
+      assert.deepStrictEqual(res, [{
+        id: 'early-failure-1',
+        passed: false,
+        message: 'Generation failed: Failed to capture agent patch from /tmp/work: fatal: not a git repository',
+        isEarlyFailure: true,
+      }]);
+    });
+
     await t.test('missing grader.ts is an infra error (single isEarlyFailure entry)', () => {
       const res = evaluateScenarioResults(
         tempDir,
