@@ -416,6 +416,10 @@ export function evaluateScenarioResults(
   const failureFile = path.join(dir, 'generation_failed.json');
   try {
     const failureInfo = JSON.parse(fs.readFileSync(failureFile, 'utf-8'));
+    if (failureInfo.exitCode === 0 && typeof failureInfo.stderr === 'string' && failureInfo.stderr.trim()) {
+      const firstLine = failureInfo.stderr.trim().split('\n')[0].trim();
+      return makeInfraError(`Generation failed: ${firstLine}`);
+    }
     return makeInfraError(`Generation failed: ${failureInfo.agentName} exited with ${failureInfo.exitCode}`);
   } catch (err) {
     if (!isEnoent(err)) {
