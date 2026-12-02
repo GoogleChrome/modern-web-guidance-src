@@ -87,6 +87,8 @@ function stageOrVerifyFile(
 
 const DEFAULT_UPLOAD_CONCURRENCY = 16;
 const UPLOAD_MAX_RETRIES = 3;
+const RESUMABLE_THRESHOLD_BYTES = 5 * 1024 * 1024;
+const RESUMABLE_CHUNK_SIZE_BYTES = 8 * 1024 * 1024;
 
 export interface UploadDirectoryOptions {
   extraSecrets?: readonly string[];
@@ -111,7 +113,7 @@ export function createStorageOptions(): StorageOptions {
 }
 
 export async function uploadDirectory(
-  bucket: { upload: (localPath: string, opts: { destination: string }) => Promise<unknown> },
+  bucket: { upload: (localPath: string, opts: { destination: string; resumable?: boolean; chunkSize?: number }) => Promise<unknown> },
   dirPath: string,
   gcsPrefix: string,
   summaryOnly = false,
@@ -158,7 +160,11 @@ export async function uploadDirectory(
 
     const uploadEntry = async (entry: UploadPlanEntry) => {
       console.log(`Uploading ${entry.destinationPath} to gs://${BUCKET_NAME}/${entry.destinationPath}...`);
-      await bucket.upload(entry.localPath, { destination: entry.destinationPath });
+      const size = fs.statSync(entry.localPath).size;
+      const uploadOpts = size < RESUMABLE_THRESHOLD_BYTES
+        ? { destination: entry.destinationPath, resumable: false }
+        : { destination: entry.destinationPath, chunkSize: RESUMABLE_CHUNK_SIZE_BYTES };
+      await bucket.upload(entry.localPath, uploadOpts);
     };
 
     const evalsDestination = path.join(gcsPrefix, 'evals.json');
