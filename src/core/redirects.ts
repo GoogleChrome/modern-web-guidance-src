@@ -1,23 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { isKnownCategory } from './categories.ts';
-import { parseGuideMetadata, scanAllGuides } from './guide-validation.ts';
+import { isBundledGuide, parseGuideMetadata, scanAllGuides } from './guide-validation.ts';
 import { guidesDir } from './paths.ts';
-import { config } from './skills-config.ts';
 
 export const REDIRECTS_FILE = path.join(guidesDir, 'redirects.json');
 export const GUIDES_INDEX_TARGET = 'guides';
-const SLUG_SEGMENT_PATTERN = /^[a-z0-9-]+$/;
-
-/**
- * Validates that a string is a `<category>/<id>` guide slug (no leading slash, `.md`, or unknown category).
- */
-export function isValidGuideSlug(slug: string): boolean {
-  const parts = slug.split('/');
-  if (parts.length !== 2) return false;
-  const [category, id] = parts;
-  return isKnownCategory(category) && SLUG_SEGMENT_PATTERN.test(id);
-}
+export const SLUG_PATTERN = /^[a-z0-9-]+\/[a-z0-9-]+$/;
 
 /**
  * Loads and type-checks `guides/redirects.json`. Returns `{}` if the file does not exist.
@@ -48,10 +36,9 @@ export function loadRedirects(filePath = REDIRECTS_FILE): Record<string, string>
  * Returns `<category>/<id>` slugs for every guide eligible for publishing.
  */
 export function getPublishedGuideSlugs(scanDir = guidesDir): Set<string> {
-  const excluded = config.monoskill.excludeFromBundling || [];
   const slugs = new Set<string>();
   for (const inv of scanAllGuides(scanDir)) {
-    if (inv.isPublished && !excluded.includes(inv.category) && !excluded.includes(inv.name)) {
+    if (isBundledGuide(inv)) {
       slugs.add(`${inv.category}/${inv.name}`);
     }
   }
@@ -72,13 +59,9 @@ export function isPublishedGuideContent(relativePath: string, content: string | 
   if (category.startsWith('.') || name.startsWith('.') || category === 'node_modules' || name === 'node_modules') {
     return false;
   }
-  const excluded = config.monoskill.excludeFromBundling || [];
-  if (excluded.includes(category) || excluded.includes(name)) {
-    return false;
-  }
   try {
     const meta = parseGuideMetadata(content, relativePath);
-    return meta.hasGuide && !meta.draft;
+    return isBundledGuide({ category, name, isPublished: meta.hasGuide && !meta.draft });
   } catch {
     return false;
   }
@@ -86,9 +69,8 @@ export function isPublishedGuideContent(relativePath: string, content: string | 
 
 /**
  * Validates `guides/redirects.json` entries against the active published guide set:
- * - valid `<category>/<id>` slugs
- * - `from` must not collide with an active published guide
- * - `to` must resolve to an active published guide or `"guides"` (preventing chains and cycles)
+ * - `from` has `<category>/<id>` shape (allowing retired categories) and is not currently published
+ * - `to` resolves to an active published guide or `"guides"` (preventing chains and cycles)
  */
 export function validateRedirects(
   redirects: Record<string, string>,
@@ -97,8 +79,8 @@ export function validateRedirects(
   const errors: string[] = [];
 
   for (const [from, to] of Object.entries(redirects)) {
-    if (!isValidGuideSlug(from)) {
-      errors.push(`Invalid redirect source "${from}": expected "<category>/<id>" with a known category.`);
+    if (!SLUG_PATTERN.test(from)) {
+      errors.push(`Invalid redirect source "${from}": expected "<category>/<id>".`);
       continue;
     }
     if (publishedSlugs.has(from)) {
@@ -112,12 +94,8 @@ export function validateRedirects(
       errors.push(`Redirect chain/cycle detected: "${from}" -> "${to}" -> "${redirects[to]}". Point "${from}" directly to the final destination.`);
       continue;
     }
-    if (to !== GUIDES_INDEX_TARGET) {
-      if (!isValidGuideSlug(to)) {
-        errors.push(`Invalid redirect target "${to}" for "${from}": expected "<category>/<id>" or "${GUIDES_INDEX_TARGET}".`);
-      } else if (!publishedSlugs.has(to)) {
-        errors.push(`Redirect target "${to}" for "${from}" does not resolve to a published guide.`);
-      }
+    if (to !== GUIDES_INDEX_TARGET && !publishedSlugs.has(to)) {
+      errors.push(`Redirect target "${to}" for "${from}" does not resolve to a published guide (or "${GUIDES_INDEX_TARGET}").`);
     }
   }
 

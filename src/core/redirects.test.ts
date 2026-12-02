@@ -7,8 +7,8 @@ import {
   findMissingRedirects,
   getPublishedGuideSlugs,
   isPublishedGuideContent,
-  isValidGuideSlug,
   loadRedirects,
+  SLUG_PATTERN,
   validateRedirects,
 } from './redirects.ts';
 
@@ -20,14 +20,13 @@ describe('guides/redirects.json repository check', () => {
   });
 });
 
-describe('isValidGuideSlug', () => {
-  it('accepts known <category>/<id> slugs and rejects paths, suffixes, or unknown categories', () => {
-    assert.strictEqual(isValidGuideSlug('visual-design/teaser'), true);
-    assert.strictEqual(isValidGuideSlug('css/atrule-support-conditionals'), true);
-    assert.strictEqual(isValidGuideSlug('/visual-design/teaser'), false);
-    assert.strictEqual(isValidGuideSlug('visual-design/teaser.md'), false);
-    assert.strictEqual(isValidGuideSlug('not-a-category/teaser'), false);
-    assert.strictEqual(isValidGuideSlug('guides'), false);
+describe('SLUG_PATTERN', () => {
+  it('matches <category>/<id> slugs and rejects paths or extensions', () => {
+    assert.strictEqual(SLUG_PATTERN.test('visual-design/teaser'), true);
+    assert.strictEqual(SLUG_PATTERN.test('retired-category/old-guide'), true);
+    assert.strictEqual(SLUG_PATTERN.test('/visual-design/teaser'), false);
+    assert.strictEqual(SLUG_PATTERN.test('visual-design/teaser.md'), false);
+    assert.strictEqual(SLUG_PATTERN.test('guides'), false);
   });
 });
 
@@ -53,11 +52,12 @@ describe('loadRedirects', () => {
 describe('validateRedirects', () => {
   const published = new Set(['visual-design/teaser', 'js/js', 'css/css-layout']);
 
-  it('accepts active guide and guides index destinations', () => {
+  it('accepts active guide, guides index, and retired-category source slugs', () => {
     assert.deepStrictEqual(
       validateRedirects(
         {
           'visual-design/soft-edge-content-fade': 'visual-design/teaser',
+          'retired-category/moved-guide': 'css/css-layout',
           'js/removed-guide': 'guides',
         },
         published,
@@ -66,9 +66,10 @@ describe('validateRedirects', () => {
     );
   });
 
-  it('rejects active source, unknown target, self-redirect, chains, and cycles', () => {
+  it('rejects bad source shape, active source, unknown target, self-redirect, chains, and cycles', () => {
     const errs = validateRedirects(
       {
+        '/bad/leading-slash': 'css/css-layout',
         'visual-design/teaser': 'css/css-layout',
         'css/missing-target': 'css/does-not-exist',
         'css/self': 'css/self',
@@ -80,6 +81,7 @@ describe('validateRedirects', () => {
       published,
     );
 
+    assert.ok(errs.some((e) => e.includes('Invalid redirect source')));
     assert.ok(errs.some((e) => e.includes('still a published guide')));
     assert.ok(errs.some((e) => e.includes('does not resolve to a published guide')));
     assert.ok(errs.some((e) => e.includes('Self-redirect')));

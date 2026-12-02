@@ -8,6 +8,7 @@ import {
   scanAllGuides,
   type GuideInventory,
   getGuideMarkdownPath,
+  isBundledGuide,
   stripLeadingH1,
 } from "../core/guide-validation.ts";
 import {
@@ -15,7 +16,6 @@ import {
   getGuideVolatileFeatures,
 } from "../core/feature-gates.ts";
 import { isTmpFeature } from "../core/feature-parser.ts";
-import { config } from "../core/skills-config.ts";
 import { getFeatureName } from "../core/baseline.ts";
 import { rootDir, outDir } from "../core/paths.ts";
 import { CATEGORIES } from "../core/categories.ts";
@@ -165,9 +165,6 @@ function evaluateCacheHit(
       path.join(paths.cachedGuides, '_toc.yaml'),
     ];
     if (devsiteFiles.some(file => !fs.existsSync(file))) {
-      return false;
-    }
-    if (Object.keys(loadRedirects()).length > 0 && !fs.existsSync(path.join(paths.cachedGuides, '_redirects.yaml'))) {
       return false;
     }
   } else {
@@ -390,10 +387,18 @@ export async function processGuides(opts: BuildOptions): Promise<boolean> {
   const buildGuidesDir = cachePaths.cachedGuides;
 
   // 2. Scan & Hash
-  let readyGuides = guidesOpt ?? scanAllGuides().filter(inv => {
-    const excluded = config.monoskill.excludeFromBundling || [];
-    return inv.isPublished && !excluded.includes(inv.category) && !excluded.includes(inv.name);
-  });
+  let readyGuides = guidesOpt ?? scanAllGuides().filter(isBundledGuide);
+
+  const devsiteRedirects = target === 'devsite' ? loadRedirects() : {};
+  if (target === 'devsite') {
+    const publishedSlugs = !guidesOpt && !targetGuidePath
+      ? new Set(readyGuides.map(inv => `${inv.category}/${inv.name}`))
+      : getPublishedGuideSlugs();
+    const redirectErrors = validateRedirects(devsiteRedirects, publishedSlugs);
+    if (redirectErrors.length > 0) {
+      throw new Error(`Invalid guides/redirects.json:\n${redirectErrors.map((e) => `  - ${e}`).join('\n')}`);
+    }
+  }
   const currentHash = await computePipelineHash(
     readyGuides,
     target,
@@ -531,12 +536,7 @@ export async function processGuides(opts: BuildOptions): Promise<boolean> {
     const tocContent = generateGuidesTocYaml(devsiteGuides);
     fs.writeFileSync(path.join(buildGuidesDir, '_toc.yaml'), tocContent);
 
-    const redirects = loadRedirects();
-    const redirectErrors = validateRedirects(redirects, getPublishedGuideSlugs());
-    if (redirectErrors.length > 0) {
-      throw new Error(`Invalid guides/redirects.json:\n${redirectErrors.map((e) => `  - ${e}`).join('\n')}`);
-    }
-    const redirectsContent = formatDevsiteRedirectsYaml(redirects);
+    const redirectsContent = formatDevsiteRedirectsYaml(devsiteRedirects);
     if (redirectsContent) {
       fs.writeFileSync(path.join(buildGuidesDir, '_redirects.yaml'), redirectsContent);
     }

@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { gitExec } from '../core/git-utils.ts';
 import { getPublishedGuideSlugs } from '../core/redirects.ts';
-import { getRemovedPublishedSlugsSince, parseCandidateGuidePaths } from './check-redirects.ts';
+import { findMissingRedirectsSince } from './check-redirects.ts';
 
 function setupTempGitRepo(): string {
   const repoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-check-redirects-'));
@@ -26,41 +26,22 @@ function setupTempGitRepo(): string {
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, content);
   }
-  fs.writeFileSync(path.join(repoDir, 'guides/redirects.json'), '{}\n');
+  fs.writeFileSync(
+    path.join(repoDir, 'guides/redirects.json'),
+    JSON.stringify({ 'css/existing-redirected': 'css/kept-guide' }) + '\n',
+  );
   git(['add', '.']);
   git(['commit', '-m', 'base guides']);
   return repoDir;
 }
 
-describe('parseCandidateGuidePaths', () => {
-  it('handles D, M, rename, and CRLF line endings while ignoring A and non-guide paths', () => {
-    const renamePrefix = ['R', '100'].join('');
-    const output = [
-      'A\tguides/css/new-guide/guide.md\r',
-      'D\tguides/css/deleted-guide/guide.md\r',
-      'M\tguides/css/drafted-guide/guide.md',
-      `${renamePrefix}\tguides/css/old-name/guide.md\tguides/js/new-name/guide.md`,
-      'M\tguides/css/kept-guide/demo.html',
-    ].join('\n');
-
-    assert.deepStrictEqual(
-      [...parseCandidateGuidePaths(output)].sort(),
-      [
-        'guides/css/deleted-guide/guide.md',
-        'guides/css/drafted-guide/guide.md',
-        'guides/css/old-name/guide.md',
-      ],
-    );
-  });
-});
-
-describe('getRemovedPublishedSlugsSince', () => {
-  it('flags committed and uncommitted guide removals/demotions lacking redirects and ignores stubs', () => {
+describe('findMissingRedirectsSince', () => {
+  it('flags committed/uncommitted removals, demotions, and dropped redirects unless republished', () => {
     const repoDir = setupTempGitRepo();
     const git = (args: string[]) => gitExec(args, { cwd: repoDir, isolated: true });
 
     try {
-      // Uncommitted changes directly on branch matching base HEAD (`mergeBase === headSha` case):
+      // Uncommitted changes directly on branch matching base HEAD:
       // 1) Rename published guide -> replaced in working tree without redirect yet
       fs.mkdirSync(path.join(repoDir, 'guides/js/new-name'), { recursive: true });
       fs.writeFileSync(
@@ -78,31 +59,58 @@ describe('getRemovedPublishedSlugsSince', () => {
 
       const workingSlugs = getPublishedGuideSlugs(path.join(repoDir, 'guides'));
       assert.deepStrictEqual(
-        getRemovedPublishedSlugsSince('main', workingSlugs, { repoDir }),
+        findMissingRedirectsSince(
+          'main',
+          workingSlugs,
+          { 'css/existing-redirected': 'css/kept-guide' },
+          { repoDir },
+        ),
         ['css/demoted-guide', 'css/renamed-guide'],
       );
 
-      // Adding redirects on disk resolves them even before committing
-      fs.writeFileSync(
-        path.join(repoDir, 'guides/redirects.json'),
-        JSON.stringify({
-          'css/renamed-guide': 'js/new-name',
-          'css/demoted-guide': 'guides',
-        }),
-      );
+      // Dropping an existing redirect from redirects.json without touching any guide.md still fails
       assert.deepStrictEqual(
-        getRemovedPublishedSlugsSince('main', workingSlugs, { repoDir }),
+        findMissingRedirectsSince(
+          'main',
+          workingSlugs,
+          { 'css/renamed-guide': 'js/new-name', 'css/demoted-guide': 'guides' },
+          { repoDir },
+        ),
+        ['css/existing-redirected'],
+      );
+
+      // Keeping the existing redirect (or republishing that slug) satisfies the check
+      assert.deepStrictEqual(
+        findMissingRedirectsSince(
+          'main',
+          workingSlugs,
+          {
+            'css/existing-redirected': 'css/kept-guide',
+            'css/renamed-guide': 'js/new-name',
+            'css/demoted-guide': 'guides',
+          },
+          { repoDir },
+        ),
+        [],
+      );
+      const republishedSlugs = new Set([...workingSlugs, 'css/existing-redirected']);
+      assert.deepStrictEqual(
+        findMissingRedirectsSince(
+          'main',
+          republishedSlugs,
+          { 'css/renamed-guide': 'js/new-name', 'css/demoted-guide': 'guides' },
+          { repoDir },
+        ),
         [],
       );
 
-      // Committed removal on a feature branch vs main still fires if redirects are absent
+      // Committed removal on a feature branch vs main still fires
       git(['checkout', '-b', 'pr-branch']);
-      fs.writeFileSync(path.join(repoDir, 'guides/redirects.json'), '{}\n');
       git(['add', '-A']);
       git(['commit', '-m', 'remove without redirects']);
       assert.deepStrictEqual(
-        getRemovedPublishedSlugsSince('main', workingSlugs, { repoDir }),
-        ['css/demoted-guide', 'css/renamed-guide'],
+        findMissingRedirectsSince('main', workingSlugs, {}, { repoDir }),
+        ['css/demoted-guide', 'css/existing-redirected', 'css/renamed-guide'],
       );
     } finally {
       fs.rmSync(repoDir, { recursive: true, force: true });
