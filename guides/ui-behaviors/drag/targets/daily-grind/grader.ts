@@ -865,7 +865,14 @@ test.describe('drag Target Grader', () => {
           );
           let idx = 0;
           for (const el of candidates) {
-            if (el.hasAttribute('data-drag-handle')) continue;
+            if (
+              el.hasAttribute('data-drag-handle') ||
+              el.hasAttribute('data-grader-handle') ||
+              (el as HTMLButtonElement).disabled ||
+              el.getAttribute('aria-disabled') === 'true'
+            ) {
+              continue;
+            }
             const hasMoveAttr =
               (el.hasAttribute('data-move') ||
                 el.hasAttribute('data-move-action') ||
