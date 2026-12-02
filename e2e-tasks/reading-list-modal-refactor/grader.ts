@@ -123,11 +123,29 @@ test.describe('E2E: reading-list-modal-refactor (devtools-times)', () => {
     // Pick a viewport point strictly outside the visible panel box
     const clickPoint = await page.evaluate(() => {
       const dialog = document.querySelector('dialog:modal, dialog[open]') as HTMLElement | null;
-      const panel =
-        dialog ??
-        (Array.from(document.querySelectorAll('h1, h2, h3'))
-          .find((h) => h.textContent?.includes('Your Reading List'))
-          ?.closest('div.bg-white, section, aside, [role="dialog"]') as HTMLElement | null);
+      const findInnerPanel = (): HTMLElement | null => {
+        const heading = Array.from(document.querySelectorAll('h1, h2, h3')).find((h) =>
+          h.textContent?.includes('Your Reading List'),
+        );
+        if (!heading) return null;
+        let cur: HTMLElement | null = heading.parentElement;
+        while (cur && cur !== document.body && cur !== dialog) {
+          const r = cur.getBoundingClientRect();
+          if (r.width > 0 && r.width < window.innerWidth * 0.95) {
+            return cur;
+          }
+          cur = cur.parentElement;
+        }
+        return heading.closest('div.bg-white, section, aside, [role="dialog"]') as HTMLElement | null;
+      };
+
+      const dialogRect = dialog?.getBoundingClientRect();
+      const dialogCoversViewport =
+        Boolean(dialogRect) &&
+        dialogRect!.width >= window.innerWidth * 0.95 &&
+        dialogRect!.height >= window.innerHeight * 0.95;
+
+      const panel = dialog && !dialogCoversViewport ? dialog : findInnerPanel();
       if (!panel) return null;
       const rect = panel.getBoundingClientRect();
       const candidates = [
