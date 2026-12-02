@@ -14,7 +14,7 @@ guides:
 
 # Responsive Disclosure
 
-Adapt a single DOM subtree between static inline content and progressive disclosure (`<details>`, `[popover]`, or modal `<dialog>`) based on the container's available inline space using CSS Container Queries.
+Adapt a single DOM subtree between static inline content and progressive disclosure based on the container's available inline space.
 
 ## Choosing a disclosure primitive
 
