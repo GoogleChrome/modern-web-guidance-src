@@ -195,7 +195,9 @@ test.describe(`Declarative Dialog and Popover Expectations: ${demoName}`, () => 
       if (hasPopoverPolyfill) {
         const conditionMet = scripts.some(
           s =>
-            /['"]popover['"]\s*in\s*HTMLElement\.prototype/.test(s) &&
+            (/['"]popover['"]\s*in\s*HTMLElement\.prototype/.test(s) ||
+              /Object\.hasOwn\(\s*HTMLElement\.prototype\s*,\s*['"]popover['"]\s*\)/.test(s) ||
+              /HTMLElement\.prototype\.hasOwnProperty\(\s*['"]popover['"]\s*\)/.test(s)) &&
             (/\bif\s*\(/.test(s) || /\?/.test(s))
         );
         expect(conditionMet).toBe(true);
