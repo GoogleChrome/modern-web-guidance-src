@@ -5,7 +5,8 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { spawnSync } from 'child_process';
-import { reconcileAndUploadManifest, uploadDirectory } from './upload-suite.ts';
+import { IdempotencyStrategy } from '@google-cloud/storage';
+import { createStorageOptions, reconcileAndUploadManifest, uploadDirectory } from './upload-suite.ts';
 import { generateExportHtml } from './lib/trajectory-export.ts';
 import { generateTransientPackage } from './run-suite.ts';
 
@@ -96,6 +97,82 @@ describe('uploadDirectory fail-closed & staging guard', () => {
       );
       assert.strictEqual(uploadCalls, 0);
     });
+  });
+
+  test('bounds upload concurrency and starts evals.json only after all primary files finish', async () => {
+    await withTempDir(async (dir) => {
+      const runDir = path.join(dir, '1', 'guide-a', 'task', 'guided');
+      fs.mkdirSync(runDir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'evals.json'), '{"results":{}}', 'utf8');
+      fs.writeFileSync(path.join(runDir, 'session-1.html'), '<html>ok</html>', 'utf8');
+      fs.writeFileSync(path.join(runDir, 'agent.patch'), 'diff --git a/x b/x\n', 'utf8');
+      fs.writeFileSync(path.join(runDir, 'chat_log.txt'), 'ok\n', 'utf8');
+      fs.writeFileSync(path.join(runDir, 'modern-web.log'), 'ok\n', 'utf8');
+
+      let inFlight = 0;
+      let maxInFlight = 0;
+      let primaryFinished = 0;
+      let primaryFinishedWhenEvalsStarted = -1;
+
+      const fakeBucket = {
+        async upload(_localPath: string, opts: { destination: string }) {
+          if (opts.destination === 'suite-cap/evals.json') {
+            primaryFinishedWhenEvalsStarted = primaryFinished;
+          }
+          inFlight++;
+          maxInFlight = Math.max(maxInFlight, inFlight);
+          try {
+            await new Promise(resolve => setTimeout(resolve, 10));
+            if (opts.destination !== 'suite-cap/evals.json') {
+              primaryFinished++;
+            }
+          } finally {
+            inFlight--;
+          }
+        },
+      };
+
+      const stats = await uploadDirectory(fakeBucket, dir, 'suite-cap', false, {
+        extraSecrets: [],
+        concurrency: 2,
+      });
+
+      assert.strictEqual(stats.uploaded, 5);
+      assert.strictEqual(maxInFlight, 2);
+      assert.strictEqual(primaryFinishedWhenEvalsStarted, 4);
+    });
+  });
+
+  test('does not upload evals.json when a primary file upload fails', async () => {
+    await withTempDir(async (dir) => {
+      const runDir = path.join(dir, '1', 'guide-a', 'task', 'guided');
+      fs.mkdirSync(runDir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'evals.json'), '{"results":{}}', 'utf8');
+      fs.writeFileSync(path.join(runDir, 'session-1.html'), '<html>ok</html>', 'utf8');
+
+      const uploaded: string[] = [];
+      const fakeBucket = {
+        async upload(_localPath: string, opts: { destination: string }) {
+          if (opts.destination.endsWith('session-1.html')) {
+            throw new Error('socket hang up');
+          }
+          uploaded.push(opts.destination);
+        },
+      };
+
+      await assert.rejects(
+        () => uploadDirectory(fakeBucket, dir, 'suite-fail', false, { extraSecrets: [] }),
+        /socket hang up/,
+      );
+      assert.deepEqual(uploaded, []);
+    });
+  });
+
+  test('configures GCS Storage with RetryAlways and maxRetries 3', () => {
+    const opts = createStorageOptions();
+    assert.strictEqual(opts.retryOptions?.autoRetry, true);
+    assert.strictEqual(opts.retryOptions?.idempotencyStrategy, IdempotencyStrategy.RetryAlways);
+    assert.strictEqual(opts.retryOptions?.maxRetries, 3);
   });
 });
 
