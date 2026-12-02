@@ -40,7 +40,7 @@
       accent-color: var(--accent);
     }
 
-    :where(a, button, input, select, textarea, summary):focus-visible {
+    :where(a, button, input, select, textarea, summary, .disclosure-details):focus-visible {
       outline: 3px solid var(--focus-ring);
       outline-offset: 2px;
     }
@@ -753,6 +753,14 @@
       }
     }
 
+    /* The polyfill has no top layer, so keep its open panels in the stage flow. */
+    .popover-content.\:popover-open,
+    .unifying-panel.\:popover-open {
+      position: static;
+      inset: auto;
+      margin: 0;
+    }
+
     @media (forced-colors: active) {
       .popover-content:is(:popover-open, .\:popover-open),
       .unifying-panel:is(:popover-open, .\:popover-open),
@@ -802,7 +810,7 @@
         <div id="details-stage" class="demo-stage details-stage">
           <div class="stage-pad">
             <div class="details-grid">
-              <details class="disclosure-details" open>
+              <details class="disclosure-details" tabindex="-1" open>
                 <summary>Secondary Section A</summary>
                 <div class="content-block">
                   <span class="block-label">Section A</span>
@@ -810,7 +818,7 @@
                 </div>
               </details>
 
-              <details class="disclosure-details">
+              <details class="disclosure-details" tabindex="-1">
                 <summary>Secondary Section B</summary>
                 <div class="content-block">
                   <span class="block-label">Section B</span>
@@ -972,9 +980,6 @@
           Unifying pattern: a single DOM with no domain assumptions adapts across narrow
           (<code>&lt; 420px</code> popover) and wide (<code>&gt;= 420px</code> inline) container thresholds,
           hiding the trigger when static.
-        </p>
-        <p>
-          <strong>Caveat:</strong> The narrow popover demo requires native Popover API support. With the polyfill it can't reach the top layer, so it is clipped by the resizable stage and the demo is not usable at narrow widths. This pattern can still be used with the polyfill when the popover's containing block is the viewport.
         </p>
       </div>
 
@@ -1144,11 +1149,32 @@
     // =========================================================================
     // 1. Static to details
     // =========================================================================
+    const detailsStage = document.getElementById('details-stage');
+    let focusedSummary = null;
+    detailsStage.addEventListener('focusin', (event) => {
+      if (event.target instanceof HTMLElement && event.target.tagName === 'SUMMARY') {
+        focusedSummary = event.target;
+      }
+    });
+    detailsStage.addEventListener('focusout', (event) => {
+      if (event.target === focusedSummary &&
+          (event.relatedTarget || getComputedStyle(focusedSummary).display !== 'none')) {
+        focusedSummary = null;
+      }
+    });
+
     bindStageControls(
       'details-stage',
       (w) => (w >= 520
         ? (CSS.supports('selector(details::details-content)') ? 'Wide (Static)' : 'Wide (Details)')
-        : 'Narrow (Details)')
+        : 'Narrow (Details)'),
+      (mode) => {
+        if (mode === 'Wide (Static)' && focusedSummary &&
+            (document.activeElement === focusedSummary || document.activeElement === document.body)) {
+          focusedSummary.parentElement.focus({ preventScroll: true });
+          focusedSummary = null;
+        }
+      }
     );
 
     // =========================================================================

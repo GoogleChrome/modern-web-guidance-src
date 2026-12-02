@@ -1,9 +1,10 @@
 - The responsive disclosure container sets `container-type: inline-size` (or `size`) and uses `@container` queries to switch between static inline presentation and collapsed disclosure.
 - Content is rendered in a single DOM subtree without duplicating separate static and disclosure copies of the same content.
-- The disclosure trigger button is visible below the container query threshold and hidden (`display: none`) when the content is displayed statically.
+- For disclosure patterns with a trigger button, the button is visible below the container query threshold and hidden (`display: none`) when the content is displayed statically.
 - For inline secondary disclosure using `<details>`, each `<details>` element places `<summary>` as its first child without interactive controls or headings inside `<summary>`.
 - For inline secondary disclosure using `<details>`, the content is visible and the summary is hidden above the threshold without changing the `open` state.
 - For inline secondary disclosure using `<details>`, the narrow open or closed state is preserved when returning below the threshold.
+- When a focused `<summary>` is hidden as the container widens, focus moves to a visible element.
 - When `::details-content` is unsupported, the summary remains visible and the content remains a disclosure at all container widths.
 - For transient disclosure using `[popover]`, the panel uses the `popover` attribute, is invoked by a trigger button with `popovertarget`, and overrides positioning via `@container` to render statically inline above the threshold.
 - The `[popover]` trigger button updates `aria-expanded` to reflect open or closed state via the `toggle` event.
