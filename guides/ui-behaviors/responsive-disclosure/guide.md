@@ -38,7 +38,7 @@ MANDATORY: Define `container-type: inline-size` on the host wrapper so the discl
 
 Choose the threshold based on when the static content fits comfortably without wrapping or clipping. Where a JavaScript handoff is needed, use the same threshold.
 
-For the popover and dialog JavaScript handoffs, attach a single `ResizeObserver` to the container wrapper and measure `entry.contentBoxSize[0].inlineSize` so threshold checks match `@container (inline-size)` pixel-for-pixel. Only run state transitions when crossing between narrow and wide; before altering disclosure state across a breakpoint, capture `document.activeElement` if it lies inside the disclosed subtree and restore it afterward with `.focus({ preventScroll: true })` if focus moved.
+For the popover and dialog JavaScript handoffs, attach a single `ResizeObserver` to the container wrapper and measure `entry.contentBoxSize[0].inlineSize` so threshold checks match `@container (inline-size)` pixel-for-pixel. Only run state transitions when crossing between narrow and wide.
 
 ## Static to `<details>`
 
@@ -52,7 +52,7 @@ If resizing can hide a focused summary or a focused descendant of closed content
 
 Use `popover="auto"` with a `popovertarget` trigger for short, transient, light-dismiss panels. Give the trigger `popovertarget`, `aria-controls`, and an initial `aria-expanded="false"`, keep the panel inside the container-query host, and add an internal close button (`popovertargetaction="hide"`) that is hidden when wide. Sync `aria-expanded` on the trigger from `event.newState === 'open'` in the panel's `toggle` event.
 
-Scope any narrow `display` override on the `[popover]` element to `:popover-open` so closed popovers stay hidden. In the wide `@container` block, hide the trigger and internal close button with `display: none`, undo the UA `[popover]` chrome, and set the wide layout `display` using at least `(0, 2, 0)` specificity (such as `.panel[popover]`) so it overrides the UA `[popover]:not(:popover-open)` `display: none` rule:
+Scope any narrow `display` override on the `[popover]` element to `:popover-open` so closed popovers stay hidden. In the wide `@container` block, hide the trigger and internal close button with `display: none`, undo the UA `[popover]` chrome, and set the wide layout `display` using at least `(0, 2, 0)` specificity (such as `.panel[popover]`) so it overrides the UA `[popover]:not(:popover-open)` `display: none` rule. Use `display: contents` if the panel does not need its own layout box:
 
 ```css
 @container (inline-size >= 500px) { /* Example threshold */
@@ -68,7 +68,7 @@ Scope any narrow `display` override on the `[popover]` element to `:popover-open
 }
 ```
 
-When crossing the threshold in the `ResizeObserver`, detect whether the popover is open via `el.matches(':popover-open')`. Call `hidePopover()` when widening if it is open so it exits the top layer cleanly, call `showPopover()` when narrowing if a descendant held focus and it is not already open, and restore focus with `{ preventScroll: true }`.
+When widening, call `hidePopover()` if the popover is open so it exits the top layer and the closed panel displays inline. Do not reopen it when narrowing: the closed popover becomes a disclosure again. If resizing would hide the focused trigger or close button, move focus to an appropriate visible element; if narrowing would hide a focused descendant of the closed panel, move focus to the trigger. Preserve focus on a descendant that remains visible when widening.
 
 ## Static to modal `<dialog>` drawer
 

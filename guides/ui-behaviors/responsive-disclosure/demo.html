@@ -987,7 +987,7 @@
       <div class="stage-resizer" data-resizer-for="unifying-stage">
         <div id="unifying-stage" class="demo-stage unifying-stage">
           <div class="stage-pad">
-            <div class="unifying-host">
+            <div class="unifying-host" tabindex="-1">
               <div class="unifying-header">
                 <div class="content-block">
                   <span class="block-label">Host</span>
@@ -1057,7 +1057,26 @@
     }
 
     function isPopoverOpen(el) {
-      return el.matches(':popover-open');
+      return el.matches(':is(:popover-open, .\\:popover-open)');
+    }
+
+    function preserveFocusWhenHidden(stage, trigger, panel, inlineTarget) {
+      stage.addEventListener('focusout', (event) => {
+        const focused = event.target;
+        if (event.relatedTarget || !(focused instanceof HTMLElement) ||
+            (focused !== trigger && !panel.contains(focused))) return;
+
+        requestAnimationFrame(() => {
+          if (document.activeElement !== document.body) return;
+          const triggerVisible = getComputedStyle(trigger).display !== 'none';
+          const hidden = triggerVisible
+            ? panel.contains(focused) && !isPopoverOpen(panel)
+            : !focused.getClientRects().length;
+          if (!hidden) return;
+          const target = triggerVisible ? trigger : inlineTarget;
+          target.focus({ preventScroll: true });
+        });
+      });
     }
 
     function bindStageControls(stageId, getMode, onModeChange) {
@@ -1137,6 +1156,13 @@
     const popoverPanel = document.getElementById('popover-panel');
     const popoverFeedback = document.getElementById('popover-feedback');
 
+    preserveFocusWhenHidden(
+      document.getElementById('popover-stage'),
+      popoverTrigger,
+      popoverPanel,
+      popoverPanel.querySelector('[data-panel-action]')
+    );
+
     popoverPanel.addEventListener('toggle', (event) => {
       popoverTrigger.setAttribute('aria-expanded', String(event.newState === 'open'));
     });
@@ -1159,14 +1185,11 @@
 
         if (isWide) {
           if (isPopoverOpen(popoverPanel)) {
-            popoverPanel.hidePopover?.();
+            popoverPanel.hidePopover();
           }
-        } else if (focusedEl && !isPopoverOpen(popoverPanel)) {
-          popoverPanel.showPopover?.();
-        }
-
-        if (focusedEl && document.activeElement !== focusedEl) {
-          focusedEl.focus({ preventScroll: true });
+          if (focusedEl && focusedEl.getClientRects().length && document.activeElement !== focusedEl) {
+            focusedEl.focus({ preventScroll: true });
+          }
         }
       }
     );
@@ -1223,6 +1246,13 @@
     const unifyingTrigger = document.getElementById('unifying-trigger');
     const unifyingPanel = document.getElementById('unifying-panel');
 
+    preserveFocusWhenHidden(
+      document.getElementById('unifying-stage'),
+      unifyingTrigger,
+      unifyingPanel,
+      document.querySelector('.unifying-host')
+    );
+
     unifyingPanel.addEventListener('toggle', (event) => {
       unifyingTrigger.setAttribute('aria-expanded', String(event.newState === 'open'));
     });
@@ -1235,18 +1265,10 @@
       },
       (mode) => {
         const isStatic = !mode.startsWith('Narrow');
-        const focusedEl = unifyingPanel.contains(document.activeElement) ? document.activeElement : null;
-
         if (isStatic) {
           if (isPopoverOpen(unifyingPanel)) {
-            unifyingPanel.hidePopover?.();
+            unifyingPanel.hidePopover();
           }
-        } else if (focusedEl && !isPopoverOpen(unifyingPanel)) {
-          unifyingPanel.showPopover?.();
-        }
-
-        if (focusedEl && document.activeElement !== focusedEl) {
-          focusedEl.focus({ preventScroll: true });
         }
       }
     );

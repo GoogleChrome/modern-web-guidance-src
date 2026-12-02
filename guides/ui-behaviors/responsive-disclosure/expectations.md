@@ -8,6 +8,9 @@
 - For transient disclosure using `[popover]`, the panel uses the `popover` attribute, is invoked by a trigger button with `popovertarget`, and overrides positioning via `@container` to render statically inline above the threshold.
 - The `[popover]` trigger button updates `aria-expanded` to reflect open or closed state via the `toggle` event.
 - An open popover closes (`hidePopover()`) when the container widens past the threshold.
+- A closed popover remains closed when the container narrows past the threshold.
+- When a focused descendant remains visible as an open popover closes on widening, it retains focus.
+- When narrowing hides a focused descendant of a closed popover, focus moves to the disclosure trigger.
 - For modal drawer disclosure using `<dialog>`, the trigger button opens `<dialog>` via `.showModal()` below the threshold, updates `aria-expanded` on open and close, and closes via a native `<form method="dialog">` (or `formmethod="dialog"`), `Escape`, or backdrop dismissal.
 - When a `<dialog>` drawer widens past the threshold, an open modal closes (`.close()`) and focus on an active descendant control is preserved across the transition.
 - Keyboard focus on disclosure controls uses `:focus-visible` outlines.
