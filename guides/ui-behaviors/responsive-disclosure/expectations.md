@@ -1,23 +1,22 @@
 - The responsive disclosure container sets `container-type: inline-size` (or `size`) and uses `@container` queries to switch between static inline presentation and collapsed disclosure.
 - Content is rendered in a single DOM subtree without duplicating separate static and disclosure copies of the same content.
 - For disclosure patterns with a trigger button, the button is visible below the container query threshold and hidden (`display: none`) when the content is displayed statically.
+- When a breakpoint transition hides a focused control, focus moves to a visible element.
 - For inline secondary disclosure using `<details>`, each `<details>` element places `<summary>` as its first child without interactive controls or headings inside `<summary>`.
 - For inline secondary disclosure using `<details>`, the content is visible and the summary is hidden above the threshold without changing the `open` state.
 - For inline secondary disclosure using `<details>`, the narrow open or closed state is preserved when returning below the threshold.
-- When a focused `<summary>` is hidden as the container widens, focus moves to a visible element.
 - When `::details-content` is unsupported, the summary remains visible and the content remains a disclosure at all container widths.
 - For transient disclosure using `[popover]`, the panel uses the `popover` attribute, is invoked by a trigger button with `popovertarget`, and overrides positioning via `@container` to render statically inline above the threshold.
 - The `[popover]` trigger button updates `aria-expanded` to reflect open or closed state via the `toggle` event.
-- An open popover closes (`hidePopover()`) when the container widens past the threshold.
+- When the container widens past the threshold, any open popover or modal dialog closes with `hidePopover()` or `.close()`, respectively.
 - A closed popover remains closed when the container narrows past the threshold.
-- When a focused descendant remains visible as an open popover closes on widening, it retains focus.
+- When a popover or modal dialog closes on widening, a focused content descendant that remains visible retains focus.
 - When narrowing hides a focused descendant of a closed popover, focus moves to the disclosure trigger.
 - For modal drawer disclosure using `<dialog>`, the trigger button opens `<dialog>` via `.showModal()` below the threshold, updates `aria-expanded` on open and close, and closes via a native `<form method="dialog">` (or `formmethod="dialog"`), `Escape`, or backdrop dismissal.
-- When a `<dialog>` drawer widens past the threshold, an open modal closes (`.close()`) and focus on an active descendant control is preserved across the transition.
 - Above the threshold, the shared content is outside the closed `<dialog>` and is not exposed as a dialog.
 - Below the threshold, the shared content is inside the `<dialog>`.
 - When narrowing moves focused inline content into the `<dialog>`, the dialog opens modally and the focused descendant retains focus.
-- Input values in the shared content survive moves between the inline container and the dialog.
+- When the shared content includes inputs, their values survive moves between the inline container and the dialog.
 - When `moveBefore()` is supported, the shared content is moved with `moveBefore()`.
 - When `moveBefore()` is unsupported and the shared content is moved, focus on a descendant is restored after the move.
 - Keyboard focus on disclosure controls uses `:focus-visible` outlines.
