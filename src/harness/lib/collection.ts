@@ -5,7 +5,7 @@ import os from 'os';
 import { stripVTControlCharacters } from 'util';
 import { collectGuidesUsed, collectGuidanceToolsUsed, hasTrajectoryGuideLeak } from './guide-usage.ts';
 import { type SuiteConfig } from '../config.ts';
-import { getTaskMap, resolveTaskGraderPath } from '../../core/guide-validation.ts';
+import { getAllTaskMap, resolveTaskGraderPath } from '../../core/guide-validation.ts';
 import { getGraderScriptContent, isEnoent } from './agent-shared.ts';
 import { rootDir } from '../../core/paths.ts';
 import { extractTestTitles } from '../../core/grader-coverage.ts';
@@ -293,7 +293,7 @@ function setupGraderForTask(
     return null;
   }
 
-  const gradeScript = getGraderScriptContent(dir, ctx.graderPath, ctx.guide, ctx.taskInfo.baselineTarget);
+  const gradeScript = getGraderScriptContent(dir, ctx.graderPath, ctx.guide, ctx.taskInfo.baselineTarget, ctx.taskInfo.baseApp);
   const relativeId = path.relative(resultsDir, dir); // e.g. "1/guideName/guided"
   fs.writeFileSync(path.join(dir, 'grade.mjs'), gradeScript);
 
@@ -352,7 +352,7 @@ async function executeParallelGrading(resultsDir: string, pnpmWorkspacePackages:
   console.log(`✅ Completed parallel grading pass\n`);
 }
 
-async function collectGuideUsage(dir: string, runType: string, guideName: string) {
+async function collectGuideUsage(dir: string, runType: string, guideName: string, expectedGuides?: string[]) {
   let guidesUsedResult: string[] = [];
   let retrievedGuides: string[] = [];
   let fileReadGuides: string[] = [];
@@ -364,13 +364,17 @@ async function collectGuideUsage(dir: string, runType: string, guideName: string
     fileReadGuides = usage.fileReadGuides;
     guidesUsedResult = [...new Set([...retrievedGuides, ...fileReadGuides])];
     guidanceToolsUsedResult = await collectGuidanceToolsUsed(dir);
-  } else if (runType === 'unguided' && hasTrajectoryGuideLeak(dir, guideName)) {
-    const usage = await collectGuidesUsed(dir);
-    retrievedGuides = usage.retrievedGuides;
-    fileReadGuides = usage.fileReadGuides;
-    guidesUsedResult = [...new Set([...retrievedGuides, ...fileReadGuides, guideName])];
-    const tools = await collectGuidanceToolsUsed(dir);
-    guidanceToolsUsedResult = [...new Set([...tools, 'modern-web-guidance'])];
+  } else if (runType === 'unguided') {
+    const leakTargets = expectedGuides && expectedGuides.length > 0 ? expectedGuides : [guideName];
+    const leaked = leakTargets.filter(g => hasTrajectoryGuideLeak(dir, g));
+    if (leaked.length > 0) {
+      const usage = await collectGuidesUsed(dir);
+      retrievedGuides = usage.retrievedGuides;
+      fileReadGuides = usage.fileReadGuides;
+      guidesUsedResult = [...new Set([...retrievedGuides, ...fileReadGuides, ...leaked])];
+      const tools = await collectGuidanceToolsUsed(dir);
+      guidanceToolsUsedResult = [...new Set([...tools, 'modern-web-guidance'])];
+    }
   }
 
   return { guidesUsedResult, retrievedGuides, fileReadGuides, guidanceToolsUsedResult };
@@ -593,9 +597,10 @@ async function collectTaskRunEntry(
   ctx: TaskRunContext,
   runNumber: number
 ): Promise<{ testName: string; payload: any }> {
-  const usage = await collectGuideUsage(dir, ctx.runType, ctx.guide);
+  const usage = await collectGuideUsage(dir, ctx.runType, ctx.guide, ctx.taskInfo.expectedGuides);
 
-  const taskCategory = path.basename(path.dirname(ctx.taskInfo.guideDir));
+  const isE2E = Array.isArray(ctx.taskInfo.expectedGuides);
+  const taskCategory = isE2E ? 'e2e' : path.basename(path.dirname(ctx.taskInfo.guideDir));
   const expectedToolPrefixes = ['modern-web'];
 
   const scenarioResults = evaluateScenarioResults(
@@ -621,6 +626,8 @@ async function collectTaskRunEntry(
     guidanceToolsUsed: usage.guidanceToolsUsedResult,
     discipline: taskCategory,
     expectedToolPrefixes,
+    ...(Array.isArray(ctx.taskInfo.expectedGuides) ? { expectedGuides: ctx.taskInfo.expectedGuides } : {}),
+    ...(typeof ctx.taskInfo.shouldActivate === 'boolean' ? { shouldActivate: ctx.taskInfo.shouldActivate } : {}),
     guideName: ctx.guide,
     baseApp: ctx.taskInfo.baseApp,
     taskName: ctx.taskName,
@@ -683,7 +690,7 @@ async function collectAllResults(
 }
 
 export async function collectResults(resultsDir: string, suiteConfig?: SuiteConfig) {
-  const taskMap = getTaskMap();
+  const taskMap = getAllTaskMap();
   const runDirs = getRunNumberDirs(resultsDir);
 
   const graderPackages = prepareGradersForRuns(resultsDir, runDirs, taskMap);

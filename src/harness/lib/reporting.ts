@@ -37,6 +37,32 @@ export function generateMarkdownReport(metrics: Metrics, allResults: Record<stri
 
 `;
 
+  if (summary.multiGuideRecallRate !== undefined || summary.guidedBuckets || summary.unguidedBuckets) {
+    const funnelParts: string[] = [];
+    if (summary.toolActivationRate !== undefined) {
+      funnelParts.push(`**Skill Activation:** ${summary.toolActivationRate}%`);
+    }
+    if (summary.multiGuideRecallRate !== undefined) {
+      funnelParts.push(`**Multi-Guide Search Recall:** ${summary.multiGuideRecallRate}%`);
+    }
+    if (funnelParts.length > 0) {
+      md += `${funnelParts.join(' | ')}\n\n`;
+    }
+    if (summary.guidedBuckets || summary.unguidedBuckets) {
+      const formatBucket = (b?: { passed: number; total: number; rate: number }) =>
+        b ? `${b.rate}% (${b.passed}/${b.total})` : '—';
+      md += `| Bucket | Unguided | Guided |\n|---|---|---|\n`;
+      for (const [key, label] of [['func', 'Functional (`[func]`)'], ['mwg', 'Modern Best Practices (`[mwg:*]`)'], ['reg', 'Zero-Regression (`[reg]`)']] as const) {
+        const u = summary.unguidedBuckets?.[key];
+        const g = summary.guidedBuckets?.[key];
+        if (u || g) {
+          md += `| ${label} | ${formatBucket(u)} | ${formatBucket(g)} |\n`;
+        }
+      }
+      md += '\n';
+    }
+  }
+
   const seenPrefixes = new Set<string>();
   const prefixes: string[] = [];
   for (const name of sortedKeys) {
@@ -74,6 +100,17 @@ export function generateMarkdownReport(metrics: Metrics, allResults: Record<stri
       }
     }
 
+    if (guidedDisplay?.expectedGuides && guidedDisplay.expectedGuides.length > 0) {
+      const used = new Set(guidedDisplay.guidesUsed || []);
+      const matched = guidedDisplay.expectedGuides.filter(g => used.has(g));
+      const missed = guidedDisplay.expectedGuides.filter(g => !used.has(g));
+      const recallPct = Math.round((matched.length / guidedDisplay.expectedGuides.length) * 100);
+      md += `**Multi-Guide Search Recall:** ${matched.length}/${guidedDisplay.expectedGuides.length} (${recallPct}%)`;
+      if (missed.length > 0) {
+        md += ` — missed: ${missed.join(', ')}`;
+      }
+      md += '\n\n';
+    }
     if (guidedDisplay?.guidesUsed && guidedDisplay.guidesUsed.length > 0) {
       md += `**Guides Consumed:** ${guidedDisplay.guidesUsed.join(', ')}\n\n`;
     }

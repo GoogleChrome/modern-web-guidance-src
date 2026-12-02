@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { parseExpectations, validateHtmlTags, validateHeadings, validateGuideTitle, validateBaselineClaims, validateGuide, inventoryGuide, classifyGuide, scanAllGuides, getSupportedBaseApps, extractH1Heading, extractAllH1Headings, stripAllComments, checkOriginTrialGraduations, detectEvals, parseGuideMetadata, getPendingGuideStage, ProjectStatus, type GuideInventory, validateCallouts, validatePendingGuideRefs, validateCategory, validateHeadingHtmlTags, validateSecureSrc, validateCodeFences, validateAnchorLinks } from './guide-validation.ts';
+import { parseExpectations, validateHtmlTags, validateHeadings, validateGuideTitle, validateBaselineClaims, validateGuide, inventoryGuide, classifyGuide, scanAllGuides, getSupportedBaseApps, getE2ETaskMap, resolveTaskGraderPath, extractH1Heading, extractAllH1Headings, stripAllComments, checkOriginTrialGraduations, detectEvals, parseGuideMetadata, getPendingGuideStage, ProjectStatus, type GuideInventory, validateCallouts, validatePendingGuideRefs, validateCategory, validateHeadingHtmlTags, validateSecureSrc, validateCodeFences, validateAnchorLinks } from './guide-validation.ts';
 import { extractFeatureIds } from './feature-parser.ts';
 import { maskComments, validateMacros } from './macros.ts';
 import { guidesDir } from './paths.ts';
@@ -1307,6 +1307,58 @@ describe('validateAnchorLinks', () => {
     const errors = validateAnchorLinks(md, 'guide.md');
     assert.strictEqual(errors.length, 1);
     assert.match(errors[0], /Unresolved anchor "#non-existent-section"/);
+  });
+});
+
+describe('getE2ETaskMap', () => {
+  test('parses E2E task frontmatter and resolves task grader path', () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-e2e-tasks-'));
+    try {
+      const taskDir = path.join(tmpRoot, 'reading-list-modal-refactor');
+      fs.mkdirSync(taskDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(taskDir, 'task.md'),
+        `---
+id: reading-list-modal-refactor
+base_app: devtools-times
+expected_guides:
+  - dialog
+  - light-dismiss-a-dialog
+should_activate: true
+baseline_target: widely
+origin: "modal refactor"
+---
+Refactor the Reading List flyout into a proper modal dialog.
+`,
+      );
+      fs.writeFileSync(path.join(taskDir, 'grader.ts'), '// grader');
+
+      const map = getE2ETaskMap(tmpRoot);
+      assert.strictEqual(map.size, 1);
+      const info = map.get('reading-list-modal-refactor/devtools-times');
+      assert.ok(info);
+      assert.strictEqual(info.baseApp, 'devtools-times');
+      assert.strictEqual(info.prompt, 'Refactor the Reading List flyout into a proper modal dialog.');
+      assert.deepStrictEqual(info.expectedGuides, ['dialog', 'light-dismiss-a-dialog']);
+      assert.strictEqual(info.shouldActivate, true);
+      assert.strictEqual(info.baselineTarget, 'widely');
+      assert.strictEqual(info.origin, 'modal refactor');
+      assert.strictEqual(resolveTaskGraderPath(info, 'devtools-times'), path.join(taskDir, 'grader.ts'));
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  test('throws when base_app frontmatter field is missing', () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-e2e-invalid-'));
+    try {
+      const taskDir = path.join(tmpRoot, 'broken-task');
+      fs.mkdirSync(taskDir, { recursive: true });
+      fs.writeFileSync(path.join(taskDir, 'task.md'), '---\nid: broken-task\n---\nPrompt body\n');
+      assert.throws(() => getE2ETaskMap(tmpRoot), /missing required frontmatter field "base_app"/);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
   });
 });
 
