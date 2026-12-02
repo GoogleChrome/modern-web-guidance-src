@@ -6,7 +6,8 @@
   <title>Responsive Disclosure Demo</title>
   <style>
     @layer reset {
-      *, *::before, *::after {
+      .stage-resizer, .pill, .btn, .block-field input,
+      .drawer-dialog, .drawer-surface, .popover-content, .unifying-panel {
         box-sizing: border-box;
       }
     }
@@ -477,10 +478,12 @@
       }
 
       @starting-style {
-        .popover-content[popover]:is(:popover-open, .\:popover-open) {
-          --popover-opacity: 0;
-          --popover-translate: 0 -0.4rem;
-          --popover-scale: 0.97;
+        .popover-content[popover] {
+          &:is(:popover-open, .\:popover-open) {
+            --popover-opacity: 0;
+            --popover-translate: 0 -0.4rem;
+            --popover-scale: 0.97;
+          }
         }
       }
     }
@@ -561,8 +564,10 @@
       align-content: start;
     }
 
-    .drawer-inline:empty {
-      display: none;
+    .drawer-inline {
+      &:empty {
+        display: none;
+      }
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -597,13 +602,15 @@
       }
 
       @starting-style {
-        .drawer-dialog[open] {
-          --drawer-opacity: 0;
-          --drawer-translate: -100% 0;
-        }
+        .drawer-dialog {
+          &[open] {
+            --drawer-opacity: 0;
+            --drawer-translate: -100% 0;
+          }
 
-        .drawer-dialog[open]::backdrop {
-          --drawer-backdrop: rgb(0 0 0 / 0%);
+          &[open]::backdrop {
+            --drawer-backdrop: rgb(0 0 0 / 0%);
+          }
         }
       }
     }
@@ -736,10 +743,12 @@
       }
 
       @starting-style {
-        .unifying-panel[popover]:is(:popover-open, .\:popover-open) {
-          --unifying-opacity: 0;
-          --unifying-translate: 0 -0.4rem;
-          --unifying-scale: 0.97;
+        .unifying-panel[popover] {
+          &:is(:popover-open, .\:popover-open) {
+            --unifying-opacity: 0;
+            --unifying-translate: 0 -0.4rem;
+            --unifying-scale: 0.97;
+          }
         }
       }
     }
