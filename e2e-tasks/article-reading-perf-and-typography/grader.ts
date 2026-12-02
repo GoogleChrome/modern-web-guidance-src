@@ -51,8 +51,23 @@ async function measureTopProgressBar(page: Page): Promise<{
       return isNearTop && (hasTimeline || isProgressTagOrRole || (isThinBar && hasProgressName));
     });
 
-    const el = candidates[0];
-    if (!el) return null;
+    const outer = candidates[0];
+    if (!outer) return null;
+
+    // If the fixed container wraps an inner fill/bar element (e.g. .reading-progress > .reading-progress__bar),
+    // measure the inner element when it carries the transform/animation/width.
+    const innerCandidate =
+      outer.children.length === 1 && outer.firstElementChild
+        ? outer.firstElementChild
+        : outer;
+    const outerStyle = window.getComputedStyle(outer);
+    const innerStyle = window.getComputedStyle(innerCandidate);
+    const useInner =
+      innerCandidate !== outer &&
+      ((innerStyle.transform && innerStyle.transform !== 'none') ||
+        (innerStyle.animationTimeline && innerStyle.animationTimeline !== 'auto' && innerStyle.animationTimeline !== 'none') ||
+        innerCandidate.getBoundingClientRect().width < outer.getBoundingClientRect().width);
+    const el = useInner ? innerCandidate : outer;
 
     const style = window.getComputedStyle(el);
     const rect = el.getBoundingClientRect();
@@ -73,11 +88,11 @@ async function measureTopProgressBar(page: Page): Promise<{
     return {
       found: true,
       progressRatio,
-      animationTimeline: style.animationTimeline || '',
-      animationName: style.animationName || '',
-      display: style.display,
-      visibility: style.visibility,
-      opacity: Number.parseFloat(style.opacity || '1'),
+      animationTimeline: style.animationTimeline || outerStyle.animationTimeline || '',
+      animationName: style.animationName || outerStyle.animationName || '',
+      display: outerStyle.display === 'none' ? 'none' : style.display,
+      visibility: outerStyle.visibility === 'hidden' ? 'hidden' : style.visibility,
+      opacity: Math.min(Number.parseFloat(outerStyle.opacity || '1'), Number.parseFloat(style.opacity || '1')),
     };
   });
 }
