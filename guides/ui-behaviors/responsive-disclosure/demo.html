@@ -308,16 +308,6 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 1rem;
       }
-
-      .disclosure-details summary {
-        list-style: none;
-        cursor: default;
-        pointer-events: none;
-
-        &::-webkit-details-marker {
-          display: none;
-        }
-      }
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -343,6 +333,22 @@
             block-size 220ms ease,
             opacity 180ms ease,
             content-visibility 220ms allow-discrete;
+        }
+      }
+    }
+
+    @supports selector(details::details-content) {
+      @container details-stage (inline-size >= 520px) {
+        .disclosure-details summary {
+          display: none;
+        }
+
+        .disclosure-details::details-content {
+          content-visibility: visible;
+          block-size: auto;
+          overflow: visible;
+          opacity: 1;
+          transition: none;
         }
       }
     }
@@ -777,7 +783,7 @@
         <h2 id="ex1-heading">1. Static to details</h2>
         <p>
           Default choice for secondary, inline content: <code>&lt;details&gt;</code> collapses when narrow
-          (<code>&lt; 520px</code>) and syncs <code>open = true</code> when wide while remembering the narrow
+          (<code>&lt; 520px</code>) and shows its content when wide without changing its narrow
           collapsed or expanded state.
         </p>
       </div>
@@ -802,7 +808,7 @@
                 </div>
               </details>
 
-              <details class="disclosure-details" open>
+              <details class="disclosure-details">
                 <summary>Secondary Section B</summary>
                 <div class="content-block">
                   <span class="block-label">Section B</span>
@@ -1108,7 +1114,7 @@
 
         if (mode === currentMode) return;
         currentMode = mode;
-        onModeChange(currentMode);
+        onModeChange?.(currentMode);
       });
 
       observer.observe(stage);
@@ -1117,41 +1123,11 @@
     // =========================================================================
     // 1. Static to details
     // =========================================================================
-    const detailsItems = [...document.querySelectorAll('#details-stage .disclosure-details')];
-    const narrowDetailsState = new WeakMap(detailsItems.map((el, i) => [el, i === 0]));
-    let detailsIsWide = null;
-
-    for (const details of detailsItems) {
-      details.querySelector('summary')?.addEventListener('click', (event) => {
-        if (detailsIsWide) {
-          event.preventDefault();
-        }
-      });
-      details.addEventListener('toggle', () => {
-        if (detailsIsWide === false) {
-          narrowDetailsState.set(details, details.open);
-        }
-      });
-    }
-
     bindStageControls(
       'details-stage',
-      (w) => (w >= 520 ? 'Wide (Static)' : 'Narrow (Details)'),
-      (mode) => {
-        const isWide = mode.startsWith('Wide');
-        detailsIsWide = isWide;
-        for (const details of detailsItems) {
-          const summary = details.querySelector('summary');
-          if (isWide) {
-            details.open = true;
-            if (summary) summary.tabIndex = -1;
-          } else {
-            summary?.removeAttribute('tabindex');
-            const hasFocus = details.contains(document.activeElement);
-            details.open = hasFocus || Boolean(narrowDetailsState.get(details));
-          }
-        }
-      }
+      (w) => (w >= 520
+        ? (CSS.supports('selector(details::details-content)') ? 'Wide (Static)' : 'Wide (Details)')
+        : 'Narrow (Details)')
     );
 
     // =========================================================================

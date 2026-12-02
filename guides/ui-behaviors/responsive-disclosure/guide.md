@@ -5,6 +5,7 @@ web-feature-ids:
   - popover
   - dialog
   - details
+  - details-content
   - container-queries
 guides:
   - move-dom-element-without-losing-state
@@ -35,17 +36,17 @@ Instead, keep **one** semantic DOM subtree and adapt its presentation with conta
 
 MANDATORY: Define `container-type: inline-size` on the host wrapper so the disclosure adapts to its own container width rather than the viewport. Default to the narrow (disclosure) presentation, then use an `@container (inline-size >= …)` rule to hide the trigger and show the content inline.
 
-Choose the threshold based on when the static content fits comfortably without wrapping or clipping, and use the same value in the JavaScript handoff.
+Choose the threshold based on when the static content fits comfortably without wrapping or clipping. Where a JavaScript handoff is needed, use the same threshold.
 
-For the JavaScript handoff, attach a single `ResizeObserver` to the container wrapper and measure `entry.contentBoxSize[0].inlineSize` so threshold checks match `@container (inline-size)` pixel-for-pixel. Only run state transitions when crossing between narrow and wide; before altering disclosure state across a breakpoint, capture `document.activeElement` if it lies inside the disclosed subtree and restore it afterward with `.focus({ preventScroll: true })` if focus moved.
+For the popover and dialog JavaScript handoffs, attach a single `ResizeObserver` to the container wrapper and measure `entry.contentBoxSize[0].inlineSize` so threshold checks match `@container (inline-size)` pixel-for-pixel. Only run state transitions when crossing between narrow and wide; before altering disclosure state across a breakpoint, capture `document.activeElement` if it lies inside the disclosed subtree and restore it afterward with `.focus({ preventScroll: true })` if focus moved.
 
 ## Static to `<details>`
 
 Use `<details>` as the default for inline secondary content. Place `<summary>` first, and never put headings, links, or buttons inside `<summary>`. Avoid a shared `name` (exclusive accordion) by default: it blocks comparing items and can shift content out of view, which hurts screen-magnifier users. See the accordion guide before using it.
 
-In the wide `@container` block, strip `<summary>`'s disclosure marker and pointer affordance so it reads as a static label by setting `list-style: none`, `cursor: default`, and `pointer-events: none` on `<summary>`, and `display: none` on `summary::-webkit-details-marker`.
+In the wide `@container` block, hide `<summary>` with `display: none` so it is not exposed as an expand/collapse control. Set `content-visibility: visible` on `details::details-content` to show the content without changing `open`. The narrow open or closed state therefore survives resizing without a JavaScript state handoff. If the summary text is needed in the static presentation, include a label inside the content.
 
-Because CSS alone cannot synchronize the `open` attribute with the accessibility tree, track each element's narrow `open` state (e.g., in a `WeakMap` updated on `toggle` events only while narrow) and call `event.preventDefault()` on `<summary>` `click` events while wide. When crossing to wide in the `ResizeObserver`, set `details.open = true` and `summary.tabIndex = -1`; when returning to narrow, remove `tabindex` from `<summary>` and keep `details.open` true if the element contains `document.activeElement` or its saved narrow state was open.
+If resizing can hide a focused summary or a focused descendant of closed content, move focus to an appropriate visible element.
 
 ## Static to `[popover]`
 
@@ -99,6 +100,10 @@ In the `ResizeObserver` handoff, call `dialog.close()` if `dialog.open` is true 
 {{ BASELINE_STATUS("dialog") }}
 
 {{ BASELINE_STATUS("details") }}
+
+{{ BASELINE_STATUS("details-content") }}
+
+If your Baseline target does not support `::details-content`, keep the summary visible and retain the disclosure at all container widths. Use `@supports selector(details::details-content)` to apply the wide static presentation only when the pseudo-element is supported.
 
 {{ BASELINE_STATUS("container-queries") }}
 
