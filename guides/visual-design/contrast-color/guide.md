@@ -81,7 +81,7 @@ In order to adhere to WCAG's 1.4.3 Contrast (Minimum) guideline, calculate the c
 ```css
 --wcag-y-threshold: 0.17913;
 --y: max(0, sign(var(--wcag-y-threshold) - y));
-color: color(from var(--color) xyz-d65 calc(var(--y) * 0.9505) var(--y) calc(var(--y) * 1.089));
+color: color(from var(--color) xyz calc(var(--y) * 0.9505) var(--y) calc(var(--y) * 1.089));
 ```
 
 ### Alternative CSS Fallbacks

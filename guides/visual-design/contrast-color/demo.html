@@ -91,9 +91,9 @@
         }
         @supports (color: oklch(from red l c h)) {
           .fallback-rcs {
-            --threshold: 0.623;
-            --l: max(0, sign(var(--threshold) - l));
-            color: oklch(from var(--badge-bg) var(--l) 0 h);
+            --wcag-y-threshold: 0.17913;
+            --y: max(0, sign(var(--wcag-y-threshold) - y));
+            color: color(from var(--badge-bg) xyz calc(var(--y) * 0.9505) var(--y) calc(var(--y) * 1.089));
           }
         }
       }
