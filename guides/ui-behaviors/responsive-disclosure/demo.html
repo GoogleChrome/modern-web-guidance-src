@@ -489,6 +489,10 @@
       }
     }
 
+    .popover-content[data-mode-switching] {
+      transition: none;
+    }
+
     /* =========================================================================
        3. Static to modal drawer (<dialog> + ResizeObserver handoff)
        ========================================================================= */
@@ -1211,6 +1215,13 @@
       (mode) => {
         const isWide = mode.startsWith('Wide');
         const focusedEl = popoverPanel.contains(document.activeElement) ? document.activeElement : null;
+
+        popoverPanel.dataset.modeSwitching = '';
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            delete popoverPanel.dataset.modeSwitching;
+          });
+        });
 
         if (isWide) {
           if (isPopoverOpen(popoverPanel)) {

@@ -69,7 +69,7 @@ Scope any narrow `display` override on the `[popover]` element to `:popover-open
 }
 ```
 
-When widening, call `hidePopover()` if the popover is open so it exits the top layer and the closed panel displays inline. Do not reopen it when narrowing: the closed popover becomes a disclosure again. If resizing would hide the focused trigger or close button, move focus to an appropriate visible element; if narrowing would hide a focused descendant of the closed panel, move focus to the trigger. Preserve focus on a descendant that remains visible when widening.
+When widening, call `hidePopover()` if the popover is open so it exits the top layer and the closed panel displays inline. Do not run entry or exit transitions for a responsive mode switch; temporarily disable the panel's transitions while applying the handoff. Do not reopen the popover when narrowing: the closed popover becomes a disclosure again. If resizing would hide the focused trigger or close button, move focus to an appropriate visible element; if narrowing would hide a focused descendant of the closed panel, move focus to the trigger. Preserve focus on a descendant that remains visible when widening.
 
 ## Static to modal `<dialog>` drawer
 
