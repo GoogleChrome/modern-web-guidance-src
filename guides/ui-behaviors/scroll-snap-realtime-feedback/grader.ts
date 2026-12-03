@@ -78,7 +78,12 @@ test.describe('Scroll Snap Realtime Feedback', () => {
       gallery.dispatchEvent(event);
 
       // Or scroll to item 2 directly for fallback implementations
-      const targetLeft = items[2].offsetLeft - (gallery.clientWidth - items[2].offsetWidth) / 2;
+      const galleryRect = gallery.getBoundingClientRect();
+      const itemRect = items[2].getBoundingClientRect();
+      const targetLeft =
+        gallery.scrollLeft +
+        (itemRect.left - galleryRect.left - gallery.clientLeft) -
+        (gallery.clientWidth - itemRect.width) / 2;
       gallery.scrollTo({ left: targetLeft, behavior: 'instant' });
       gallery.dispatchEvent(new Event('scroll'));
       gallery.dispatchEvent(new Event('scrollend'));
@@ -335,7 +340,12 @@ test.describe('Scroll Snap Realtime Feedback', () => {
       });
 
       // Scroll to the second item using instant behavior to prevent smooth-scroll delays
-      const targetLeft = items[1].offsetLeft - (gallery.clientWidth - items[1].offsetWidth) / 2;
+      const galleryRect = gallery.getBoundingClientRect();
+      const itemRect = items[1].getBoundingClientRect();
+      const targetLeft =
+        gallery.scrollLeft +
+        (itemRect.left - galleryRect.left - gallery.clientLeft) -
+        (gallery.clientWidth - itemRect.width) / 2;
       gallery.scrollTo({ left: targetLeft, behavior: 'instant' });
 
       // Dispatch scroll event and wait for rAF
