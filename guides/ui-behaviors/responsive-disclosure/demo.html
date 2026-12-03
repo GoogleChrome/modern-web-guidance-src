@@ -679,13 +679,13 @@
     }
 
     /* =========================================================================
-       4. Details to popover
+       4. Popover to details
        ========================================================================= */
     .pattern-stage {
       container-name: pattern-stage;
     }
 
-    .pattern-trigger {
+    .pattern-details {
       display: none;
     }
 
@@ -709,11 +709,11 @@
       }
 
       .pattern-details {
-        display: none;
+        display: block;
       }
 
       .pattern-trigger {
-        display: inline-flex;
+        display: none;
       }
     }
 
@@ -934,13 +934,13 @@
     </section>
 
     <!-- =====================================================================
-         4. Details to popover
+         4. Popover to details
          ===================================================================== -->
     <section class="example-card" aria-labelledby="ex4-heading">
       <div class="example-header">
-        <h2 id="ex4-heading">4. Details to popover</h2>
+        <h2 id="ex4-heading">4. Popover to details</h2>
         <p>
-          One content subtree moves between an inline disclosure when narrow and a popover when wide,
+          One content subtree moves between a popover when narrow and an inline disclosure when wide,
           preserving its state across the switch.
         </p>
       </div>
@@ -957,7 +957,13 @@
         <div id="pattern-stage" class="demo-stage pattern-stage">
           <div class="stage-pad">
             <details id="pattern-details" class="disclosure-details pattern-details">
-              <summary><span id="pattern-label">Options</span></summary>
+              <summary></summary>
+            </details>
+            <button id="pattern-trigger" class="btn pattern-trigger" type="button"
+                    popovertarget="pattern-popover" aria-controls="pattern-popover" aria-expanded="false">
+              <span id="pattern-label">Options</span>
+            </button>
+            <div id="pattern-popover" class="pattern-popover" popover="auto">
               <div id="pattern-content" class="content-block">
                 <p>These options remain the same when the disclosure pattern changes.</p>
                 <div class="block-field">
@@ -965,10 +971,7 @@
                   <input id="pattern-input" type="text">
                 </div>
               </div>
-            </details>
-            <button id="pattern-trigger" class="btn pattern-trigger" type="button"
-                    popovertarget="pattern-popover" aria-controls="pattern-popover" aria-expanded="false"></button>
-            <div id="pattern-popover" class="pattern-popover" popover="auto"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -1284,7 +1287,7 @@
     );
 
     // =========================================================================
-    // 4. Details to popover
+    // 4. Popover to details
     // =========================================================================
     const patternStage = document.getElementById('pattern-stage');
     const patternDetails = document.getElementById('pattern-details');
@@ -1311,17 +1314,17 @@
 
     bindStageControls(
       'pattern-stage',
-      (mode) => (mode === 'wide' ? 'Wide (Popover)' : 'Narrow (Details)'),
+      (mode) => (mode === 'wide' ? 'Wide (Details)' : 'Narrow (Popover)'),
       (mode) => {
-        const isWide = mode === 'wide';
-        const destination = isWide ? patternPopover : patternDetails;
+        const isPopoverMode = mode === 'narrow';
+        const destination = isPopoverMode ? patternPopover : patternDetails;
         if (patternContent.parentElement === destination) return;
 
         const focused = document.activeElement === document.body
           ? patternLostFocus
           : document.activeElement;
         const contentWasFocused = patternContent.contains(focused);
-        const wasOpen = isWide ? patternDetails.open : isPopoverOpen(patternPopover);
+        const wasOpen = isPopoverMode ? patternDetails.open : isPopoverOpen(patternPopover);
 
         cancelAnimationFrame(patternModeFrame);
         patternDetails.dataset.modeSwitching = '';
@@ -1331,24 +1334,24 @@
           });
         });
 
-        if (!isWide && wasOpen) {
+        if (!isPopoverMode && wasOpen) {
           patternPopover.hidePopover();
         }
 
         moveSharedContent(destination, patternContent);
-        moveSharedContent(isWide ? patternTrigger : patternSummary, patternLabel);
+        moveSharedContent(isPopoverMode ? patternTrigger : patternSummary, patternLabel);
 
-        if (isWide && wasOpen) {
+        if (isPopoverMode && wasOpen) {
           patternPopover.showPopover();
-        } else if (!isWide) {
+        } else if (!isPopoverMode) {
           patternDetails.open = wasOpen;
         }
 
         if (contentWasFocused) {
           focused.focus({ preventScroll: true });
-        } else if (focused === patternSummary && isWide) {
+        } else if (focused === patternSummary && isPopoverMode) {
           patternTrigger.focus({ preventScroll: true });
-        } else if (focused === patternTrigger && !isWide) {
+        } else if (focused === patternTrigger && !isPopoverMode) {
           patternSummary.focus({ preventScroll: true });
         }
         patternLostFocus = null;
