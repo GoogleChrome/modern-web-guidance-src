@@ -4,7 +4,6 @@ base_app: devtools-times
 expected_guides:
   - autofill-sign-up-form
   - validate-input-after-interaction
-  - required-field-feedback
   - accessible-error-announcement
 baseline_target: widely
 origin: "v0 prototype (agent-drafted; telemetry sourcing TBD)"

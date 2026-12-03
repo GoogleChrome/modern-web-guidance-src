@@ -9,4 +9,4 @@ expected_guides:
 baseline_target: widely
 origin: "v0 prototype (agent-drafted; telemetry sourcing TBD)"
 ---
-Refactor the Reading List flyout (`ReadingListButton.tsx` and `ReadingListFlyout.tsx`) into a proper modal dialog with a confirmation step before removing a saved article. Keep existing bookmarking and reading-list persistence working.
+Refactor the Reading List flyout (`ReadingListButton.tsx` and `ReadingListFlyout.tsx`) into a proper modal dialog with a smooth open/close transition and a confirmation step before removing a saved article. Keep existing bookmarking and reading-list persistence working.

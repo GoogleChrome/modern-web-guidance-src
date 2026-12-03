@@ -291,6 +291,7 @@ test.describe('E2E: reading-list-modal-refactor (devtools-times)', () => {
     expect(triggerName.length, 'Header Reading List trigger button must have an accessible name').toBeGreaterThan(0);
   });
 
+  // `closedby="any"` and `@starting-style` / `overlay` / `allow-discrete` are declarative progressive enhancements that degrade safely under `baseline_target: widely`.
   test('[mwg:light-dismiss-a-dialog] Declares closedby="any" on the modal <dialog> and styles ::backdrop instead of a legacy z-[99999] wrapper', async ({
     page,
     TARGET_URL,
