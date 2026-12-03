@@ -428,14 +428,15 @@ function writeGithubOutput(name: string, value: string): void {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const fix = process.argv.includes('--fix');
   const report = validateAfterWebFeatureUpdate({ fix });
+  logReport(report);
+  writeGithubOutput('comment_body', report.commentBody);
+  writeGithubOutput('pr_body_notes', report.prBodyNotes);
+
   if (fix && report.autoGraduated.length > 0) {
     execFileSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'generate-feature-to-groups.ts')], {
       stdio: 'inherit',
     });
   }
-  logReport(report);
-  writeGithubOutput('comment_body', report.commentBody);
-  writeGithubOutput('pr_body_notes', report.prBodyNotes);
 
   if (report.hasError) {
     process.exit(1);
