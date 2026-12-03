@@ -1,6 +1,7 @@
 ---
 name: localizable-messages
-description: Use when writing or reviewing translatable UI messages, especially strings assembled from fragments, messages containing counts or names, and sentences with inline links or emphasis.
+description: Write UI messages that translators can adapt to different meanings and reorder around names, values, and inline links.
+web-feature-ids: []
 ---
 
 # Localizable messages
@@ -15,4 +16,4 @@ Give messages with different meanings separate identities even when their Englis
 
 Pass dynamic values as named arguments where supported, or as explicitly indexed arguments in positional formats. For example, express a transfer as one pattern, “Move {item} from {source} to {destination}.” A translation can then mention the destination first. Keep articles, prepositions, and punctuation in the pattern. If substituting a translated noun would require an inflected form, give each known item type its own complete message or rephrase so an arbitrary name can stand alone.
 
-For a sentence with a link, put its label and surrounding text in one rich-text message, such as “Read the <terms>terms of service</terms> before continuing.” Adapt the marker syntax to the project's formatter. Bind the marker to a link component with an application-controlled destination. Render interpolated user values as text. Check that translators can move the link and change its label together.
+For a sentence with a link, put its label and surrounding text in one rich-text message, such as `Read the <terms>terms of service</terms> before continuing.` Adapt the marker syntax to the project's formatter. Bind the marker to a link component with an application-controlled destination. Render interpolated user values as text. Check that translators can move the link and change its label together.
