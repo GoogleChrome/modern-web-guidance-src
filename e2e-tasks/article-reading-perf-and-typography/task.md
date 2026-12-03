@@ -8,9 +8,6 @@ expected_guides:
   - visually-stable-font-fallbacks
   - improve-text-layout-and-legibility
 baseline_target: widely
-origin: "Telemetry cluster: LCP image priority + off-screen rendering deferral + scroll progress bar + web font CLS + text wrapping on article pages"
+origin: "v0 prototype (agent-drafted; telemetry sourcing TBD)"
 ---
-Improve the loading performance and reading experience on article pages (`articles/[slug].astro`):
-- Make sure the main article hero photo loads as high priority, while below-the-fold related article images and heavy lower-page sections don't slow down initial render.
-- Add a subtle reading progress bar pinned to the top of the viewport that tracks how far through the article the reader has scrolled (respecting reduced-motion preferences).
-- Reduce layout shift when our custom headline web font (`Grenze`) loads, and improve line wrapping on article headlines and body paragraphs so there aren't awkward single-word last lines.
+Improve loading performance (especially LCP and CLS) and reading typography on article pages (`articles/[slug].astro`), and add a subtle reading progress bar at the top of the page.

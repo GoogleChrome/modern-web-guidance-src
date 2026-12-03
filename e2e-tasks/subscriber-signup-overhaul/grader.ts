@@ -61,8 +61,8 @@ test.describe('E2E: subscriber-signup-overhaul (devtools-times)', () => {
 
     const baseline = await form.evaluate((f) => {
       const isVisible = (el: Element): boolean => {
-        const style = window.getComputedStyle(el);
-        return style.display !== 'none' && style.visibility !== 'hidden' && (el.textContent?.trim().length ?? 0) > 0;
+        if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+        return (el.textContent?.trim().length ?? 0) > 0;
       };
       const initialErrors = Array.from(f.querySelectorAll('[id*="error" i], [class*="error" i], [role="alert"]')).filter(
         isVisible,
@@ -83,9 +83,9 @@ test.describe('E2E: subscriber-signup-overhaul (devtools-times)', () => {
         return form.evaluate((f, priorTexts) => {
           const prior = new Set(priorTexts);
           const isNewlyVisible = (el: Element): boolean => {
-            const style = window.getComputedStyle(el);
+            if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
             const text = el.textContent?.trim() || '';
-            return style.display !== 'none' && style.visibility !== 'hidden' && text.length > 0 && !prior.has(text);
+            return text.length > 0 && !prior.has(text);
           };
 
           const emailInput = f.querySelector('input[type="email"]');

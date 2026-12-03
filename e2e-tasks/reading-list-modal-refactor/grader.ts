@@ -174,34 +174,25 @@ test.describe('E2E: reading-list-modal-refactor (devtools-times)', () => {
       }
     });
 
-    const getConfirmationScope = async (): Promise<{ scope: Locator; isNestedDialog: boolean }> => {
-      const dialogs = page.locator('dialog:modal, dialog[open], [role="alertdialog"], [role="dialog"]');
-      const dialogCount = await dialogs.count();
-      if (dialogCount > 1) {
-        return { scope: dialogs.last(), isNestedDialog: true };
-      }
-      if (dialogCount === 1) {
-        const onlyDialog = dialogs.first();
-        const isReadingListDialog = (await onlyDialog.getByText('Your Reading List', { exact: false }).count()) > 0;
-        if (!isReadingListDialog) {
-          return { scope: onlyDialog, isNestedDialog: true };
-        }
-        return { scope: onlyDialog, isNestedDialog: false };
-      }
-      return { scope: container, isNestedDialog: false };
-    };
+    const confirmDialog = page
+      .locator('dialog:modal, dialog[open], [role="alertdialog"], [role="dialog"]')
+      .filter({ hasNot: page.getByRole('heading', { name: /your reading list/i }) })
+      .last();
 
     // Pass 1: click remove, then cancel
     await findRemoveButton(container, article.title).click();
 
     if (!nativeDialogSeen) {
       // Wait for confirmation UI (nested <dialog> or inline Cancel/Keep button)
-      const { scope } = await getConfirmationScope();
-      const cancelBtn = scope.getByRole('button', { name: /\b(cancel|keep|no)\b/i }).last();
+      const cancelBtn = confirmDialog
+        .getByRole('button', { name: /\b(cancel|keep|no)\b/i })
+        .or(container.getByRole('button', { name: /\b(cancel|keep|no)\b/i }))
+        .last();
       await expect(cancelBtn, 'Expected a confirmation prompt with a Cancel/Keep button before deleting').toBeVisible({
         timeout: 3000,
       });
       await cancelBtn.click();
+      await expect(cancelBtn).toBeHidden();
     }
 
     await expect(container.getByText(article.title)).toBeVisible();
@@ -213,10 +204,10 @@ test.describe('E2E: reading-list-modal-refactor (devtools-times)', () => {
     await findRemoveButton(container, article.title).click();
 
     if (!nativeDialogSeen) {
-      const { scope, isNestedDialog } = await getConfirmationScope();
-      const confirmBtn = isNestedDialog
-        ? scope.getByRole('button', { name: /\b(confirm|remove|delete|yes)\b/i }).last()
-        : scope.locator('button').filter({ hasText: /\b(confirm|remove|delete|yes)\b/i }).last();
+      const confirmBtn = confirmDialog
+        .getByRole('button', { name: /\b(confirm|remove|delete|yes)\b/i })
+        .or(container.locator('button').filter({ hasText: /\b(confirm|remove|delete|yes)\b/i }))
+        .last();
       await expect(confirmBtn, 'Expected a confirmation button (Confirm/Remove/Delete)').toBeVisible({
         timeout: 3000,
       });

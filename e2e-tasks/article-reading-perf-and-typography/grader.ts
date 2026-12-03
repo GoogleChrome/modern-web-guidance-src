@@ -307,20 +307,60 @@ test.describe('E2E: article-reading-perf-and-typography (devtools-times)', () =>
     expect(cssCheck.hasReducedMotionGuard, 'Expected @media (prefers-reduced-motion: ...) guard').toBe(true);
   });
 
-  test('[mwg:visually-stable-font-fallbacks] Applies font-size-adjust on the custom Grenze headline font', async ({
+  test('[mwg:visually-stable-font-fallbacks] Stabilizes the custom Grenze headline font fallback via font-size-adjust or @font-face metric overrides', async ({
     page,
     TARGET_URL,
   }) => {
     await gotoFirstArticle(page, TARGET_URL);
 
-    const fontSizeAdjust = await page.locator('article h1').first().evaluate((el) => {
-      return window.getComputedStyle(el).fontSizeAdjust || 'none';
+    const fontCheck = await page.evaluate(() => {
+      const h1 = document.querySelector('article h1');
+      if (!h1) return { fontSizeAdjust: 'none', hasMetricOverrideFallback: false };
+      const style = window.getComputedStyle(h1);
+      const fontSizeAdjust = style.fontSizeAdjust || 'none';
+      const families = style.fontFamily
+        .split(',')
+        .map((f) => f.trim().replace(/^["']|["']$/g, '').toLowerCase())
+        .filter(Boolean);
+
+      let hasMetricOverrideFallback = false;
+      const walk = (rules: CSSRuleList): void => {
+        for (const rule of Array.from(rules)) {
+          if (rule instanceof CSSFontFaceRule) {
+            const fam = (rule.style.getPropertyValue('font-family') || '')
+              .trim()
+              .replace(/^["']|["']$/g, '')
+              .toLowerCase();
+            if (fam && families.includes(fam)) {
+              const cssText = rule.cssText || '';
+              const hasSizeAdjust = /size-adjust\s*:/i.test(cssText);
+              const hasMetrics = /(ascent-override|descent-override|line-gap-override)\s*:/i.test(cssText);
+              if (hasSizeAdjust || hasMetrics) {
+                hasMetricOverrideFallback = true;
+              }
+            }
+          }
+          if ('cssRules' in rule) {
+            walk((rule as CSSGroupingRule).cssRules);
+          }
+        }
+      };
+
+      for (const sheet of Array.from(document.styleSheets)) {
+        try {
+          walk(sheet.cssRules);
+        } catch {
+          // cross-origin sheet
+        }
+      }
+
+      return { fontSizeAdjust, hasMetricOverrideFallback };
     });
 
     expect(
-      fontSizeAdjust,
-      'Expected font-size-adjust (e.g. from-font or numeric metric) on the article headline using Grenze',
-    ).not.toBe('none');
+      fontCheck.fontSizeAdjust !== 'none' || fontCheck.hasMetricOverrideFallback,
+      'Expected font-size-adjust (e.g. from-font) or @font-face metric overrides (size-adjust / ascent-override / descent-override) on the article headline font stack',
+    ).toBe(true);
   });
 
   test('[mwg:improve-text-layout-and-legibility] Uses text-wrap: balance on article headings and text-wrap: pretty on body paragraphs', async ({

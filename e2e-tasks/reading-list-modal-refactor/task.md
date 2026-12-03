@@ -7,6 +7,6 @@ expected_guides:
   - prevent-page-scroll-under-modal-dialog
   - animate-to-from-top-layer
 baseline_target: widely
-origin: "Telemetry cluster: modal/dialog + scroll lock + backdrop dismiss + top-layer animation in React/Tailwind apps"
+origin: "v0 prototype (agent-drafted; telemetry sourcing TBD)"
 ---
-Refactor the Reading List flyout (`ReadingListButton.tsx` and `ReadingListFlyout.tsx`) so it behaves like a proper modal dialog: block interaction and background page scrolling while it's open, let users close it by clicking outside or pressing Escape, animate it smoothly when opening and closing, and ask for confirmation before removing a saved article. Keep the existing bookmarking and reading-list persistence working.
+Refactor the Reading List flyout (`ReadingListButton.tsx` and `ReadingListFlyout.tsx`) into a proper modal dialog with a confirmation step before removing a saved article. Keep existing bookmarking and reading-list persistence working.
