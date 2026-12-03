@@ -211,6 +211,10 @@ async function main() {
       process.exit(1);
     };
 
+    if (positionals.length > 1) {
+      return await failList(`Unexpected argument for list: ${positionals.slice(1).join(" ")}`);
+    }
+
     const categoryTokens = tokens.filter(
       (t): t is Extract<(typeof tokens)[number], { kind: "option" }> =>
         t.kind === "option" && t.name === "category"
@@ -249,22 +253,22 @@ async function main() {
     }
 
     try {
+      let jsonLines: string[];
       if (values.categories) {
-        const jsonLines = [...categoryCounts.entries()]
+        jsonLines = [...categoryCounts.entries()]
           .sort(([slugA, countA], [slugB, countB]) =>
             countB - countA || (slugA < slugB ? -1 : slugA > slugB ? 1 : 0)
           )
           .map(([category, count]) => JSON.stringify({ category, count }));
-        console.log("[" + jsonLines.join(",\n") + "]");
       } else {
         const cases = requestedSlugs
           ? USE_CASES.filter(u => requestedSlugs.has(u.category))
           : USE_CASES;
 
         // Compact format: return only id and description to minimize token usage, one per line.
-        const jsonLines = cases.map(({ id, description }) => JSON.stringify({ id, description }));
-        console.log("[" + jsonLines.join(",\n") + "]");
+        jsonLines = cases.map(({ id, description }) => JSON.stringify({ id, description }));
       }
+      console.log("[" + jsonLines.join(",\n") + "]");
       await getLogger().logToolCommand(Date.now() - startTime, true, CommandType.LIST);
     } catch (error) {
       await getLogger().logToolCommand(Date.now() - startTime, false, CommandType.LIST);

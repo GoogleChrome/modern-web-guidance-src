@@ -180,6 +180,19 @@ describe('modern-web CLI', () => {
     }
   });
 
+  it('exits 1 with empty stdout on extra positional arguments to list', () => {
+    for (const args of [
+      ['list', '-c', 'css', 'html'],
+      ['list', 'forms'],
+      ['list', '--categories', 'extra'],
+    ]) {
+      const res = runCLI(args);
+      assert.strictEqual(res.status, 1, args.join(' '));
+      assert.strictEqual(res.stdout, '', args.join(' '));
+      assert.ok(res.stderr.includes(args.at(-1)!), res.stderr);
+    }
+  });
+
   it('exits 1 when --categories is combined with --category or -c', () => {
     for (const args of [
       ['list', '--categories', '--category', 'css'],
