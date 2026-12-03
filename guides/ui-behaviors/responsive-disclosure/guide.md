@@ -26,9 +26,9 @@ Instead, keep **one** semantic DOM subtree and adapt its presentation with conta
 
 MANDATORY: Define `container-type: inline-size` on the host wrapper so the presentation adapts to its own container width rather than the viewport. Default to the narrow presentation, then use an `@container (inline-size >= …)` rule to switch to the wide presentation.
 
-Choose the threshold based on when the wide presentation fits comfortably without wrapping or clipping. Where a JavaScript handoff is needed, use the same threshold.
+Choose the threshold based on when the wide presentation fits comfortably without wrapping or clipping. Keep the threshold in CSS rather than repeating it in JavaScript.
 
-For JavaScript handoffs, attach a single `ResizeObserver` to the container wrapper and measure `entry.contentBoxSize[0].inlineSize` so threshold checks match `@container (inline-size)` pixel-for-pixel. Only run state transitions when crossing between narrow and wide.
+For JavaScript handoffs, set a custom property on a descendant of the query container to identify the narrow mode, and change it in the wide `@container` rule. Attach a `ResizeObserver` to the container and read that descendant's computed custom property on initialization and when the container resizes. Run the handoff only when the mode changes. The query styles a descendant, not the query container itself.
 
 ## Choose how to switch the wrapper
 
@@ -69,7 +69,9 @@ For example, when switching between static content and a modal `<dialog>`, keep 
 
 ## Coordinate overlay state and focus
 
-When switching away from an open top-layer presentation, close it before the handoff; for example, use `hidePopover()` for a popover or `.close()` for a modal dialog. Do not run entry or exit transitions for a responsive mode switch; temporarily disable the panel's transitions while applying the handoff. When switching from static content to a popover, leave the popover closed.
+When switching away from an open top-layer presentation, close it before the handoff; for example, use `hidePopover()` for a popover or `.close()` for a modal dialog. Do not run entry or exit transitions for a responsive mode switch, including the overlay's backdrop and any dialog opened to preserve focus.
+
+Prevent transitions caused directly by the container query as well as by the JavaScript handoff: the browser can apply the query before the `ResizeObserver` callback runs. For example, enable a popover's exit transitions only while it is open or closing from a user action, rather than on every closed narrow popover. Suppress transitions before closing or opening an overlay during the handoff, and restore them after the new state has been rendered. Keep ordinary user-initiated transitions working. When switching from static content to a popover, leave the popover closed.
 
 Capture focus before moving or hiding content. Preserve focus on a descendant that remains visible, including after a move. If the switch hides a focused trigger, close button, summary, or content descendant, move focus to an appropriate visible element in the active pattern; for example, focus the trigger when a closed popover hides its previously inline content.
 

@@ -217,6 +217,7 @@
     }
 
     .stage-pad {
+      --disclosure-mode: narrow;
       padding: 1rem;
     }
 
@@ -305,6 +306,10 @@
     }
 
     @container details-stage (inline-size >= 520px) {
+      .stage-pad {
+        --disclosure-mode: wide;
+      }
+
       .details-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 1rem;
@@ -426,6 +431,10 @@
     }
 
     @container popover-stage (inline-size >= 500px) {
+      .stage-pad {
+        --disclosure-mode: wide;
+      }
+
       .popover-trigger,
       .popover-header,
       .popover-close {
@@ -463,17 +472,19 @@
           translate: var(--popover-translate);
           scale: var(--popover-scale);
           transform-origin: 50% 0;
-          transition:
-            opacity 180ms ease,
-            translate 180ms ease,
-            scale 180ms ease,
-            display 180ms allow-discrete,
-            overlay 180ms allow-discrete;
-
           &:is(:popover-open, .\:popover-open) {
             --popover-opacity: 1;
             --popover-translate: 0 0;
             --popover-scale: 1;
+          }
+
+          &:is(:popover-open, .\:popover-open, [data-user-closing]) {
+            transition:
+              opacity 180ms ease,
+              translate 180ms ease,
+              scale 180ms ease,
+              display 180ms allow-discrete,
+              overlay 180ms allow-discrete;
           }
         }
       }
@@ -487,10 +498,6 @@
           }
         }
       }
-    }
-
-    .popover-content[data-mode-switching] {
-      transition: none;
     }
 
     /* =========================================================================
@@ -621,6 +628,10 @@
     }
 
     @container drawer-stage (inline-size >= 580px) {
+      .stage-pad {
+        --disclosure-mode: wide;
+      }
+
       .drawer-layout {
         grid-template-columns: 14.5rem 1fr;
         align-items: start;
@@ -640,6 +651,11 @@
       .drawer-dialog::backdrop {
         transition: none;
       }
+    }
+
+    .drawer-dialog[data-mode-switching],
+    .drawer-dialog[data-mode-switching]::backdrop {
+      transition: none;
     }
 
     /* The polyfill has no top layer, so keep its open panels in the stage flow. */
@@ -898,8 +914,9 @@
       });
     }
 
-    function bindStageControls(stageId, getMode, onModeChange) {
+    function bindStageControls(stageId, getModeLabel, onModeChange) {
       const stage = document.getElementById(stageId);
+      const modeIndicator = stage.querySelector('.stage-pad');
       const resizer = document.querySelector(`[data-resizer-for="${stageId}"]`);
       const controls = document.querySelector(`[data-controls-for="${stageId}"]`);
       const slider = controls.querySelector('[data-width-slider]');
@@ -940,15 +957,16 @@
         const entry = entries[0];
         const inlineSize = entry.contentBoxSize[0].inlineSize;
         const rounded = Math.round(inlineSize);
-        const mode = getMode(inlineSize);
+        const mode = getComputedStyle(modeIndicator).getPropertyValue('--disclosure-mode').trim();
+        const modeLabel = getModeLabel(mode);
 
         slider.max = String(getMaxWidth());
         if (document.activeElement !== slider) {
           const outerWidth = Math.round(resizer.getBoundingClientRect().width);
           slider.value = String(Math.min(Math.max(outerWidth, Number(slider.min)), Number(slider.max)));
         }
-        readout.textContent = `${rounded}px — ${mode}`;
-        slider.setAttribute('aria-valuetext', `${rounded}px, ${mode}`);
+        readout.textContent = `${rounded}px — ${modeLabel}`;
+        slider.setAttribute('aria-valuetext', `${rounded}px, ${modeLabel}`);
 
         if (mode === currentMode) return;
         currentMode = mode;
@@ -977,11 +995,11 @@
 
     bindStageControls(
       'details-stage',
-      (w) => (w >= 520
+      (mode) => (mode === 'wide'
         ? (CSS.supports('selector(details::details-content)') ? 'Wide (Static)' : 'Wide (Details)')
         : 'Narrow (Details)'),
       (mode) => {
-        if (mode === 'Wide (Static)' && focusedSummary &&
+        if (mode === 'wide' && CSS.supports('selector(details::details-content)') && focusedSummary &&
             (document.activeElement === focusedSummary || document.activeElement === document.body)) {
           focusedSummary.parentElement.focus({ preventScroll: true });
           focusedSummary = null;
@@ -995,6 +1013,7 @@
     const popoverTrigger = document.getElementById('popover-trigger');
     const popoverPanel = document.getElementById('popover-panel');
     const popoverFeedback = document.getElementById('popover-feedback');
+    let popoverToggleGeneration = 0;
 
     preserveFocusWhenHidden(
       document.getElementById('popover-stage'),
@@ -1005,6 +1024,23 @@
 
     popoverPanel.addEventListener('toggle', (event) => {
       popoverTrigger.setAttribute('aria-expanded', String(event.newState === 'open'));
+      if (event.newState === 'closed') {
+        const generation = popoverToggleGeneration;
+        const animations = popoverPanel.getAnimations();
+        Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+          if (generation === popoverToggleGeneration) delete popoverPanel.dataset.userClosing;
+        });
+      }
+    });
+
+    popoverPanel.addEventListener('beforetoggle', (event) => {
+      popoverToggleGeneration++;
+      if (event.newState === 'closed' &&
+          getComputedStyle(popoverTrigger).display !== 'none') {
+        popoverPanel.dataset.userClosing = '';
+      } else {
+        delete popoverPanel.dataset.userClosing;
+      }
     });
 
     popoverPanel.querySelectorAll('[data-panel-action]').forEach((btn) => {
@@ -1018,17 +1054,12 @@
 
     bindStageControls(
       'popover-stage',
-      (w) => (w >= 500 ? 'Wide (Static)' : 'Narrow (Popover)'),
+      (mode) => (mode === 'wide' ? 'Wide (Static)' : 'Narrow (Popover)'),
       (mode) => {
-        const isWide = mode.startsWith('Wide');
+        const isWide = mode === 'wide';
         const focusedEl = popoverPanel.contains(document.activeElement) ? document.activeElement : null;
 
-        popoverPanel.dataset.modeSwitching = '';
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            delete popoverPanel.dataset.modeSwitching;
-          });
-        });
+        delete popoverPanel.dataset.userClosing;
 
         if (isWide) {
           if (isPopoverOpen(popoverPanel)) {
@@ -1051,6 +1082,7 @@
     const drawerInline = document.getElementById('drawer-inline');
     const drawerSurface = document.getElementById('drawer-surface');
     const drawerInput = document.getElementById('drawer-panel-input');
+    let drawerModeFrame = 0;
 
     function moveDrawerContent(destination) {
       if (drawerContent.parentElement === destination) return;
@@ -1091,11 +1123,19 @@
 
     bindStageControls(
       'drawer-stage',
-      (w) => (w >= 580 && CSS.supports('container-type: inline-size') ? 'Wide (Static)' : 'Narrow (Dialog)'),
+      (mode) => (mode === 'wide' ? 'Wide (Static)' : 'Narrow (Dialog)'),
       (mode) => {
-        const isWide = mode.startsWith('Wide');
+        const isWide = mode === 'wide';
         const focusedEl = drawerContent.contains(document.activeElement) ? document.activeElement : null;
         const closeWasFocused = document.activeElement === drawerClose;
+
+        cancelAnimationFrame(drawerModeFrame);
+        drawerDialog.dataset.modeSwitching = '';
+        drawerModeFrame = requestAnimationFrame(() => {
+          drawerModeFrame = requestAnimationFrame(() => {
+            delete drawerDialog.dataset.modeSwitching;
+          });
+        });
 
         if (isWide) {
           if (drawerDialog.open) {
