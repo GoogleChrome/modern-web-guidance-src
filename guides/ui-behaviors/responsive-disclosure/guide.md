@@ -77,7 +77,7 @@ Capture focus before moving or hiding content. Preserve focus on a descendant th
 
 ## Accessibility and motion
 
-- **Focus visibility and preservation:** Style keyboard focus with `:focus-visible` outlines, and never let a breakpoint transition hide a focused control (`display: none`) before preserving or restoring focus.
+- **Focus visibility and preservation:** Style keyboard focus with `:focus-visible` outlines, and preserve or restore focus when a breakpoint transition hides a focused control (`display: none`).
 - **Reduced motion:** Gate overlay entry/exit transitions inside `@media (prefers-reduced-motion: no-preference)`.
 - **Forced colors:** Provide explicit `border` rules inside `@media (forced-colors: active)` wherever `box-shadow` defines the boundary of a popover or drawer.
 

@@ -254,8 +254,10 @@
       font-weight: 700;
     }
 
-    .details-static-label:empty {
-      display: none;
+    .details-static-label {
+      &:empty {
+        display: none;
+      }
     }
 
     .block-field {
@@ -349,16 +351,18 @@
 
     @supports selector(details::details-content) {
       @container details-stage (inline-size >= 520px) {
-        .disclosure-details summary {
-          display: none;
-        }
+        .disclosure-details {
+          & summary {
+            display: none;
+          }
 
-        .disclosure-details::details-content {
-          content-visibility: visible;
-          block-size: auto;
-          overflow: visible;
-          opacity: 1;
-          transition: none;
+          &::details-content {
+            content-visibility: visible;
+            block-size: auto;
+            overflow: visible;
+            opacity: 1;
+            transition: none;
+          }
         }
       }
     }
@@ -421,6 +425,12 @@
       flex-wrap: wrap;
       gap: 0.5rem;
       padding: 0.25rem;
+    }
+
+    @supports not selector(:popover-open) {
+      [popover]:not(.\:popover-open) {
+        display: none;
+      }
     }
 
     @supports (position-area: block-end) {
@@ -651,15 +661,21 @@
         border-radius: var(--radius-md);
       }
 
-      .drawer-dialog,
-      .drawer-dialog::backdrop {
+      .drawer-dialog {
         transition: none;
+
+        &::backdrop {
+          transition: none;
+        }
       }
     }
 
-    .drawer-dialog[data-mode-switching],
-    .drawer-dialog[data-mode-switching]::backdrop {
+    .drawer-dialog[data-mode-switching] {
       transition: none;
+
+      &::backdrop {
+        transition: none;
+      }
     }
 
     /* =========================================================================
@@ -671,6 +687,10 @@
 
     .pattern-trigger {
       display: none;
+    }
+
+    .pattern-details[data-mode-switching]::details-content {
+      transition: none;
     }
 
     .pattern-popover {
@@ -937,7 +957,7 @@
         <div id="pattern-stage" class="demo-stage pattern-stage">
           <div class="stage-pad">
             <details id="pattern-details" class="disclosure-details pattern-details">
-              <summary>Options</summary>
+              <summary><span id="pattern-label">Options</span></summary>
               <div id="pattern-content" class="content-block">
                 <p>These options remain the same when the disclosure pattern changes.</p>
                 <div class="block-field">
@@ -947,9 +967,7 @@
               </div>
             </details>
             <button id="pattern-trigger" class="btn pattern-trigger" type="button"
-                    popovertarget="pattern-popover" aria-controls="pattern-popover" aria-expanded="false">
-              Options
-            </button>
+                    popovertarget="pattern-popover" aria-controls="pattern-popover" aria-expanded="false"></button>
             <div id="pattern-popover" class="pattern-popover" popover="auto"></div>
           </div>
         </div>
@@ -1271,10 +1289,12 @@
     const patternStage = document.getElementById('pattern-stage');
     const patternDetails = document.getElementById('pattern-details');
     const patternSummary = patternDetails.querySelector('summary');
+    const patternLabel = document.getElementById('pattern-label');
     const patternTrigger = document.getElementById('pattern-trigger');
     const patternPopover = document.getElementById('pattern-popover');
     const patternContent = document.getElementById('pattern-content');
     let patternLostFocus = null;
+    let patternModeFrame = 0;
 
     patternStage.addEventListener('focusout', (event) => {
       if (event.relatedTarget || !(event.target instanceof HTMLElement)) return;
@@ -1303,13 +1323,20 @@
         const contentWasFocused = patternContent.contains(focused);
         const wasOpen = isWide ? patternDetails.open : isPopoverOpen(patternPopover);
 
-        if (isWide) {
-          patternDetails.open = false;
-        } else if (wasOpen) {
+        cancelAnimationFrame(patternModeFrame);
+        patternDetails.dataset.modeSwitching = '';
+        patternModeFrame = requestAnimationFrame(() => {
+          patternModeFrame = requestAnimationFrame(() => {
+            delete patternDetails.dataset.modeSwitching;
+          });
+        });
+
+        if (!isWide && wasOpen) {
           patternPopover.hidePopover();
         }
 
         moveSharedContent(destination, patternContent);
+        moveSharedContent(isWide ? patternTrigger : patternSummary, patternLabel);
 
         if (isWide && wasOpen) {
           patternPopover.showPopover();
