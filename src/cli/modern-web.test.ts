@@ -79,6 +79,151 @@ describe('modern-web CLI', () => {
     assert.ok(trimmed.includes('accessible-error-announcement'));
   });
 
+  it('filters list by --category, --category=, and -c in catalog order', () => {
+    const expected = USE_CASES.filter((u) => u.category === 'css');
+    assert.ok(expected.length > 0, 'Expected css category in USE_CASES');
+    const expectedIds = expected.map((u) => u.id);
+
+    for (const args of [
+      ['list', '--category', 'css'],
+      ['list', '--category=css'],
+      ['list', '-c', 'css'],
+    ]) {
+      const { status, stdout, stderr } = runCLI(args);
+      assert.strictEqual(status, 0, `${args.join(' ')}: ${stderr}`);
+      const trimmed = stdout.trim();
+      const items = JSON.parse(trimmed);
+      assert.deepStrictEqual(items.map((i: { id: string }) => i.id), expectedIds, args.join(' '));
+      assert.deepStrictEqual(Object.keys(items[0]).sort(), ['description', 'id']);
+      assert.strictEqual(trimmed.split('\n').length, items.length);
+    }
+  });
+
+  it('supports comma-separated, trimmed, deduplicated, and repeated category filters in catalog order', () => {
+    const expectedIds = USE_CASES
+      .filter((u) => u.category === 'html' || u.category === 'forms' || u.category === 'css')
+      .map((u) => u.id);
+
+    const { status, stdout, stderr } = runCLI([
+      'list',
+      '--category',
+      ' html , forms , html ',
+      '-c',
+      'css,html',
+    ]);
+    assert.strictEqual(status, 0, stderr);
+    const items = JSON.parse(stdout.trim());
+    assert.deepStrictEqual(items.map((i: { id: string }) => i.id), expectedIds);
+  });
+
+  it('lists category slugs and counts with --categories sorted by count desc then slug asc', () => {
+    const expectedCounts = new Map<string, number>();
+    for (const u of USE_CASES) {
+      expectedCounts.set(u.category, (expectedCounts.get(u.category) ?? 0) + 1);
+    }
+
+    const { status, stdout, stderr } = runCLI(['list', '--categories']);
+    assert.strictEqual(status, 0, stderr);
+
+    const trimmed = stdout.trim();
+    const categories: Array<{ category: string; count: number }> = JSON.parse(trimmed);
+    assert.ok(Array.isArray(categories) && categories.length > 0);
+    assert.strictEqual(categories.length, expectedCounts.size);
+    assert.strictEqual(trimmed.split('\n').length, categories.length, 'Each category should be on its own line');
+
+    let total = 0;
+    for (let i = 0; i < categories.length; i++) {
+      const curr = categories[i];
+      assert.deepStrictEqual(Object.keys(curr).sort(), ['category', 'count']);
+      assert.ok(curr.count > 0, `Category ${curr.category} count should be > 0`);
+      assert.strictEqual(curr.count, expectedCounts.get(curr.category), `Count mismatch for ${curr.category}`);
+      total += curr.count;
+      if (i > 0) {
+        const prev = categories[i - 1];
+        assert.ok(
+          prev.count > curr.count || (prev.count === curr.count && prev.category < curr.category),
+          `Expected ${JSON.stringify(prev)} before ${JSON.stringify(curr)}`
+        );
+      }
+    }
+    assert.strictEqual(total, USE_CASES.length);
+  });
+
+  it('exits 1 with empty stdout on unknown category slug(s) and lists sorted valid slugs', () => {
+    const sortedValidList = [...new Set(USE_CASES.map((u) => u.category))].sort().join(', ');
+
+    const single = runCLI(['list', '--category', 'nonexistent-slug']);
+    assert.strictEqual(single.status, 1);
+    assert.strictEqual(single.stdout, '');
+    assert.ok(single.stderr.includes('nonexistent-slug'), single.stderr);
+    assert.ok(single.stderr.includes(sortedValidList), single.stderr);
+
+    const mixed = runCLI(['list', '--category', 'bad-one,css,bad-two,bad-one']);
+    assert.strictEqual(mixed.status, 1);
+    assert.strictEqual(mixed.stdout, '');
+    assert.ok(mixed.stderr.includes('bad-one'), mixed.stderr);
+    assert.ok(mixed.stderr.includes('bad-two'), mixed.stderr);
+    assert.ok(mixed.stderr.includes(sortedValidList), mixed.stderr);
+  });
+
+  it('exits 1 with empty stdout when --category or -c has a missing or empty value', () => {
+    for (const args of [
+      ['list', '--category'],
+      ['list', '-c'],
+      ['list', '--category='],
+      ['list', '--category', ' , '],
+    ]) {
+      const res = runCLI(args);
+      assert.strictEqual(res.status, 1, args.join(' '));
+      assert.strictEqual(res.stdout, '', args.join(' '));
+      assert.ok(res.stderr.trim().length > 0, `Expected error on stderr for ${args.join(' ')}`);
+    }
+  });
+
+  it('exits 1 with empty stdout on extra positional arguments to list', () => {
+    for (const args of [
+      ['list', '-c', 'css', 'html'],
+      ['list', 'forms'],
+      ['list', '--categories', 'extra'],
+    ]) {
+      const res = runCLI(args);
+      assert.strictEqual(res.status, 1, args.join(' '));
+      assert.strictEqual(res.stdout, '', args.join(' '));
+      assert.ok(res.stderr.includes(args.at(-1)!), res.stderr);
+    }
+  });
+
+  it('exits 1 when --categories is combined with --category or -c', () => {
+    for (const args of [
+      ['list', '--categories', '--category', 'css'],
+      ['list', '-c', 'css', '--categories'],
+    ]) {
+      const res = runCLI(args);
+      assert.strictEqual(res.status, 1, args.join(' '));
+      assert.strictEqual(res.stdout, '', args.join(' '));
+      assert.ok(res.stderr.trim().length > 0, `Expected error on stderr for ${args.join(' ')}`);
+    }
+  });
+
+  it('rejects --category, -c, and --categories on non-list commands as unknown options', () => {
+    for (const [args, option] of [
+      [['search', '--category', 'css', 'dialog'], '--category'],
+      [['search', '-c', 'css', 'dialog'], '-c'],
+      [['retrieve', '--categories', smallUngated], '--categories'],
+    ] as const) {
+      const res = runCLI([...args]);
+      assert.strictEqual(res.status, 1, args.join(' '));
+      assert.ok(res.stderr.includes(`Unknown option: ${option}`), `${args.join(' ')}: ${res.stderr}`);
+    }
+  });
+
+  it('documents --category and --categories in --help', () => {
+    const { status, stdout } = runCLI(['--help']);
+    assert.strictEqual(status, 0);
+    assert.ok(stdout.includes('--category'), stdout);
+    assert.ok(stdout.includes('--categories'), stdout);
+  });
+
   it('retrieves multiple guides separated by commas, spaces, or escaped quotes and deduplicates IDs', () => {
     const commaRes = runCLI(['retrieve', 'deprioritize-background-fetches,break-up-long-tasks']);
     assert.strictEqual(commaRes.status, 0);
