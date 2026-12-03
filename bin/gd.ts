@@ -261,7 +261,7 @@ async function main() {
 
   if (command === 'legacy-scan' || command === 'analyze') {
     const { runLegacyScanCli, writeLegacyScanCliResult } = await import('../src/legacy-scan/cli.ts');
-    const result = await runLegacyScanCli(process.argv.slice(3));
+    const result = await runLegacyScanCli(process.argv.slice(process.argv.indexOf(command, 2) + 1));
     writeLegacyScanCliResult(result);
     process.exit(result.exitCode);
   }

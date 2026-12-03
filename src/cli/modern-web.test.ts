@@ -415,6 +415,39 @@ describe('modern-web CLI', () => {
     }
   });
 
+  it('scans a first path named after the command', () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-command-word-path-'));
+    try {
+      for (const name of ['analyze', 'app']) {
+        fs.mkdirSync(path.join(tempDir, name));
+        fs.writeFileSync(
+          path.join(tempDir, name, 'SignIn.html'),
+          '<form action="/login"><input type="password" name="password"></form>',
+        );
+      }
+      const gdPath = path.resolve(import.meta.dirname, '../../bin/gd.ts');
+      const scan = (script: string, args: string[]) =>
+        spawnSync('node', [script, ...args, '--guide', 'autofill-sign-in-form', '--json'], {
+          cwd: tempDir,
+          encoding: 'utf8',
+          env: { ...process.env, NO_COLOR: '1', DISABLE_TELEMETRY: '1' },
+        });
+
+      for (const res of [
+        scan(scriptPath, ['legacy-scan', 'analyze', 'app']),
+        scan(gdPath, ['legacy-scan', 'analyze', 'app']),
+        scan(gdPath, ['--verbose', 'legacy-scan', 'analyze', 'app']),
+      ]) {
+        assert.strictEqual(res.status, 0, res.stderr);
+        const data = JSON.parse(res.stdout);
+        assert.deepStrictEqual(data.targets, ['analyze', 'app']);
+        assert.strictEqual(data.totalFindings, 2);
+      }
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
   it('only logs to modern-web.log when analyze or legacy-scan exits with code 0 and result.data is present', () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-analyze-log-test-'));
     const logDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-analyze-logdir-'));
