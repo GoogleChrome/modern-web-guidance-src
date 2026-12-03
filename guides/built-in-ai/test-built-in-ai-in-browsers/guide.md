@@ -1,5 +1,5 @@
 ---
-name: built-in-ai-browser-testing
+name: test-built-in-ai-in-browsers
 description: Set up a browser for automated or manual testing of pages that use the built-in AI APIs (Prompt, Summarizer, Translator, Language Detector), so availability(), download states, and model sessions behave as they would for real users.
 web-feature-ids:
   - languagemodel

@@ -412,7 +412,7 @@ If you have browser automation or inspection tools, check the integration in a l
 
 ### Built-in AI live-browser checks
 
-Pick a test browser from the Baseline status in the Fallback section above, which lists the browsers that ship this API. Default automation setups can block on-device AI, so `availability()` can report `unavailable` no matter what the page code does. Set up the browser first as described in {{ GUIDE_REF("built-in-ai-browser-testing") }}.
+Pick a test browser from the Baseline status in the Fallback section above, which lists the browsers that ship this API. Default automation setups can block on-device AI, so `availability()` can report `unavailable` no matter what the page code does. Set up the browser first as described in {{ GUIDE_REF("test-built-in-ai-in-browsers") }}.
 
 Then verify:
 
