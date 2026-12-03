@@ -366,9 +366,20 @@ test.describe('Position-Aware Tooltips Grader', () => {
           })
           .join('||');
 
+        const hasRunningTransition =
+          typeof popover.getAnimations === 'function' &&
+          popover
+            .getAnimations({ subtree: true })
+            .some(
+              (a) =>
+                a.playState === 'running' &&
+                a.effect?.getComputedTiming().iterations !== Infinity,
+            );
+
         return {
           side,
           styleSig: `${pseudoSig}###${innerSig}`,
+          hasRunningTransition,
         };
       });
 
@@ -385,7 +396,23 @@ test.describe('Position-Aware Tooltips Grader', () => {
       .locator('#anchor, [popovertarget]')
       .first()
       .evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
-    const before = await readState();
+
+    let prevBefore: { side: string; styleSig: string } | null = null;
+    let before: { side: string; styleSig: string } | null = null;
+    await expect.poll(async () => {
+      const current = await readState();
+      if (!current || current.hasRunningTransition) {
+        prevBefore = null;
+        return false;
+      }
+      const settled =
+        prevBefore !== null &&
+        current.side === prevBefore.side &&
+        current.styleSig === prevBefore.styleSig;
+      prevBefore = { side: current.side, styleSig: current.styleSig };
+      if (settled) before = prevBefore;
+      return settled;
+    }, { intervals: [50, 50, 100] }).toBe(true);
     expect(before).not.toBeNull();
 
     await page
