@@ -91,6 +91,38 @@ async function installYieldHarness(page: Page, opts?: { deleteScheduler?: boolea
 }
 
 async function startSimulation(page: Page) {
+  try {
+    await page.waitForFunction(
+      () => {
+        const w = window as any;
+        const byId = document.getElementById('start-btn') as HTMLButtonElement | null;
+        const btn =
+          byId ||
+          Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find((b) => {
+            if (
+              b.classList.contains('nav-cta') ||
+              b.classList.contains('btn-primary') ||
+              b.classList.contains('btn-ghost') ||
+              b.classList.contains('card-btn') ||
+              b.closest('dialog')
+            ) {
+              return false;
+            }
+            const desc = `${b.id} ${b.className} ${b.textContent || ''}`;
+            return /start|simulat|run|process|calculat|analyz|blend|batch|recipe|heavy/i.test(desc);
+          });
+        if (btn?.disabled) return false;
+        if (w.__yieldCount > 0 && w.__lastRealYieldTime && w.__origPerfNow() - w.__lastRealYieldTime < 150) {
+          return false;
+        }
+        return true;
+      },
+      { timeout: 2500 },
+    );
+  } catch {
+    // Proceed even if initial wait expires
+  }
+
   await page.evaluate(() => {
     const w = window as any;
     w.rafTicksWhileRunning = 0;
@@ -138,7 +170,6 @@ async function startSimulation(page: Page) {
       btnObs.observe(btn, { attributes: true, attributeFilter: ['disabled'] });
     }
 
-    const output = document.getElementById('output');
     const isCompleteText = (text: string | null | undefined) =>
       Boolean(text && /done|complete|finished|all\s+\w*\s*processed/i.test(text));
 
@@ -148,9 +179,12 @@ async function startSimulation(page: Page) {
       ),
     );
     if (candidateEls.length > 0) {
-      const textObs = new MutationObserver(() => {
-        for (const el of candidateEls) {
-          if (isCompleteText(el.textContent)) {
+      const textObs = new MutationObserver((mutations) => {
+        if (btn?.disabled) return;
+        for (const mutation of mutations) {
+          const target = mutation.target;
+          const matchedEl = candidateEls.find((el) => el === target || el.contains(target));
+          if (matchedEl && isCompleteText(matchedEl.textContent)) {
             w.__hasFinished = true;
             w.__simActive = false;
             textObs.disconnect();
@@ -181,18 +215,13 @@ async function startSimulation(page: Page) {
 
     document.addEventListener('click', (e) => {
       if (btn && (e.target === btn || btn.contains(e.target as Node))) return;
-      const isDone = w.__hasFinished || (output && /done|complete|finished/i.test(output.textContent || ''));
-      if (w.__simActive && !isDone) {
+      if (w.__simActive && !w.__hasFinished) {
         w.clickedWhileRunning = true;
       }
     });
 
     if (btn?.disabled) {
       w.__btnWasDisabled = true;
-    }
-    if (output && isCompleteText(output.textContent)) {
-      w.__hasFinished = true;
-      w.__simActive = false;
     }
   });
 }
@@ -204,7 +233,12 @@ async function waitForSimulationDone(page: Page) {
         const w = window as any;
         if (w.__hasFinished) return true;
 
-        if (w.__yieldCount > 0 && w.__lastRealYieldTime && w.__origPerfNow() - w.__lastRealYieldTime > 150) {
+        if (
+          w.__yieldCount > 0 &&
+          w.__lastRealYieldTime &&
+          w.__origPerfNow() - w.__lastRealYieldTime > 150 &&
+          !(w.__simBtn && w.__btnWasDisabled && w.__simBtn.disabled)
+        ) {
           w.__hasFinished = true;
           w.__simActive = false;
           return true;
@@ -214,18 +248,6 @@ async function waitForSimulationDone(page: Page) {
           w.__hasFinished = true;
           w.__simActive = false;
           return true;
-        }
-
-        const outputEls = document.querySelectorAll(
-          '#output, [role="status"], [aria-live], #status, .status, #simulation-status, #result-summary, #results, #simulation-results, #table-container',
-        );
-        for (const el of outputEls) {
-          const text = el.textContent || '';
-          if (/done|complete|finished|all\s+\w*\s*processed/i.test(text)) {
-            w.__hasFinished = true;
-            w.__simActive = false;
-            return true;
-          }
         }
 
         return false;

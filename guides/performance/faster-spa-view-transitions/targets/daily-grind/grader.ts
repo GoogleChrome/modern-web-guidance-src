@@ -174,17 +174,27 @@ test.describe('faster-spa-view-transitions Target Grader', () => {
             const menuView = document.querySelector(
               '[data-grader-view-menu="true"]',
             );
-            const activeView = siblings.find(
+            if (!menuView || !hiddenViews.includes(menuView)) {
+              return null;
+            }
+            const candidates = siblings.filter(
               (el) =>
                 el !== menuView &&
                 !hiddenViews.includes(el) &&
                 window.getComputedStyle(el).display !== 'none' &&
                 !['NAV', 'FOOTER', 'SCRIPT', 'STYLE', 'TEMPLATE'].includes(
                   el.tagName,
-                ) &&
-                /\blocations\b/i.test(el.textContent || ''),
+                ),
             );
-            if (!activeView || !menuView) {
+            const activeView =
+              (candidates.length > 1
+                ? candidates.find((el) =>
+                    /\blocations\b/i.test(
+                      `${el.id} ${el.getAttribute('aria-label') || ''} ${el.getAttribute('data-view') || ''} ${el.textContent || ''}`,
+                    ),
+                  )
+                : undefined) ?? candidates[0];
+            if (!activeView) {
               return null;
             }
 
@@ -294,17 +304,27 @@ test.describe('faster-spa-view-transitions Target Grader', () => {
             const menuView = document.querySelector(
               '[data-grader-inert-menu="true"]',
             );
-            const activeView = siblings.find(
+            if (!menuView || !hiddenViews.includes(menuView)) {
+              return null;
+            }
+            const candidates = siblings.filter(
               (el) =>
                 el !== menuView &&
                 !hiddenViews.includes(el) &&
                 window.getComputedStyle(el).display !== 'none' &&
                 !['NAV', 'FOOTER', 'SCRIPT', 'STYLE', 'TEMPLATE'].includes(
                   el.tagName,
-                ) &&
-                /\blocations\b/i.test(el.textContent || ''),
+                ),
             );
-            if (!activeView || !menuView) {
+            const activeView =
+              (candidates.length > 1
+                ? candidates.find((el) =>
+                    /\blocations\b/i.test(
+                      `${el.id} ${el.getAttribute('aria-label') || ''} ${el.getAttribute('data-view') || ''} ${el.textContent || ''}`,
+                    ),
+                  )
+                : undefined) ?? candidates[0];
+            if (!activeView) {
               return null;
             }
 

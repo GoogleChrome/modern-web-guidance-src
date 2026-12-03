@@ -70,14 +70,35 @@ test.describe('Responsive Design - daily-grind Grader', () => {
     const docs = getHtmlDocuments(targetFiles);
     const allRules = getRules(targetFiles);
 
+    const sizingPropPairs: Array<[string, string]> = [
+      ['height', 'block-size'],
+      ['min-height', 'min-block-size'],
+      ['max-height', 'max-block-size'],
+      ['width', 'inline-size'],
+      ['min-width', 'min-inline-size'],
+      ['max-width', 'max-inline-size'],
+    ];
+    const staticVpRe = /\b\d+(?:\.\d+)?(vh|vw)\b/;
+    const dynamicVpRe = /\b\d+(?:\.\d+)?[dsl]v[hwbi]\b/;
+
     const heroHasStaticViewportUnit = allRules.some(r => {
       if (r instanceof CSSStyleRule && /\bhero\b/.test(r.selectorText)) {
-        const height = r.style.getPropertyValue('height') || '';
-        const minHeight = r.style.getPropertyValue('min-height') || '';
-        const maxHeight = r.style.getPropertyValue('max-height') || '';
-        return /\b\d+(?:\.\d+)?(vh|vw)\b/.test(height)
-          || /\b\d+(?:\.\d+)?(vh|vw)\b/.test(minHeight)
-          || /\b\d+(?:\.\d+)?(vh|vw)\b/.test(maxHeight);
+        const declOrder: string[] = [];
+        for (let i = 0; i < r.style.length; i++) {
+          declOrder.push(r.style[i]);
+        }
+        return sizingPropPairs.some(([phys, logical]) => {
+          const physVal = r.style.getPropertyValue(phys) || '';
+          const logVal = r.style.getPropertyValue(logical) || '';
+          const hasStaticPhys = staticVpRe.test(physVal) && !dynamicVpRe.test(physVal);
+          const hasStaticLog = staticVpRe.test(logVal) && !dynamicVpRe.test(logVal);
+          if (!hasStaticPhys && !hasStaticLog) return false;
+          if (hasStaticLog) return true;
+          // Static physical declaration is overridden if the logical equivalent uses a dynamic viewport unit later in the rule
+          const physIdx = declOrder.lastIndexOf(phys);
+          const logIdx = declOrder.lastIndexOf(logical);
+          return !(dynamicVpRe.test(logVal) && logIdx > physIdx);
+        });
       }
       return false;
     }) || docs.some(d => Boolean(d.document.querySelector('.hero[class*="vh"], .hero[class*="vw"], .hero.h-screen')));

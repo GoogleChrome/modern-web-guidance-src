@@ -10,6 +10,7 @@ import { SyntaxKind, type Project } from 'ts-morph';
 import {
   CSSStyleRule,
   CSSGroupingRule,
+  CSSNestedDeclarations,
   type CSSRule,
   type CSSStyleSheet,
 } from 'cssomnom';
@@ -29,7 +30,7 @@ function flattenCssRules(rules: Iterable<CSSRule>): CSSRule[] {
   return result;
 }
 
-function getEffectiveStyleRuleSelector(rule: CSSStyleRule): string {
+function getEffectiveStyleRuleSelector(rule: CSSRule): string {
   const parts: string[] = [];
   let current: CSSRule | null = rule;
   while (current) {
@@ -131,7 +132,7 @@ test.describe('dark-mode-toggle Target Grader', () => {
     const stylesheet: CSSStyleSheet = getCssStyleSheet(targetFiles);
     const allRules = flattenCssRules(stylesheet.cssRules);
     const hasBaseColorScheme = allRules.some((r) => {
-      if (!(r instanceof CSSStyleRule)) return false;
+      if (!(r instanceof CSSStyleRule || r instanceof CSSNestedDeclarations)) return false;
       const sel = getEffectiveStyleRuleSelector(r).trim();
       if (sel !== ':root' && sel !== 'html') return false;
       const val = r.style.getPropertyValue('color-scheme').trim().split(/\s+/);

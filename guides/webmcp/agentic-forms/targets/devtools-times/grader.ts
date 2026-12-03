@@ -8,9 +8,11 @@ import {
 } from '../../../../../src/grading/test-fixture.ts';
 import {
   SyntaxKind,
+  Node,
   type JsxOpeningElement,
   type JsxSelfClosingElement,
   type JsxAttribute,
+  type SourceFile,
 } from 'ts-morph';
 import { CSSStyleRule } from 'cssomnom';
 
@@ -22,18 +24,96 @@ function getTagName(node: JsxTagNode): string {
   return node.getTagNameNode().getText();
 }
 
-function getJsxAttributeMap(node: JsxTagNode): Map<string, JsxAttribute> {
-  const map = new Map<string, JsxAttribute>();
+function unwrapExpr(node: Node): Node {
+  let curr = node;
+  while (
+    Node.isParenthesizedExpression(curr) ||
+    Node.isAsExpression(curr) ||
+    Node.isSatisfiesExpression(curr) ||
+    Node.isTypeAssertion(curr) ||
+    Node.isNonNullExpression(curr)
+  ) {
+    curr = curr.getExpression();
+  }
+  return curr;
+}
+
+function resolveIdentifierInit(ident: Node, sf: SourceFile): Node | undefined {
+  if (!Node.isIdentifier(ident)) return undefined;
+  const symDecl = ident.getSymbol()?.getDeclarations().find(Node.isVariableDeclaration);
+  if (symDecl?.getInitializer()) return symDecl.getInitializer();
+  const name = ident.getText();
+  const varDecl = sf
+    .getDescendantsOfKind(SyntaxKind.VariableDeclaration)
+    .find((d) => d.getName() === name && d.getInitializer());
+  return varDecl?.getInitializer();
+}
+
+function resolveExprStringValue(expr: Node, sf: SourceFile, visited = new Set<Node>()): string {
+  const curr = unwrapExpr(expr);
+  if (curr.isKind(SyntaxKind.StringLiteral) || curr.isKind(SyntaxKind.NoSubstitutionTemplateLiteral)) {
+    return curr.getLiteralValue();
+  }
+  if (curr.isKind(SyntaxKind.NullKeyword) || curr.isKind(SyntaxKind.UndefinedKeyword)) {
+    return '';
+  }
+  if (Node.isIdentifier(curr) && !visited.has(curr)) {
+    visited.add(curr);
+    const init = resolveIdentifierInit(curr, sf);
+    if (init && !visited.has(init)) {
+      visited.add(init);
+      return resolveExprStringValue(init, sf, visited);
+    }
+  }
+  return curr.getText().trim();
+}
+
+function collectObjectLiteralAttrs(
+  expr: Node,
+  sf: SourceFile,
+  map: Map<string, string>,
+  visited = new Set<Node>(),
+): void {
+  const curr = unwrapExpr(expr);
+  if (visited.has(curr)) return;
+  visited.add(curr);
+
+  if (Node.isIdentifier(curr)) {
+    const init = resolveIdentifierInit(curr, sf);
+    if (init) collectObjectLiteralAttrs(init, sf, map, visited);
+    return;
+  }
+
+  if (!Node.isObjectLiteralExpression(curr)) return;
+
+  for (const prop of curr.getProperties()) {
+    if (Node.isPropertyAssignment(prop)) {
+      const key = prop.getName().replace(/^['"`]|['"`]$/g, '').toLowerCase();
+      const init = prop.getInitializer();
+      map.set(key, init ? resolveExprStringValue(init, sf) : '');
+    } else if (Node.isShorthandPropertyAssignment(prop)) {
+      const key = prop.getName().toLowerCase();
+      map.set(key, resolveExprStringValue(prop.getNameNode(), sf));
+    } else if (Node.isSpreadAssignment(prop)) {
+      collectObjectLiteralAttrs(prop.getExpression(), sf, map, visited);
+    }
+  }
+}
+
+function getJsxAttributeMap(node: JsxTagNode): Map<string, string> {
+  const map = new Map<string, string>();
+  const sf = node.getSourceFile();
   for (const prop of node.getAttributes()) {
     if (prop.isKind(SyntaxKind.JsxAttribute)) {
-      map.set(prop.getNameNode().getText().toLowerCase(), prop);
+      map.set(prop.getNameNode().getText().toLowerCase(), getDirectJsxAttrValue(prop, sf));
+    } else if (prop.isKind(SyntaxKind.JsxSpreadAttribute)) {
+      collectObjectLiteralAttrs(prop.getExpression(), sf, map);
     }
   }
   return map;
 }
 
-function getJsxAttrStringValue(attr: JsxAttribute | undefined): string | null {
-  if (!attr) return null;
+function getDirectJsxAttrValue(attr: JsxAttribute, sf: SourceFile): string {
   const init = attr.getInitializer();
   if (!init) return '';
   if (init.isKind(SyntaxKind.StringLiteral)) {
@@ -42,15 +122,13 @@ function getJsxAttrStringValue(attr: JsxAttribute | undefined): string | null {
   if (init.isKind(SyntaxKind.JsxExpression)) {
     const expr = init.getExpression();
     if (!expr) return '';
-    if (
-      expr.isKind(SyntaxKind.StringLiteral) ||
-      expr.isKind(SyntaxKind.NoSubstitutionTemplateLiteral)
-    ) {
-      return expr.getLiteralValue();
-    }
-    return expr.getText().trim();
+    return resolveExprStringValue(expr, sf);
   }
   return init.getText().trim();
+}
+
+function getJsxAttrStringValue(attr: string | undefined): string | null {
+  return attr ?? null;
 }
 
 function getAllJsxTags(project: ReturnType<typeof getJsProject>): JsxTagNode[] {
