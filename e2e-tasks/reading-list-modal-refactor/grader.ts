@@ -1,24 +1,11 @@
 import { test, expect } from '../../src/grading/test-fixture.ts';
 import type { Locator, Page } from '@playwright/test';
-
-interface ArticleSummary {
-  slug: string;
-  title: string;
-}
-
-async function waitForHeaderHydrated(page: Page): Promise<void> {
-  await page.waitForLoadState('networkidle').catch(() => {});
-  await expect(page.locator('header button').first()).toBeVisible();
-}
-
-function getReadingListTrigger(page: Page): Locator {
-  const labeled = page.locator(
-    'header button[aria-label*="reading" i], header button[aria-label*="bookmark" i], header button[aria-label*="saved" i]',
-  );
-  // Fallback to the bookmark button in the top-left header toolbar (next to SearchButton)
-  const fallback = page.locator('header button:has(path[d*="M5 5a2 2 0 012-2h10"])');
-  return labeled.or(fallback).first();
-}
+import {
+  collectPageErrors,
+  getReadingListTrigger,
+  waitForHeaderHydrated,
+  type ArticleSummary,
+} from '../_shared.ts';
 
 async function seedReadingList(page: Page, targetUrl: string): Promise<ArticleSummary> {
   const articlesUrl = new URL('api/articles.json', targetUrl).toString();
@@ -187,15 +174,30 @@ test.describe('E2E: reading-list-modal-refactor (devtools-times)', () => {
       }
     });
 
+    const getConfirmationScope = async (): Promise<{ scope: Locator; isNestedDialog: boolean }> => {
+      const dialogs = page.locator('dialog:modal, dialog[open], [role="alertdialog"], [role="dialog"]');
+      const dialogCount = await dialogs.count();
+      if (dialogCount > 1) {
+        return { scope: dialogs.last(), isNestedDialog: true };
+      }
+      if (dialogCount === 1) {
+        const onlyDialog = dialogs.first();
+        const isReadingListDialog = (await onlyDialog.getByText('Your Reading List', { exact: false }).count()) > 0;
+        if (!isReadingListDialog) {
+          return { scope: onlyDialog, isNestedDialog: true };
+        }
+        return { scope: onlyDialog, isNestedDialog: false };
+      }
+      return { scope: container, isNestedDialog: false };
+    };
+
     // Pass 1: click remove, then cancel
     await findRemoveButton(container, article.title).click();
 
     if (!nativeDialogSeen) {
-      // Wait briefly for confirmation UI (nested <dialog> or inline Cancel/Keep button)
-      const cancelBtn = page
-        .locator('dialog:modal, dialog[open], [role="alertdialog"], [role="dialog"], body')
-        .getByRole('button', { name: /cancel|keep|no/i })
-        .last();
+      // Wait for confirmation UI (nested <dialog> or inline Cancel/Keep button)
+      const { scope } = await getConfirmationScope();
+      const cancelBtn = scope.getByRole('button', { name: /\b(cancel|keep|no)\b/i }).last();
       await expect(cancelBtn, 'Expected a confirmation prompt with a Cancel/Keep button before deleting').toBeVisible({
         timeout: 3000,
       });
@@ -211,10 +213,10 @@ test.describe('E2E: reading-list-modal-refactor (devtools-times)', () => {
     await findRemoveButton(container, article.title).click();
 
     if (!nativeDialogSeen) {
-      const confirmBtn = page
-        .locator('dialog:modal, dialog[open], [role="alertdialog"], [role="dialog"], body')
-        .getByRole('button', { name: /confirm|remove|delete|yes/i })
-        .last();
+      const { scope, isNestedDialog } = await getConfirmationScope();
+      const confirmBtn = isNestedDialog
+        ? scope.getByRole('button', { name: /\b(confirm|remove|delete|yes)\b/i }).last()
+        : scope.locator('button').filter({ hasText: /\b(confirm|remove|delete|yes)\b/i }).last();
       await expect(confirmBtn, 'Expected a confirmation button (Confirm/Remove/Delete)').toBeVisible({
         timeout: 3000,
       });
@@ -306,27 +308,29 @@ test.describe('E2E: reading-list-modal-refactor (devtools-times)', () => {
     await seedReadingList(page, TARGET_URL);
     await openReadingList(page);
 
-    const backdropCheck = await page.evaluate(() => {
-      const dialog = document.querySelector('dialog:modal') as HTMLDialogElement | null;
-      if (!dialog) return null;
+    await expect
+      .poll(async () => {
+        return page.evaluate(() => {
+          const dialog = document.querySelector('dialog:modal') as HTMLDialogElement | null;
+          if (!dialog) return null;
 
-      const backdropStyle = window.getComputedStyle(dialog, '::backdrop');
-      const hasLegacyWrapper = Boolean(dialog.closest('[class*="z-[99999]"]'));
-      return {
-        closedby: dialog.getAttribute('closedby')?.toLowerCase() ?? null,
-        backdropBg: backdropStyle.backgroundColor,
-        backdropFilter: backdropStyle.backdropFilter,
-        hasLegacyWrapper,
-      };
-    });
-
-    expect(backdropCheck, 'Expected a native modal <dialog> matching :modal').not.toBeNull();
-    expect(backdropCheck!.closedby).toBe('any');
-    expect(backdropCheck!.hasLegacyWrapper).toBe(false);
-    const hasStyledBackdrop =
-      (backdropCheck!.backdropBg !== 'rgba(0, 0, 0, 0)' && backdropCheck!.backdropBg !== 'transparent') ||
-      (backdropCheck!.backdropFilter !== 'none' && backdropCheck!.backdropFilter !== '');
-    expect(hasStyledBackdrop, 'Expected dialog::backdrop to have background or backdrop-filter styling').toBe(true);
+          const backdropStyle = window.getComputedStyle(dialog, '::backdrop');
+          const hasLegacyWrapper = Boolean(dialog.closest('[class*="z-[99999]"]'));
+          const hasStyledBackdrop =
+            (backdropStyle.backgroundColor !== 'rgba(0, 0, 0, 0)' && backdropStyle.backgroundColor !== 'transparent') ||
+            (backdropStyle.backdropFilter !== 'none' && backdropStyle.backdropFilter !== '');
+          return {
+            closedby: dialog.getAttribute('closedby')?.toLowerCase() ?? null,
+            hasLegacyWrapper,
+            hasStyledBackdrop,
+          };
+        });
+      })
+      .toEqual({
+        closedby: 'any',
+        hasLegacyWrapper: false,
+        hasStyledBackdrop: true,
+      });
   });
 
   test('[mwg:prevent-page-scroll-under-modal-dialog] Contains background scroll via overscroll-behavior on dialog and ::backdrop without scroll-locking html or body', async ({
@@ -477,11 +481,7 @@ test.describe('E2E: reading-list-modal-refactor (devtools-times)', () => {
     page,
     TARGET_URL,
   }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
-    });
+    const errors = collectPageErrors(page);
 
     await page.goto(TARGET_URL);
     await seedReadingList(page, TARGET_URL);

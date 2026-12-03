@@ -4,7 +4,7 @@ import matter from '@11ty/gray-matter';
 import { marked } from 'marked';
 
 import { validateMacros, stripComments, maskComments } from './macros.ts';
-import { validateFeature, resolveFeatureId, getBaselineTargetsForGrader, type BaselineTarget } from './baseline.ts';
+import { validateFeature, resolveFeatureId, getBaselineTargetsForGrader, BASELINE_TARGETS, type BaselineTarget } from './baseline.ts';
 import { isKnownCategory, CATEGORIES } from './categories.ts';
 import { buildHeadingMap } from './headings.ts';
 import { features } from 'web-features';
@@ -599,7 +599,6 @@ export interface TaskInfo {
   guideDir: string;
   baselineTarget?: BaselineTarget;
   expectedGuides?: string[];
-  shouldActivate?: boolean;
   origin?: string;
 }
 
@@ -706,8 +705,6 @@ export function getTaskMap(): Map<string, TaskInfo> {
   return taskMap;
 }
 
-const VALID_BASELINE_TARGETS = new Set<BaselineTarget>(['widely', 'newly', 'limited']);
-
 /**
  * Builds a map of multi-guide E2E tasks discovered under `e2e-tasks/<task-id>/task.md`.
  * Keys follow `${taskId}/${baseApp}` so they reuse the existing suite directory layout
@@ -725,7 +722,10 @@ export function getE2ETaskMap(dir: string = e2eTasksDir): Map<string, TaskInfo> 
     if (!rawContent) continue;
 
     const { data, content } = matter(rawContent);
-    const taskId = typeof data?.id === 'string' && data.id.trim() ? data.id.trim() : entry.name;
+    const rawId = typeof data?.id === 'string' && data.id.trim() ? data.id.trim() : entry.name;
+    if (rawId !== entry.name) {
+      throw new Error(`E2E task ${taskPath} has id "${rawId}" which does not match directory "${entry.name}".`);
+    }
     const baseApp = typeof data?.base_app === 'string' && data.base_app.trim() ? data.base_app.trim() : '';
     if (!baseApp) {
       throw new Error(`E2E task ${taskPath} is missing required frontmatter field "base_app".`);
@@ -739,9 +739,8 @@ export function getE2ETaskMap(dir: string = e2eTasksDir): Map<string, TaskInfo> 
     const expectedGuides = Array.isArray(data?.expected_guides)
       ? data.expected_guides.filter((g: unknown): g is string => typeof g === 'string' && g.trim().length > 0).map((g: string) => g.trim())
       : [];
-    const shouldActivate = typeof data?.should_activate === 'boolean' ? data.should_activate : true;
     const rawTarget = typeof data?.baseline_target === 'string' ? data.baseline_target.trim() : 'widely';
-    if (!VALID_BASELINE_TARGETS.has(rawTarget as BaselineTarget)) {
+    if (!(BASELINE_TARGETS as readonly string[]).includes(rawTarget)) {
       throw new Error(`E2E task ${taskPath} has invalid baseline_target "${rawTarget}".`);
     }
 
@@ -751,11 +750,10 @@ export function getE2ETaskMap(dir: string = e2eTasksDir): Map<string, TaskInfo> 
       guideDir: taskDir,
       baselineTarget: rawTarget as BaselineTarget,
       expectedGuides,
-      shouldActivate,
       ...(typeof data?.origin === 'string' && data.origin.trim() ? { origin: data.origin.trim() } : {}),
     };
 
-    taskMap.set(`${taskId}/${baseApp}`, info);
+    taskMap.set(`${rawId}/${baseApp}`, info);
   }
 
   return taskMap;

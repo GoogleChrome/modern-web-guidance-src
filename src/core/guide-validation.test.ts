@@ -1324,7 +1324,6 @@ base_app: devtools-times
 expected_guides:
   - dialog
   - light-dismiss-a-dialog
-should_activate: true
 baseline_target: widely
 origin: "modal refactor"
 ---
@@ -1340,7 +1339,6 @@ Refactor the Reading List flyout into a proper modal dialog.
       assert.strictEqual(info.baseApp, 'devtools-times');
       assert.strictEqual(info.prompt, 'Refactor the Reading List flyout into a proper modal dialog.');
       assert.deepStrictEqual(info.expectedGuides, ['dialog', 'light-dismiss-a-dialog']);
-      assert.strictEqual(info.shouldActivate, true);
       assert.strictEqual(info.baselineTarget, 'widely');
       assert.strictEqual(info.origin, 'modal refactor');
       assert.strictEqual(resolveTaskGraderPath(info, 'devtools-times'), path.join(taskDir, 'grader.ts'));
@@ -1356,6 +1354,18 @@ Refactor the Reading List flyout into a proper modal dialog.
       fs.mkdirSync(taskDir, { recursive: true });
       fs.writeFileSync(path.join(taskDir, 'task.md'), '---\nid: broken-task\n---\nPrompt body\n');
       assert.throws(() => getE2ETaskMap(tmpRoot), /missing required frontmatter field "base_app"/);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  test('throws when frontmatter id does not match directory name', () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-e2e-mismatch-'));
+    try {
+      const taskDir = path.join(tmpRoot, 'dir-name');
+      fs.mkdirSync(taskDir, { recursive: true });
+      fs.writeFileSync(path.join(taskDir, 'task.md'), '---\nid: other-id\nbase_app: devtools-times\n---\nPrompt body\n');
+      assert.throws(() => getE2ETaskMap(tmpRoot), /does not match directory/);
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }

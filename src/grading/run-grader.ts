@@ -234,7 +234,7 @@ export async function runPlaywright(
       patchFile: patchFile,
       stdio: stdio === 'ignore' || stdio === 'pipe' ? ['ignore', 'ignore', 'pipe'] : stdio,
       baselineTarget,
-      baseApp: options.baseApp,
+      baseApp,
       prebuiltTargetUrl,
       prebuiltTargetError,
     });

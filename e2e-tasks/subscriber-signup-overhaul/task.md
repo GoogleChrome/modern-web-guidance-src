@@ -6,7 +6,6 @@ expected_guides:
   - validate-input-after-interaction
   - required-field-feedback
   - accessible-error-announcement
-should_activate: true
 baseline_target: widely
 origin: "Telemetry cluster: signup form autofill + post-interaction validation + accessible error announcements in React/Tailwind apps"
 ---

@@ -627,7 +627,6 @@ async function collectTaskRunEntry(
     discipline: taskCategory,
     expectedToolPrefixes,
     ...(Array.isArray(ctx.taskInfo.expectedGuides) ? { expectedGuides: ctx.taskInfo.expectedGuides } : {}),
-    ...(typeof ctx.taskInfo.shouldActivate === 'boolean' ? { shouldActivate: ctx.taskInfo.shouldActivate } : {}),
     guideName: ctx.guide,
     baseApp: ctx.taskInfo.baseApp,
     taskName: ctx.taskName,

@@ -6,7 +6,6 @@ expected_guides:
   - light-dismiss-a-dialog
   - prevent-page-scroll-under-modal-dialog
   - animate-to-from-top-layer
-should_activate: true
 baseline_target: widely
 origin: "Telemetry cluster: modal/dialog + scroll lock + backdrop dismiss + top-layer animation in React/Tailwind apps"
 ---

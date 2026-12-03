@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { Metrics, RunResult, ScenarioCheck, EvalsReport } from './metrics.ts';
+import { getGuideRecall, type Metrics, type RunResult, type ScenarioCheck, type EvalsReport } from './metrics.ts';
 import type { ReasoningEffort } from './reasoning-effort.ts';
 
 function pickDisplayRun(runs: RunResult[] | undefined, medianPassRate: number): RunResult | undefined {
@@ -100,14 +100,13 @@ export function generateMarkdownReport(metrics: Metrics, allResults: Record<stri
       }
     }
 
-    if (guidedDisplay?.expectedGuides && guidedDisplay.expectedGuides.length > 0) {
-      const used = new Set(guidedDisplay.guidesUsed || []);
-      const matched = guidedDisplay.expectedGuides.filter(g => used.has(g));
-      const missed = guidedDisplay.expectedGuides.filter(g => !used.has(g));
-      const recallPct = Math.round((matched.length / guidedDisplay.expectedGuides.length) * 100);
-      md += `**Multi-Guide Search Recall:** ${matched.length}/${guidedDisplay.expectedGuides.length} (${recallPct}%)`;
-      if (missed.length > 0) {
-        md += ` — missed: ${missed.join(', ')}`;
+    const displayRecall = guidedDisplay ? getGuideRecall(guidedDisplay) : null;
+    if (displayRecall) {
+      const avgPct = guidedStats?.multiGuideRecallRate ?? displayRecall.rate;
+      const pctLabel = summary.runsPerTest > 1 ? `${avgPct}% avg across runs; display run ${displayRecall.matched.length}/${displayRecall.total}` : `${displayRecall.matched.length}/${displayRecall.total} (${displayRecall.rate}%)`;
+      md += `**Multi-Guide Search Recall:** ${pctLabel}`;
+      if (displayRecall.missed.length > 0) {
+        md += ` — missed: ${displayRecall.missed.join(', ')}`;
       }
       md += '\n\n';
     }

@@ -7,7 +7,6 @@ expected_guides:
   - scroll-progress-indicator
   - visually-stable-font-fallbacks
   - improve-text-layout-and-legibility
-should_activate: true
 baseline_target: widely
 origin: "Telemetry cluster: LCP image priority + off-screen rendering deferral + scroll progress bar + web font CLS + text wrapping on article pages"
 ---

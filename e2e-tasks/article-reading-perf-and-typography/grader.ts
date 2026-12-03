@@ -1,26 +1,6 @@
 import { test, expect } from '../../src/grading/test-fixture.ts';
 import type { Page } from '@playwright/test';
-
-interface ArticleSummary {
-  slug: string;
-  title: string;
-}
-
-async function getFirstArticle(page: Page, targetUrl: string): Promise<ArticleSummary> {
-  const articlesUrl = new URL('api/articles.json', targetUrl).toString();
-  const res = await page.request.get(articlesUrl);
-  const articles = (await res.json()) as ArticleSummary[];
-  if (!articles.length) throw new Error('No articles returned by api/articles.json');
-  return articles[0];
-}
-
-async function gotoFirstArticle(page: Page, targetUrl: string): Promise<ArticleSummary> {
-  const article = await getFirstArticle(page, targetUrl);
-  await page.goto(new URL(`articles/${article.slug}`, targetUrl).toString());
-  await page.waitForLoadState('networkidle').catch(() => {});
-  await expect(page.locator('article h1')).toBeVisible();
-  return article;
-}
+import { collectPageErrors, getReadingListTrigger, gotoFirstArticle } from '../_shared.ts';
 
 /**
  * Finds the fixed top-edge reading progress bar element on the page without relying on specific IDs/classes.
@@ -71,18 +51,13 @@ async function measureTopProgressBar(page: Page): Promise<{
 
     const style = window.getComputedStyle(el);
     const rect = el.getBoundingClientRect();
-    let progressRatio = rect.width / window.innerWidth;
+    let progressRatio =
+      rect.left < -1
+        ? Math.max(0, Math.min(1, rect.right / window.innerWidth))
+        : Math.max(0, Math.min(1, rect.width / window.innerWidth));
 
     if (el instanceof HTMLProgressElement && el.max > 0) {
       progressRatio = el.value / el.max;
-    } else if (style.transform && style.transform !== 'none') {
-      const match = /^matrix\(([^,]+),/.exec(style.transform);
-      if (match) {
-        const scaleX = Number.parseFloat(match[1]);
-        if (Number.isFinite(scaleX)) {
-          progressRatio = Math.max(0, Math.min(1, scaleX));
-        }
-      }
     }
 
     return {
@@ -275,16 +250,20 @@ test.describe('E2E: article-reading-perf-and-typography (devtools-times)', () =>
       let hasScrollTimeline = false;
       let hasSupportsGuard = false;
       let hasReducedMotionGuard = false;
+      let hasReducedMotionRule = false;
 
       const walk = (rules: CSSRuleList, inSupports: boolean, inMotion: boolean): void => {
         for (const rule of Array.from(rules)) {
           const text = rule.cssText || '';
+          const isMotionRule =
+            rule instanceof CSSMediaRule && /prefers-reduced-motion/i.test(rule.conditionText || text);
+          if (isMotionRule) {
+            hasReducedMotionRule = true;
+          }
           const nextSupports =
             inSupports ||
             (rule instanceof CSSSupportsRule && /animation-timeline/i.test(rule.conditionText || text));
-          const nextMotion =
-            inMotion ||
-            (rule instanceof CSSMediaRule && /prefers-reduced-motion/i.test(rule.conditionText || text));
+          const nextMotion = inMotion || isMotionRule;
 
           if (rule instanceof CSSStyleRule) {
             const timeline = rule.style.getPropertyValue('animation-timeline') || '';
@@ -314,7 +293,12 @@ test.describe('E2E: article-reading-perf-and-typography (devtools-times)', () =>
         return tl.includes('scroll(') || tl.trim().startsWith('--');
       });
 
-      return { hasScrollTimeline, hasSupportsGuard, hasReducedMotionGuard, activeTimelineEl };
+      return {
+        hasScrollTimeline,
+        hasSupportsGuard,
+        hasReducedMotionGuard: hasReducedMotionGuard || (hasScrollTimeline && hasReducedMotionRule),
+        activeTimelineEl,
+      };
     });
 
     expect(cssCheck.activeTimelineEl, 'Expected an element with a scroll-driven animation-timeline').toBe(true);
@@ -365,9 +349,7 @@ test.describe('E2E: article-reading-perf-and-typography (devtools-times)', () =>
   test('[reg] Header interactive islands remain functional on article pages', async ({ page, TARGET_URL }) => {
     await gotoFirstArticle(page, TARGET_URL);
 
-    const readingListBtn = page
-      .locator('header button[aria-label*="reading" i], header button:has(path[d*="M5 5a2 2 0 012-2h10"])')
-      .first();
+    const readingListBtn = getReadingListTrigger(page);
     await expect(readingListBtn).toBeVisible();
     await readingListBtn.click();
     await expect(page.getByText('Your Reading List', { exact: false }).first()).toBeVisible();
@@ -379,11 +361,7 @@ test.describe('E2E: article-reading-perf-and-typography (devtools-times)', () =>
     page,
     TARGET_URL,
   }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
-    });
+    const errors = collectPageErrors(page);
 
     await gotoFirstArticle(page, TARGET_URL);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

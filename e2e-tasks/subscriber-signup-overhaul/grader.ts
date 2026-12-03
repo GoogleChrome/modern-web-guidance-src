@@ -1,13 +1,8 @@
 import { test, expect } from '../../src/grading/test-fixture.ts';
 import type { Locator, Page } from '@playwright/test';
+import { collectPageErrors, gotoSignUp } from '../_shared.ts';
 
 const REGISTER_API_URL = 'https://us-central1-web-devrel-apps.cloudfunctions.net/times_cdn/api/register';
-
-async function gotoSignUp(page: Page, targetUrl: string): Promise<void> {
-  await page.goto(new URL('signup', targetUrl).toString());
-  await page.waitForLoadState('networkidle').catch(() => {});
-  await expect(page.locator('form').first()).toBeVisible();
-}
 
 function getSignUpForm(page: Page): Locator {
   return page.locator('main form, form').first();
@@ -47,12 +42,12 @@ test.describe('E2E: subscriber-signup-overhaul (devtools-times)', () => {
     await expect(username).toBeVisible();
     await expect(password).toBeVisible();
 
-    expect(await email.getAttribute('type')).toBe('email');
-    expect(await password.getAttribute('type')).toBe('password');
-    expect(await fullName.getAttribute('required')).not.toBeNull();
-    expect(await email.getAttribute('required')).not.toBeNull();
-    expect(await username.getAttribute('required')).not.toBeNull();
-    expect(await password.getAttribute('required')).not.toBeNull();
+    await expect(email).toHaveAttribute('type', 'email');
+    await expect(password).toHaveAttribute('type', 'password');
+    await expect(fullName).toHaveAttribute('required');
+    await expect(email).toHaveAttribute('required');
+    await expect(username).toHaveAttribute('required');
+    await expect(password).toHaveAttribute('required');
   });
 
   test('[func] Shows zero errors on initial load and reveals inline validation feedback after invalid input and blur', async ({
@@ -64,14 +59,20 @@ test.describe('E2E: subscriber-signup-overhaul (devtools-times)', () => {
     const email = getEmailInput(form);
     await expect(email).toBeVisible();
 
-    const initialErrors = await form.evaluate((f) => {
-      const candidates = Array.from(f.querySelectorAll('[id*="error" i], [class*="error" i], [role="alert"]'));
-      return candidates.filter((el) => {
+    const baseline = await form.evaluate((f) => {
+      const isVisible = (el: Element): boolean => {
         const style = window.getComputedStyle(el);
         return style.display !== 'none' && style.visibility !== 'hidden' && (el.textContent?.trim().length ?? 0) > 0;
-      }).length;
+      };
+      const initialErrors = Array.from(f.querySelectorAll('[id*="error" i], [class*="error" i], [role="alert"]')).filter(
+        isVisible,
+      ).length;
+      const initialVisibleTexts = Array.from(f.querySelectorAll('p, span, div'))
+        .filter(isVisible)
+        .map((el) => el.textContent?.trim() || '');
+      return { initialErrors, initialVisibleTexts };
     });
-    expect(initialErrors, 'No validation error messages should be visible on initial page load').toBe(0);
+    expect(baseline.initialErrors, 'No validation error messages should be visible on initial page load').toBe(0);
 
     // Enter invalid email and blur
     await email.fill('not-an-email');
@@ -79,33 +80,31 @@ test.describe('E2E: subscriber-signup-overhaul (devtools-times)', () => {
 
     await expect
       .poll(async () => {
-        return form.evaluate((f) => {
+        return form.evaluate((f, priorTexts) => {
+          const prior = new Set(priorTexts);
+          const isNewlyVisible = (el: Element): boolean => {
+            const style = window.getComputedStyle(el);
+            const text = el.textContent?.trim() || '';
+            return style.display !== 'none' && style.visibility !== 'hidden' && text.length > 0 && !prior.has(text);
+          };
+
           const emailInput = f.querySelector('input[type="email"]');
           const describedBy = emailInput?.getAttribute('aria-describedby')?.trim().split(/\s+/).filter(Boolean) || [];
           const describedErrorVisible = describedBy.some((id) => {
             const el = document.getElementById(id);
-            if (!el) return false;
-            const style = window.getComputedStyle(el);
+            if (!el || !isNewlyVisible(el)) return false;
             const text = el.textContent?.trim() || '';
-            return (
-              style.display !== 'none' &&
-              style.visibility !== 'hidden' &&
-              /valid|email|error|format|invalid|required/i.test(text)
-            );
+            return /valid|email|error|format|invalid|required/i.test(text);
           });
           if (describedErrorVisible) return true;
 
           const visibleErrors = Array.from(f.querySelectorAll('p, span, div')).filter((el) => {
-            const style = window.getComputedStyle(el);
+            if (!isNewlyVisible(el)) return false;
             const text = el.textContent?.trim() || '';
-            return (
-              style.display !== 'none' &&
-              style.visibility !== 'hidden' &&
-              /valid email|invalid email|email address|format.*@/i.test(text)
-            );
+            return /valid email|invalid email|email address|format.*@/i.test(text);
           });
           return visibleErrors.length > 0;
-        });
+        }, baseline.initialVisibleTexts);
       })
       .toBe(true);
   });
@@ -133,18 +132,18 @@ test.describe('E2E: subscriber-signup-overhaul (devtools-times)', () => {
     await submitBtn.click();
     expect(requestCount, 'Submitting an empty invalid form must not POST to register API').toBe(0);
 
-    const focusedTagOrRole = await page.evaluate(() => {
+    const focused = await page.evaluate(() => {
       const el = document.activeElement;
       return {
         tag: el?.tagName.toLowerCase() ?? '',
         role: el?.getAttribute('role') ?? '',
-        tabIndex: el instanceof HTMLElement ? el.tabIndex : -1,
+        explicitTabIndex: el?.getAttribute('tabindex') ?? null,
       };
     });
     const movedFocus =
-      focusedTagOrRole.tag === 'input' ||
-      focusedTagOrRole.role === 'alert' ||
-      focusedTagOrRole.tabIndex === -1;
+      focused.tag === 'input' ||
+      focused.role === 'alert' ||
+      (focused.tag !== 'body' && focused.tag !== 'html' && focused.explicitTabIndex === '-1');
     expect(movedFocus, 'Failed submit should move focus to the first invalid field or an error summary').toBe(true);
 
     // Valid submit
@@ -342,6 +341,7 @@ test.describe('E2E: subscriber-signup-overhaul (devtools-times)', () => {
     // Fill all required visible inputs (works for both untouched 2-field form and updated 4-field form)
     const inputs = form.locator('input');
     const count = await inputs.count();
+    expect(count).toBeGreaterThan(0);
     for (let i = 0; i < count; i++) {
       const inp = inputs.nth(i);
       const type = (await inp.getAttribute('type')) || 'text';
@@ -365,11 +365,7 @@ test.describe('E2E: subscriber-signup-overhaul (devtools-times)', () => {
   });
 
   test('[reg] Zero console errors or uncaught page errors on the Sign Up page', async ({ page, TARGET_URL }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
-    });
+    const errors = collectPageErrors(page);
 
     await gotoSignUp(page, TARGET_URL);
     await expect(getSignUpForm(page)).toBeVisible();
