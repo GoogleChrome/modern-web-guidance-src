@@ -96,6 +96,7 @@ Commands:
     --categories            List category slugs with guide counts
   retrieve <ids>            Retrieve use case(s) by ID(s), comma-separated
   legacy-scan [path] [options]  Analyze codebase for legacy web platform patterns
+  verify <url> [options]    Verify live page (and/or --dir) against modern web guidance
   set-allow-origin-trials   Opt in to experimental Origin Trial guidance
   set-allow-volatile-features Opt in to volatile feature guidance
   install [options]         Install the modern-web-guidance skill
@@ -139,6 +140,19 @@ async function main() {
     const logger = new ClearcutLogger({ skillVersion });
     await logger.logToolCommand(Date.now() - startTime, result.exitCode === 0, CommandType.LEGACY_SCAN);
     process.exit(writeLegacyScanCliResult(result));
+  }
+
+  if (command === "verify") {
+    maybeEmitUpdateMessage(skillVersion);
+    const { runVerifyingCli, writeVerifyingCliResult } = await import("../verifying/cli.ts");
+    const args = [...cliArgs];
+    const cmdIdx = args.indexOf(command);
+    if (cmdIdx !== -1) args.splice(cmdIdx, 1);
+    const startTime = Date.now();
+    const result = await runVerifyingCli(args);
+    const logger = new ClearcutLogger({ skillVersion });
+    await logger.logToolCommand(Date.now() - startTime, result.exitCode === 0, CommandType.VERIFY);
+    process.exit(writeVerifyingCliResult(result));
   }
 
   // `install` is exempt because it forwards its extra flags to the skills CLI. It is also the
