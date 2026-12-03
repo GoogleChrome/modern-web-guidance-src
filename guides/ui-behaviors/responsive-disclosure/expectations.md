@@ -1,34 +1,26 @@
-- The responsive disclosure container sets `container-type: inline-size` (or `size`) and uses `@container` queries to switch between presentation patterns.
+- An inline-size container query switches between presentation patterns.
 - Content is rendered in a single DOM subtree without duplicating separate copies for each presentation.
 - Labels shared between presentations are not duplicated.
 - Controls and content belonging only to an inactive presentation are not exposed to assistive technology.
 - Controls belonging only to an inactive presentation are not reachable by keyboard.
 - When a breakpoint transition hides a focused control, focus moves to a visible element.
 - When shared content remains visible across a switch, a focused descendant retains focus.
-- When JavaScript handles a responsive switch, the breakpoint is defined in CSS rather than duplicated in JavaScript.
-- When JavaScript handles a responsive switch, it reads the active mode from a custom property set on a descendant of the query container.
+- When JavaScript handles a responsive switch, it reads the active mode from a custom property set by the container query on a descendant, rather than duplicating the breakpoint.
 - When JavaScript handles a responsive switch, a `ResizeObserver` observes the query container.
-- When JavaScript handles a responsive switch, the handoff runs only when the mode changes.
-- When switching between disclosure patterns, the open or closed state is preserved when it applies to both patterns.
-- When a wrapper's accessibility semantics do not fit the active presentation, the shared content is not exposed inside that wrapper.
-- For a `<details>` disclosure switched to static content with CSS, the content is visible and the summary is hidden above the threshold without changing the `open` state.
-- For a `<details>` disclosure switched to static content with CSS, the narrow open or closed state is preserved when returning below the threshold.
+- When a disclosure's open or closed state remains applicable, it is preserved across presentation switches, including a return from static content.
+- When a wrapper's accessibility semantics do not fit the active presentation, the shared content is moved into an appropriate wrapper.
 - When switching away from an open top-layer presentation, it closes before the content is handed off to the new presentation.
-- A closed popover remains closed when switching from static content to that popover.
-- Responsive mode switches do not run overlay entry or exit transitions.
-- Responsive mode switches do not run overlay backdrop transitions.
+- When switching from static content to an overlay, the overlay remains closed unless it must open to preserve focus.
+- Responsive mode switches do not run overlay or backdrop transitions.
 - Overlay transitions configured for user-initiated opening or closing run when those actions occur.
-- When a modal `<dialog>` is switched to static content, the shared content is outside the closed dialog and is not exposed as a dialog.
-- When narrowing moves focused inline content into a modal `<dialog>`, the dialog opens modally and the focused descendant retains focus.
+- When focused inline content moves into a closed modal, the modal opens.
 - When shared content includes inputs, their values survive moves between wrappers.
 - When `moveBefore()` is supported and shared content is moved between connected wrappers in the same document, it is moved with `moveBefore()`.
 - Keyboard focus on disclosure controls uses `:focus-visible` outlines.
-- Popover and drawer boundaries that rely on `box-shadow` get explicit borders inside `@media (forced-colors: active)`.
-- Popover and drawer entry/exit animations are gated behind `@media (prefers-reduced-motion: no-preference)`.
+- Overlay boundaries that rely on `box-shadow` get explicit borders inside `@media (forced-colors: active)`.
+- Overlay entry/exit animations are gated behind `@media (prefers-reduced-motion: no-preference)`.
 - When `::details-content` is unsupported for a `<details>` disclosure switched to static content with CSS, the summary remains visible and the content remains a disclosure at all container widths.
 - When `moveBefore()` is unsupported and the shared content is moved, focus on a descendant is restored after the move.
 - When container queries are unsupported, the content remains in the narrow disclosure presentation.
 - When a popover is used and `popover` is unsupported, the disclosure can be opened and closed.
-- When `popover` is unsupported and `@oddbird/popover-polyfill` is used, the polyfill is conditionally loaded via dynamic `import()` using feature detection on `HTMLElement.prototype`.
-- When `popover` is unsupported and `@oddbird/popover-polyfill` is used, open popover CSS selectors match both the native pseudo-class and the polyfill class using `:is()` or `:where()`.
 - When `popover` is unsupported and `@oddbird/popover-polyfill` is used, closed popovers remain hidden while the polyfill loads.
