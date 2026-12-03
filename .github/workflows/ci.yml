@@ -51,6 +51,11 @@ jobs:
       - name: Build DevSite target
         run: pnpm run build:devsite
 
+      - name: Check guide redirects
+        env:
+          BASE_REF: ${{ github.base_ref || github.event.repository.default_branch }}
+        run: node src/ci/check-redirects.ts --base-ref "origin/${BASE_REF}"
+
       - name: RAG Benchmark (Public Datasets)
         run: |
           pnpm run benchmark:rag --public-only --markdown /tmp/rag-bench-ci.md

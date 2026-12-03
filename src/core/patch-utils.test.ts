@@ -296,21 +296,28 @@ describe('capturePatchFromGit', () => {
     try {
       initTestRepo(repoDir);
 
-      // Create untracked change plus lockfiles and build/dependency artifacts that should be excluded
+      // Create untracked change plus lockfiles and build/dependency artifacts (root and nested) that should be excluded
       fs.writeFileSync(path.join(repoDir, 'newfile.txt'), 'world\n');
+      fs.writeFileSync(path.join(repoDir, 'dist.js'), 'export const keep = true;\n');
       fs.writeFileSync(path.join(repoDir, 'package-lock.json'), '{"lockfileVersion": 3}\n');
       fs.writeFileSync(path.join(repoDir, 'pnpm-lock.yaml'), 'lockfileVersion: 9.0\n');
       fs.mkdirSync(path.join(repoDir, 'node_modules', 'pkg'), { recursive: true });
       fs.writeFileSync(path.join(repoDir, 'node_modules', 'pkg', 'index.js'), 'module.exports = 1;\n');
       fs.mkdirSync(path.join(repoDir, 'dist'), { recursive: true });
       fs.writeFileSync(path.join(repoDir, 'dist', 'bundle.js'), 'console.log(1);\n');
+      fs.mkdirSync(path.join(repoDir, 'sub', 'node_modules', 'nested-pkg'), { recursive: true });
+      fs.writeFileSync(path.join(repoDir, 'sub', 'node_modules', 'nested-pkg', 'index.js'), 'module.exports = 2;\n');
+      fs.mkdirSync(path.join(repoDir, 'sub', 'dist'), { recursive: true });
+      fs.writeFileSync(path.join(repoDir, 'sub', 'dist', 'nested.js'), 'console.log(2);\n');
 
       const result = capturePatchFromGit(repoDir, patchDest);
       assert.strictEqual(result.success, true);
+      assert.strictEqual(result.error, undefined);
       assert.strictEqual(fs.existsSync(patchDest), true);
       const patchContent = fs.readFileSync(patchDest, 'utf8');
       assert.match(patchContent, /newfile\.txt/);
       assert.match(patchContent, /\+world/);
+      assert.match(patchContent, /dist\.js/);
       assert.doesNotMatch(patchContent, /package-lock\.json/);
       assert.doesNotMatch(patchContent, /pnpm-lock\.yaml/);
       assert.doesNotMatch(patchContent, /node_modules/);
@@ -368,6 +375,8 @@ describe('capturePatchFromGit', () => {
 
       fs.writeFileSync(path.join(repoDir, 'index.html'), '<html>updated</html>\n');
       fs.writeFileSync(path.join(repoDir, 'translator.js'), 'console.log("translator");\n');
+      fs.mkdirSync(path.join(repoDir, 'sub', 'dist'), { recursive: true });
+      fs.writeFileSync(path.join(repoDir, 'sub', 'dist', 'committed.js'), 'console.log("built");\n');
       gitExec(['add', '.'], opts);
       gitExec(['commit', '-q', '-m', 'Agent commit'], opts);
 
@@ -379,12 +388,13 @@ describe('capturePatchFromGit', () => {
       assert.match(patchContent, /index\.html/);
       assert.match(patchContent, /translator\.js/);
       assert.match(patchContent, /\+console\.log\("translator"\);/);
+      assert.doesNotMatch(patchContent, /sub\/dist\/committed\.js/);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
 
-  test('returns false when no modifications exist', () => {
+  test('returns false without error when no modifications exist', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-empty-'));
     const patchDest = path.join(tmpDir, 'empty.patch');
     try {
@@ -393,6 +403,105 @@ describe('capturePatchFromGit', () => {
       const result = capturePatchFromGit(tmpDir, patchDest);
       assert.strictEqual(result.success, false);
       assert.strictEqual(result.diff, '');
+      assert.strictEqual(result.error, undefined);
+      assert.strictEqual(fs.existsSync(patchDest), false);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('captures edits and untracked files when .gitignore ignores node_modules/ and dist/ on disk', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-gitignore-'));
+    const repoDir = path.join(tmpDir, 'repo');
+    const patchDest = path.join(tmpDir, 'out', 'agent.patch');
+    fs.mkdirSync(path.join(repoDir, 'sub'), { recursive: true });
+
+    try {
+      // Mirrors src/harness/base-apps/devtools-times/.gitignore
+      fs.writeFileSync(path.join(repoDir, '.gitignore'), 'dist/\n.astro/\nnode_modules/\n');
+      fs.writeFileSync(path.join(repoDir, 'existing.txt'), 'before\n');
+      fs.writeFileSync(path.join(repoDir, 'sub', 'page.astro'), '<p>v1</p>\n');
+      initGitRepo(repoDir);
+
+      fs.writeFileSync(path.join(repoDir, 'existing.txt'), 'after\n');
+      fs.writeFileSync(path.join(repoDir, 'new component.tsx'), 'export const C = 1;\n');
+      fs.writeFileSync(path.join(repoDir, 'sub', 'café notes.txt'), 'café\n');
+      fs.mkdirSync(path.join(repoDir, 'src', 'pages'), { recursive: true });
+      fs.writeFileSync(path.join(repoDir, 'src', 'pages', '[slug].astro'), '<article>slug</article>\n');
+      fs.mkdirSync(path.join(repoDir, 'node_modules', 'pkg'), { recursive: true });
+      fs.writeFileSync(path.join(repoDir, 'node_modules', 'pkg', 'index.js'), 'module.exports = 1;\n');
+      fs.mkdirSync(path.join(repoDir, 'dist'), { recursive: true });
+      fs.writeFileSync(path.join(repoDir, 'dist', 'bundle.js'), 'console.log(1);\n');
+      fs.mkdirSync(path.join(repoDir, 'sub', 'node_modules', 'nested'), { recursive: true });
+      fs.writeFileSync(path.join(repoDir, 'sub', 'node_modules', 'nested', 'index.js'), 'module.exports = 2;\n');
+      fs.mkdirSync(path.join(repoDir, '.astro'), { recursive: true });
+      fs.writeFileSync(path.join(repoDir, '.astro', 'types.d.ts'), 'export {};\n');
+
+      const result = capturePatchFromGit(repoDir, patchDest);
+      assert.strictEqual(result.success, true, `Expected success, got error: ${result.error}`);
+      assert.strictEqual(result.error, undefined);
+      assert.strictEqual(fs.existsSync(patchDest), true);
+      const patchContent = fs.readFileSync(patchDest, 'utf8');
+      assert.match(patchContent, /existing\.txt/);
+      assert.match(patchContent, /\+after/);
+      assert.match(patchContent, /new component\.tsx/);
+      assert.match(patchContent, /sub\/café notes\.txt/);
+      assert.match(patchContent, /src\/pages\/\[slug\]\.astro/);
+      assert.doesNotMatch(patchContent, /node_modules/);
+      assert.doesNotMatch(patchContent, /dist\//);
+      assert.doesNotMatch(patchContent, /\.astro\//);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('captures subdir patch with relativeSubdir when .gitignore ignores node_modules/ and dist/', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-gitignore-subdir-'));
+    const repoDir = path.join(tmpDir, 'repo');
+    const patchDest = path.join(tmpDir, 'out', 'sub.patch');
+    fs.mkdirSync(path.join(repoDir, 'packages', 'app'), { recursive: true });
+
+    try {
+      fs.writeFileSync(path.join(repoDir, '.gitignore'), 'dist/\nnode_modules/\n');
+      fs.writeFileSync(path.join(repoDir, 'root.txt'), 'root-v1\n');
+      fs.writeFileSync(path.join(repoDir, 'packages', 'app', 'index.ts'), 'export const v = 1;\n');
+      initGitRepo(repoDir);
+
+      fs.writeFileSync(path.join(repoDir, 'root.txt'), 'root-v2\n');
+      fs.writeFileSync(path.join(repoDir, 'packages', 'app', 'index.ts'), 'export const v = 2;\n');
+      fs.writeFileSync(path.join(repoDir, 'packages', 'app', 'added file.ts'), 'export const added = true;\n');
+      fs.mkdirSync(path.join(repoDir, 'node_modules', 'root-pkg'), { recursive: true });
+      fs.writeFileSync(path.join(repoDir, 'node_modules', 'root-pkg', 'index.js'), '1\n');
+      fs.mkdirSync(path.join(repoDir, 'packages', 'app', 'node_modules', 'sub-pkg'), { recursive: true });
+      fs.writeFileSync(path.join(repoDir, 'packages', 'app', 'node_modules', 'sub-pkg', 'index.js'), '2\n');
+      fs.mkdirSync(path.join(repoDir, 'packages', 'app', 'dist'), { recursive: true });
+      fs.writeFileSync(path.join(repoDir, 'packages', 'app', 'dist', 'out.js'), '3\n');
+
+      const result = capturePatchFromGit(repoDir, patchDest, 'packages/app');
+      assert.strictEqual(result.success, true, `Expected success, got error: ${result.error}`);
+      assert.strictEqual(result.error, undefined);
+      const patchContent = fs.readFileSync(patchDest, 'utf8');
+      assert.match(patchContent, /^--- a\/index\.ts$/m);
+      assert.match(patchContent, /^\+\+\+ b\/added file\.ts\t?$/m);
+      assert.doesNotMatch(patchContent, /root\.txt/);
+      assert.doesNotMatch(patchContent, /node_modules/);
+      assert.doesNotMatch(patchContent, /dist\//);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('returns error details when git capture fails in a non-git directory', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-non-git-'));
+    const patchDest = path.join(tmpDir, 'out', 'agent.patch');
+    try {
+      fs.writeFileSync(path.join(tmpDir, 'file.txt'), 'hello\n');
+      const result = capturePatchFromGit(tmpDir, patchDest);
+      assert.strictEqual(result.success, false);
+      assert.strictEqual(result.diff, '');
+      assert.ok(result.error && result.error.length > 0, 'Expected non-empty error string');
+      assert.match(result.error, /not a git repository/i);
+      assert.strictEqual(fs.existsSync(patchDest), false);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
