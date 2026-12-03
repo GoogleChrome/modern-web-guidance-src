@@ -7,7 +7,7 @@
   <style>
     @layer reset {
       .stage-resizer, .pill, .btn, .block-field input,
-      .drawer-dialog, .drawer-surface, .popover-content {
+      .drawer-dialog, .drawer-surface, .popover-content, .pattern-popover {
         box-sizing: border-box;
       }
     }
@@ -40,7 +40,7 @@
       accent-color: var(--accent);
     }
 
-    :where(a, button, input, select, textarea, summary, .disclosure-details):focus-visible {
+    :where(a, button, input, select, textarea, summary, .disclosure-details, .details-static-label):focus-visible {
       outline: 3px solid var(--focus-ring);
       outline-offset: 2px;
     }
@@ -252,6 +252,10 @@
       color: var(--accent);
       font-size: 0.75rem;
       font-weight: 700;
+    }
+
+    .details-static-label:empty {
+      display: none;
     }
 
     .block-field {
@@ -658,8 +662,44 @@
       transition: none;
     }
 
+    /* =========================================================================
+       4. Details to popover
+       ========================================================================= */
+    .pattern-stage {
+      container-name: pattern-stage;
+    }
+
+    .pattern-trigger {
+      display: none;
+    }
+
+    .pattern-popover {
+      margin: auto;
+      padding: 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-overlay);
+    }
+
+    @container pattern-stage (inline-size >= 500px) {
+      .stage-pad {
+        --disclosure-mode: wide;
+      }
+
+      .pattern-details {
+        display: none;
+      }
+
+      .pattern-trigger {
+        display: inline-flex;
+      }
+    }
+
     /* The polyfill has no top layer, so keep its open panels in the stage flow. */
-    .popover-content.\:popover-open {
+    .popover-content.\:popover-open,
+    .pattern-popover.\:popover-open {
       position: static;
       inset: auto;
       margin: 0;
@@ -667,6 +707,7 @@
 
     @media (forced-colors: active) {
       .popover-content:is(:popover-open, .\:popover-open),
+      .pattern-popover:is(:popover-open, .\:popover-open),
       .drawer-dialog {
         border: 2px solid CanvasText;
         box-shadow: none;
@@ -678,9 +719,8 @@
   <header class="page-header">
     <h1>Responsive Disclosure</h1>
     <p>
-      Four content-agnostic mechanisms for adapting a single DOM between static content and progressive
-      disclosure (<code>details</code>, <code>popover</code>, and modal <code>dialog</code>) using CSS
-      Container Queries.
+      Adapt a single DOM between static content and disclosure, or between disclosure patterns, using
+      CSS Container Queries.
     </p>
     <div class="support-bar">
       <span id="popover-status" class="pill">Checking Popover…</span>
@@ -695,9 +735,9 @@
       <div class="example-header">
         <h2 id="ex1-heading">1. Static to details</h2>
         <p>
-          Default choice for secondary, inline content: <code>&lt;details&gt;</code> collapses when narrow
-          (<code>&lt; 520px</code>) and shows its content when wide without changing its narrow
-          collapsed or expanded state.
+          <code>&lt;details&gt;</code> collapses when narrow (<code>&lt; 520px</code>) and shows its
+          content when wide without changing its narrow state. Its label moves between the summary
+          and the static content.
         </p>
       </div>
 
@@ -714,18 +754,18 @@
           <div class="stage-pad">
             <div class="details-grid">
               <details class="disclosure-details" open>
-                <summary>Secondary Section A</summary>
+                <summary><span class="details-shared-label">Secondary Section A</span></summary>
                 <div class="content-block">
-                  <span class="block-label">Section A</span>
+                  <div class="block-label details-static-label" tabindex="-1"></div>
                   <p>Inline secondary content that collapses behind a native disclosure when space is tight.</p>
                 </div>
               </details>
 
               <details class="disclosure-details">
-                <summary>Secondary Section B</summary>
+                <summary><span class="details-shared-label">Secondary Section B</span></summary>
                 <div class="content-block">
-                  <span class="block-label">Section B</span>
-                  <p>Add a shared <code>name</code> attribute on sibling elements for an exclusive accordion.</p>
+                  <div class="block-label details-static-label" tabindex="-1"></div>
+                  <p>This section keeps its open or closed state across the switch.</p>
                 </div>
               </details>
             </div>
@@ -741,8 +781,8 @@
       <div class="example-header">
         <h2 id="ex2-heading">2. Static to popover</h2>
         <p>
-          For short, transient, light-dismiss content: one <code>[popover="auto"]</code> element renders
-          inline at <code>&gt;= 500px</code> and promotes to an anchored top-layer popover below that threshold.
+          One <code>[popover="auto"]</code> element renders inline at <code>&gt;= 500px</code> and
+          becomes an anchored top-layer popover below that threshold.
         </p>
       </div>
 
@@ -808,8 +848,8 @@
       <div class="example-header">
         <h2 id="ex3-heading">3. Static to modal drawer</h2>
         <p>
-          For heavy or task-focused content needing modal isolation: one content subtree moves between
-          the inline layout at <code>&gt;= 580px</code> and a modal <code>&lt;dialog&gt;</code> below it.
+          One content subtree moves between the inline layout at <code>&gt;= 580px</code> and a modal
+          <code>&lt;dialog&gt;</code> below it.
         </p>
       </div>
 
@@ -873,6 +913,49 @@
       </div>
     </section>
 
+    <!-- =====================================================================
+         4. Details to popover
+         ===================================================================== -->
+    <section class="example-card" aria-labelledby="ex4-heading">
+      <div class="example-header">
+        <h2 id="ex4-heading">4. Details to popover</h2>
+        <p>
+          One content subtree moves between an inline disclosure when narrow and a popover when wide,
+          preserving its state across the switch.
+        </p>
+      </div>
+
+      <div class="size-controls" data-controls-for="pattern-stage">
+        <label id="pattern-width-label" for="pattern-width-slider">Stage width</label>
+        <input id="pattern-width-slider" type="range" min="280" max="760" value="640" aria-labelledby="pattern-width-label ex4-heading" data-width-slider>
+        <button id="pattern-narrow-btn" type="button" class="btn" aria-labelledby="pattern-narrow-btn ex4-heading" data-preset-width="360">Narrow (360px)</button>
+        <button id="pattern-wide-btn" type="button" class="btn" aria-labelledby="pattern-wide-btn ex4-heading" data-preset-width="full">Wide (full width)</button>
+        <span class="mode-readout" data-mode-readout></span>
+      </div>
+
+      <div class="stage-resizer" data-resizer-for="pattern-stage">
+        <div id="pattern-stage" class="demo-stage pattern-stage">
+          <div class="stage-pad">
+            <details id="pattern-details" class="disclosure-details pattern-details">
+              <summary>Options</summary>
+              <div id="pattern-content" class="content-block">
+                <p>These options remain the same when the disclosure pattern changes.</p>
+                <div class="block-field">
+                  <label for="pattern-input">Option value</label>
+                  <input id="pattern-input" type="text">
+                </div>
+              </div>
+            </details>
+            <button id="pattern-trigger" class="btn pattern-trigger" type="button"
+                    popovertarget="pattern-popover" aria-controls="pattern-popover" aria-expanded="false">
+              Options
+            </button>
+            <div id="pattern-popover" class="pattern-popover" popover="auto"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <script type="module">
@@ -893,6 +976,15 @@
 
     function isPopoverOpen(el) {
       return el.matches(':is(:popover-open, .\\:popover-open)');
+    }
+
+    function moveSharedContent(destination, content) {
+      if (content.parentElement === destination) return;
+      if ('moveBefore' in destination) {
+        destination.moveBefore(content, null);
+      } else {
+        destination.insertBefore(content, null);
+      }
     }
 
     function preserveFocusWhenHidden(stage, trigger, panel, inlineTarget) {
@@ -981,15 +1073,23 @@
     // =========================================================================
     const detailsStage = document.getElementById('details-stage');
     let focusedSummary = null;
+    let focusedStaticLabel = null;
     detailsStage.addEventListener('focusin', (event) => {
       if (event.target instanceof HTMLElement && event.target.tagName === 'SUMMARY') {
         focusedSummary = event.target;
+      } else if (event.target instanceof HTMLElement && event.target.matches('.details-static-label')) {
+        focusedStaticLabel = event.target;
       }
     });
     detailsStage.addEventListener('focusout', (event) => {
       if (event.target === focusedSummary &&
           (event.relatedTarget || getComputedStyle(focusedSummary).display !== 'none')) {
         focusedSummary = null;
+      }
+      if (event.target === focusedStaticLabel &&
+          (event.relatedTarget ||
+           getComputedStyle(detailsStage.querySelector('.stage-pad')).getPropertyValue('--disclosure-mode').trim() !== 'narrow')) {
+        focusedStaticLabel = null;
       }
     });
 
@@ -999,10 +1099,20 @@
         ? (CSS.supports('selector(details::details-content)') ? 'Wide (Static)' : 'Wide (Details)')
         : 'Narrow (Details)'),
       (mode) => {
-        if (mode === 'wide' && CSS.supports('selector(details::details-content)') && focusedSummary &&
+        const isStatic = mode === 'wide' && CSS.supports('selector(details::details-content)');
+        detailsStage.querySelectorAll('.disclosure-details').forEach((details) => {
+          const label = details.querySelector('.details-shared-label');
+          const destination = details.querySelector(isStatic ? '.details-static-label' : 'summary');
+          moveSharedContent(destination, label);
+        });
+        if (isStatic && focusedSummary &&
             (document.activeElement === focusedSummary || document.activeElement === document.body)) {
-          focusedSummary.parentElement.focus({ preventScroll: true });
+          focusedSummary.parentElement.querySelector('.details-static-label').focus({ preventScroll: true });
           focusedSummary = null;
+        } else if (!isStatic && focusedStaticLabel &&
+                   (document.activeElement === focusedStaticLabel || document.activeElement === document.body)) {
+          focusedStaticLabel.closest('details').querySelector('summary').focus({ preventScroll: true });
+          focusedStaticLabel = null;
         }
       }
     );
@@ -1085,12 +1195,7 @@
     let drawerModeFrame = 0;
 
     function moveDrawerContent(destination) {
-      if (drawerContent.parentElement === destination) return;
-      if ('moveBefore' in destination) {
-        destination.moveBefore(drawerContent, null);
-      } else {
-        destination.insertBefore(drawerContent, null);
-      }
+      moveSharedContent(destination, drawerContent);
     }
 
     drawerTrigger.addEventListener('focusout', (event) => {
@@ -1157,6 +1262,69 @@
             focusedEl.focus({ preventScroll: true });
           }
         }
+      }
+    );
+
+    // =========================================================================
+    // 4. Details to popover
+    // =========================================================================
+    const patternStage = document.getElementById('pattern-stage');
+    const patternDetails = document.getElementById('pattern-details');
+    const patternSummary = patternDetails.querySelector('summary');
+    const patternTrigger = document.getElementById('pattern-trigger');
+    const patternPopover = document.getElementById('pattern-popover');
+    const patternContent = document.getElementById('pattern-content');
+    let patternLostFocus = null;
+
+    patternStage.addEventListener('focusout', (event) => {
+      if (event.relatedTarget || !(event.target instanceof HTMLElement)) return;
+      const focused = event.target;
+      patternLostFocus = focused;
+      requestAnimationFrame(() => {
+        if (patternLostFocus === focused) patternLostFocus = null;
+      });
+    });
+
+    patternPopover.addEventListener('toggle', (event) => {
+      patternTrigger.setAttribute('aria-expanded', String(event.newState === 'open'));
+    });
+
+    bindStageControls(
+      'pattern-stage',
+      (mode) => (mode === 'wide' ? 'Wide (Popover)' : 'Narrow (Details)'),
+      (mode) => {
+        const isWide = mode === 'wide';
+        const destination = isWide ? patternPopover : patternDetails;
+        if (patternContent.parentElement === destination) return;
+
+        const focused = document.activeElement === document.body
+          ? patternLostFocus
+          : document.activeElement;
+        const contentWasFocused = patternContent.contains(focused);
+        const wasOpen = isWide ? patternDetails.open : isPopoverOpen(patternPopover);
+
+        if (isWide) {
+          patternDetails.open = false;
+        } else if (wasOpen) {
+          patternPopover.hidePopover();
+        }
+
+        moveSharedContent(destination, patternContent);
+
+        if (isWide && wasOpen) {
+          patternPopover.showPopover();
+        } else if (!isWide) {
+          patternDetails.open = wasOpen;
+        }
+
+        if (contentWasFocused) {
+          focused.focus({ preventScroll: true });
+        } else if (focused === patternSummary && isWide) {
+          patternTrigger.focus({ preventScroll: true });
+        } else if (focused === patternTrigger && !isWide) {
+          patternSummary.focus({ preventScroll: true });
+        }
+        patternLostFocus = null;
       }
     );
 
