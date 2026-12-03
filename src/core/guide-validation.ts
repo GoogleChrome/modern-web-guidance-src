@@ -10,6 +10,7 @@ import { buildHeadingMap } from './headings.ts';
 import { features } from 'web-features';
 import { stripTmpPrefix } from './feature-parser.ts';
 import { rootDir, guidesDir } from './paths.ts';
+import { config } from './skills-config.ts';
 import { Agents } from '../harness/config.ts';
 import {
   getOriginTrialsRegistry,
@@ -344,7 +345,11 @@ export function validateGuide(filePath: string): ValidationResult {
   const maskedBody = maskComments(body);
   const isPublished = isGuidePublished(stripAllComments(body).trim().length > 0, data.draft);
   errors.push(...validateCategory(filePath, relativePath));
-  errors.push(...validateMacros(maskedBody, relativePath, isPublished ? { target: 'devsite' } : {}));
+  errors.push(...validateMacros(maskedBody, relativePath, {
+    target: isPublished ? 'devsite' : undefined,
+    // Discipline guides may omit web-feature-ids, but features their macros reference must still be listed
+    webFeatureIds: Array.isArray(featureIds) ? featureIds : [],
+  }));
   errors.push(...validateHtmlTags(maskedBody, relativePath));
   errors.push(...validateHeadingHtmlTags(maskedBody, relativePath));
   errors.push(...validateSecureSrc(maskedBody, relativePath));
@@ -822,6 +827,11 @@ export function classifyGuide(
   if (!inv.hasGrader) return 'needs-calibration';
   if (!inv.hasTask) return 'needs-test';
   return 'complete';
+}
+
+export function isBundledGuide(inv: Pick<GuideInventory, 'category' | 'name' | 'isPublished'>): boolean {
+  const excluded = config.monoskill.excludeFromBundling || [];
+  return inv.isPublished && !excluded.includes(inv.category) && !excluded.includes(inv.name);
 }
 
 export function scanAllGuides(scanDir = guidesDir): GuideInventory[] {
