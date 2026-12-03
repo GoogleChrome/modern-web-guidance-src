@@ -7,7 +7,7 @@
   <style>
     @layer reset {
       .stage-resizer, .pill, .btn, .block-field input,
-      .drawer-dialog, .drawer-surface, .popover-content, .unifying-panel {
+      .drawer-dialog, .drawer-surface, .popover-content {
         box-sizing: border-box;
       }
     }
@@ -642,125 +642,8 @@
       }
     }
 
-    /* =========================================================================
-       4. One markup, two container widths
-       ========================================================================= */
-    .unifying-stage {
-      container-name: unifying-stage;
-    }
-
-    .unifying-host {
-      display: grid;
-      gap: 0.85rem;
-    }
-
-    .unifying-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-    }
-
-    .unifying-trigger {
-      display: inline-flex;
-      anchor-name: --unifying-trigger;
-    }
-
-    .unifying-panel {
-      margin: 0;
-      padding: 0.85rem;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      background: var(--surface);
-      color: var(--text);
-      box-shadow: var(--shadow-overlay);
-      max-inline-size: min(20rem, calc(100dvw - 2rem));
-
-      &:is(:popover-open, .\:popover-open) {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 0.65rem;
-      }
-    }
-
-    @supports (position-area: block-end) {
-      .unifying-panel {
-        position: fixed;
-        inset: auto;
-        position-anchor: --unifying-trigger;
-        position-area: block-end span-inline-start;
-        position-try-fallbacks: flip-block, flip-inline;
-        margin-block-start: 0.4rem;
-      }
-    }
-
-    /* Wide (>= 420px): trigger removed, single DOM renders inline */
-    @container unifying-stage (inline-size >= 420px) {
-      .unifying-trigger,
-      .unifying-close {
-        display: none;
-      }
-
-      .unifying-panel[popover] {
-        position: static;
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 0.65rem;
-        inset: auto;
-        margin: 0;
-        padding: 0;
-        border: 0;
-        border-radius: 0;
-        background: transparent;
-        box-shadow: none;
-        max-inline-size: none;
-        inline-size: 100%;
-        opacity: 1;
-        translate: none;
-        scale: 1;
-        transition: none;
-      }
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      @container unifying-stage (inline-size < 420px) {
-        .unifying-panel[popover] {
-          --unifying-opacity: 0;
-          --unifying-translate: 0 -0.4rem;
-          --unifying-scale: 0.97;
-          opacity: var(--unifying-opacity);
-          translate: var(--unifying-translate);
-          scale: var(--unifying-scale);
-          transform-origin: 50% 0;
-          transition:
-            opacity 180ms ease,
-            translate 180ms ease,
-            scale 180ms ease,
-            display 180ms allow-discrete,
-            overlay 180ms allow-discrete;
-
-          &:is(:popover-open, .\:popover-open) {
-            --unifying-opacity: 1;
-            --unifying-translate: 0 0;
-            --unifying-scale: 1;
-          }
-        }
-      }
-
-      @starting-style {
-        .unifying-panel[popover] {
-          &:is(:popover-open, .\:popover-open) {
-            --unifying-opacity: 0;
-            --unifying-translate: 0 -0.4rem;
-            --unifying-scale: 0.97;
-          }
-        }
-      }
-    }
-
     /* The polyfill has no top layer, so keep its open panels in the stage flow. */
-    .popover-content.\:popover-open,
-    .unifying-panel.\:popover-open {
+    .popover-content.\:popover-open {
       position: static;
       inset: auto;
       margin: 0;
@@ -768,7 +651,6 @@
 
     @media (forced-colors: active) {
       .popover-content:is(:popover-open, .\:popover-open),
-      .unifying-panel:is(:popover-open, .\:popover-open),
       .drawer-dialog {
         border: 2px solid CanvasText;
         box-shadow: none;
@@ -975,81 +857,6 @@
       </div>
     </section>
 
-    <!-- =====================================================================
-         4. One markup, two container widths
-         ===================================================================== -->
-    <section class="example-card" aria-labelledby="ex4-heading">
-      <div class="example-header">
-        <h2 id="ex4-heading">4. One markup, two container widths</h2>
-        <p>
-          Unifying pattern: a single DOM with no domain assumptions adapts across narrow
-          (<code>&lt; 420px</code> popover) and wide (<code>&gt;= 420px</code> inline) container thresholds,
-          hiding the trigger when static.
-        </p>
-      </div>
-
-      <div class="size-controls" data-controls-for="unifying-stage">
-        <label id="unifying-width-label" for="unifying-width-slider">Stage width</label>
-        <input id="unifying-width-slider" type="range" min="280" max="760" value="660" aria-labelledby="unifying-width-label ex4-heading" data-width-slider>
-        <button id="unifying-narrow-btn" type="button" class="btn" aria-labelledby="unifying-narrow-btn ex4-heading" data-preset-width="340">Narrow (340px)</button>
-        <button id="unifying-wide-btn" type="button" class="btn" aria-labelledby="unifying-wide-btn ex4-heading" data-preset-width="full">Wide (full width)</button>
-        <span class="mode-readout" data-mode-readout></span>
-      </div>
-
-      <div class="stage-resizer" data-resizer-for="unifying-stage">
-        <div id="unifying-stage" class="demo-stage unifying-stage">
-          <div class="stage-pad">
-            <div class="unifying-host" tabindex="-1">
-              <div class="unifying-header">
-                <div class="content-block">
-                  <span class="block-label">Host</span>
-                  <p>Single DOM adapting across two container query widths.</p>
-                </div>
-
-                <button
-                  id="unifying-trigger"
-                  class="btn unifying-trigger"
-                  type="button"
-                  popovertarget="unifying-panel"
-                  aria-controls="unifying-panel"
-                  aria-expanded="false"
-                >
-                  Reveal Panels
-                </button>
-              </div>
-
-              <div id="unifying-panel" popover="auto" class="unifying-panel">
-                <div class="content-block">
-                  <span class="block-label">Block 1</span>
-                  <h3>Content Block 1</h3>
-                  <p>Shown in a popover when narrow; rendered inline when wide.</p>
-                </div>
-                <div class="content-block">
-                  <span class="block-label">Block 2</span>
-                  <h3>Content Block 2</h3>
-                  <p>Same DOM node throughout—no duplicated markup.</p>
-                </div>
-                <div class="content-block">
-                  <span class="block-label">Block 3</span>
-                  <h3>Content Block 3</h3>
-                  <p>Trigger removed automatically when rendered inline.</p>
-                </div>
-                <button
-                  id="unifying-close"
-                  type="button"
-                  class="btn unifying-close"
-                  aria-labelledby="unifying-close ex4-heading"
-                  popovertarget="unifying-panel"
-                  popovertargetaction="hide"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <script type="module">
@@ -1313,38 +1120,6 @@
       }
     );
 
-    // =========================================================================
-    // 4. One markup, two container widths
-    // =========================================================================
-    const unifyingTrigger = document.getElementById('unifying-trigger');
-    const unifyingPanel = document.getElementById('unifying-panel');
-
-    preserveFocusWhenHidden(
-      document.getElementById('unifying-stage'),
-      unifyingTrigger,
-      unifyingPanel,
-      document.querySelector('.unifying-host')
-    );
-
-    unifyingPanel.addEventListener('toggle', (event) => {
-      unifyingTrigger.setAttribute('aria-expanded', String(event.newState === 'open'));
-    });
-
-    bindStageControls(
-      'unifying-stage',
-      (w) => {
-        if (w >= 420) return 'Wide (Static)';
-        return 'Narrow (Popover)';
-      },
-      (mode) => {
-        const isStatic = !mode.startsWith('Narrow');
-        if (isStatic) {
-          if (isPopoverOpen(unifyingPanel)) {
-            unifyingPanel.hidePopover();
-          }
-        }
-      }
-    );
   </script>
 </body>
 </html>
