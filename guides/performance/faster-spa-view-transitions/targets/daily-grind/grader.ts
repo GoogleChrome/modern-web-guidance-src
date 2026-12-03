@@ -187,13 +187,11 @@ test.describe('faster-spa-view-transitions Target Grader', () => {
                 ),
             );
             const activeView =
-              (candidates.length > 1
-                ? candidates.find((el) =>
-                    /\blocations\b/i.test(
-                      `${el.id} ${el.getAttribute('aria-label') || ''} ${el.getAttribute('data-view') || ''} ${el.textContent || ''}`,
-                    ),
-                  )
-                : undefined) ?? candidates[0];
+              candidates.find((el) =>
+                /\blocations\b/i.test(
+                  `${el.id} ${el.getAttribute('aria-label') || ''} ${el.getAttribute('data-view') || ''} ${el.textContent || ''}`,
+                ),
+              ) ?? candidates[0];
             if (!activeView) {
               return null;
             }
@@ -317,13 +315,11 @@ test.describe('faster-spa-view-transitions Target Grader', () => {
                 ),
             );
             const activeView =
-              (candidates.length > 1
-                ? candidates.find((el) =>
-                    /\blocations\b/i.test(
-                      `${el.id} ${el.getAttribute('aria-label') || ''} ${el.getAttribute('data-view') || ''} ${el.textContent || ''}`,
-                    ),
-                  )
-                : undefined) ?? candidates[0];
+              candidates.find((el) =>
+                /\blocations\b/i.test(
+                  `${el.id} ${el.getAttribute('aria-label') || ''} ${el.getAttribute('data-view') || ''} ${el.textContent || ''}`,
+                ),
+              ) ?? candidates[0];
             if (!activeView) {
               return null;
             }

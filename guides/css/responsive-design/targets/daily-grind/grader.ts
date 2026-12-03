@@ -70,35 +70,34 @@ test.describe('Responsive Design - daily-grind Grader', () => {
     const docs = getHtmlDocuments(targetFiles);
     const allRules = getRules(targetFiles);
 
-    const sizingPropPairs: Array<[string, string]> = [
-      ['height', 'block-size'],
-      ['min-height', 'min-block-size'],
-      ['max-height', 'max-block-size'],
-      ['width', 'inline-size'],
-      ['min-width', 'min-inline-size'],
-      ['max-width', 'max-inline-size'],
-    ];
+    const canonicalAxis: Record<string, string> = {
+      height: 'height',
+      'block-size': 'height',
+      'min-height': 'min-height',
+      'min-block-size': 'min-height',
+      'max-height': 'max-height',
+      'max-block-size': 'max-height',
+      width: 'width',
+      'inline-size': 'width',
+      'min-width': 'min-width',
+      'min-inline-size': 'min-width',
+      'max-width': 'max-width',
+      'max-inline-size': 'max-width',
+    };
     const staticVpRe = /\b\d+(?:\.\d+)?(vh|vw)\b/;
     const dynamicVpRe = /\b\d+(?:\.\d+)?[dsl]v[hwbi]\b/;
 
     const heroHasStaticViewportUnit = allRules.some(r => {
       if (r instanceof CSSStyleRule && /\bhero\b/.test(r.selectorText)) {
-        const declOrder: string[] = [];
+        const effective = new Map<string, string>();
         for (let i = 0; i < r.style.length; i++) {
-          declOrder.push(r.style[i]);
+          const prop = r.style[i];
+          const axis = canonicalAxis[prop];
+          if (axis) {
+            effective.set(axis, r.style.getPropertyValue(prop) || '');
+          }
         }
-        return sizingPropPairs.some(([phys, logical]) => {
-          const physVal = r.style.getPropertyValue(phys) || '';
-          const logVal = r.style.getPropertyValue(logical) || '';
-          const hasStaticPhys = staticVpRe.test(physVal) && !dynamicVpRe.test(physVal);
-          const hasStaticLog = staticVpRe.test(logVal) && !dynamicVpRe.test(logVal);
-          if (!hasStaticPhys && !hasStaticLog) return false;
-          if (hasStaticLog) return true;
-          // Static physical declaration is overridden if the logical equivalent uses a dynamic viewport unit later in the rule
-          const physIdx = declOrder.lastIndexOf(phys);
-          const logIdx = declOrder.lastIndexOf(logical);
-          return !(dynamicVpRe.test(logVal) && logIdx > physIdx);
-        });
+        return Array.from(effective.values()).some(v => staticVpRe.test(v) && !dynamicVpRe.test(v));
       }
       return false;
     }) || docs.some(d => Boolean(d.document.querySelector('.hero[class*="vh"], .hero[class*="vw"], .hero.h-screen')));
