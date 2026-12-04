@@ -10,6 +10,7 @@ import {
   resolveMaxFiles,
   scanFiles,
   scanRepoFiles,
+  type MultiRootScanState,
   type RepoScanStats,
 } from './index.ts';
 
@@ -181,6 +182,37 @@ void test('scanRepoFiles: batched streaming, Project rotation, maxFiles, package
       assert.deepEqual([...multiRoot.scanned].sort(), [join(tempDir, 'src', 'a.ts'), join(tempDir, 'src', 'b.ts')]);
       assert.equal(multiRoot.eligible.size, 3);
       assert.deepEqual([...multiRoot.skippedDocsAndTests], [join(tempDir, 'src', 'd.test.ts')]);
+    });
+  });
+
+  await t.test('deduplicates multiRoot parseErrors and skippedUnsupported across overlapping roots', async () => {
+    await withTempRepo('multi-root-diag-', async (tempDir) => {
+      await mkdir(join(tempDir, 'src'), { recursive: true });
+      await writeFile(join(tempDir, 'src', 'broken.css'), '.hit {\n' + '{\n'.repeat(3000));
+      await writeFile(join(tempDir, 'src', 'ok.css'), '.hit { color: red; }\n');
+      await writeFile(join(tempDir, 'src', 'view.phtml'), '<p>hi</p>\n');
+      const cssRule = makeTestRule('test/multi-root-css', 'css-guide', {
+        kind: 'css',
+        fastTokens: ['.hit'],
+        matchRule: (r) => (r.selectorText === '.hit' ? { message: 'css hit' } : null),
+      });
+      const multiRoot: MultiRootScanState = {
+        scanned: new Set(),
+        eligible: new Set(),
+        skippedDocsAndTests: new Set(),
+        parseErrors: new Set(),
+        skippedUnsupported: new Map(),
+      };
+
+      const first = await scanRepoFiles(tempDir, [cssRule], { multiRoot });
+      const second = await scanRepoFiles(join(tempDir, 'src'), [cssRule], { multiRoot });
+      assert.deepEqual(first.map((f) => f.file), ['src/ok.css']);
+      assert.deepEqual(second.map((f) => f.file), ['ok.css']);
+      assert.deepEqual([...(multiRoot.parseErrors ?? [])], [join(tempDir, 'src', 'broken.css')]);
+      assert.deepEqual(
+        [...(multiRoot.skippedUnsupported?.entries() ?? [])],
+        [[join(tempDir, 'src', 'view.phtml'), '.phtml']],
+      );
     });
   });
 

@@ -252,4 +252,133 @@ describe('legacy-scan diagnostics (unsupported formats, parse errors, empty targ
       );
     });
   });
+
+  it('aggregates skippedUnsupportedFiles and parseErrorCount across multiple target directories', async () => {
+    await withTempDir(async (rootDir) => {
+      const dirA = join(rootDir, 'a');
+      const dirB = join(rootDir, 'b');
+      const dirC = join(rootDir, 'c');
+      const dirD = join(rootDir, 'd');
+      await mkdir(dirA, { recursive: true });
+      await mkdir(dirB, { recursive: true });
+      await mkdir(dirC, { recursive: true });
+      await mkdir(dirD, { recursive: true });
+
+      await writeFile(join(dirA, 'view1.phtml'), '<p>phtml</p>\n', 'utf8');
+      await writeFile(join(dirA, 'view2.twig'), '<p>twig</p>\n', 'utf8');
+      await writeFile(join(dirA, 'package.json'), '{ "dependencies": {', 'utf8');
+      await writeFile(
+        join(dirA, 'login.html'),
+        '<form action="/login"><input type="password" name="pwd"></form>\n',
+        'utf8',
+      );
+
+      await writeFile(join(dirB, 'view3.phtml'), '<p>phtml</p>\n', 'utf8');
+      await writeFile(join(dirB, 'part.hbs'), '<p>hbs</p>\n', 'utf8');
+      await writeFile(join(dirB, 'package.json'), '{ "devDependencies": {', 'utf8');
+      await writeFile(
+        join(dirB, 'broken.css'),
+        '.accordion-panel { max-height: 0; transition: max-height 0.3s;\n' + '{\n'.repeat(3000),
+        'utf8',
+      );
+      await writeFile(join(dirB, 'clean.html'), '<main><p>ok</p></main>\n', 'utf8');
+
+      const resJson = await runLegacyScanCli(['a', 'b', '--json'], { cwd: rootDir });
+      assert.equal(resJson.exitCode, 0);
+      assert.deepEqual(resJson.data?.targets, ['a', 'b']);
+      assert.equal(resJson.data?.totalFindings, 1);
+      assert.equal(resJson.data?.scannedFileCount, 5);
+      assert.equal(resJson.data?.parseErrorCount, 3);
+      assert.deepEqual(resJson.data?.skippedUnsupportedFiles, {
+        '.hbs': 1,
+        '.phtml': 2,
+        '.twig': 1,
+      });
+      assert.deepEqual(Object.keys(resJson.data?.skippedUnsupportedFiles ?? {}), [
+        '.hbs',
+        '.phtml',
+        '.twig',
+      ]);
+      assert.match(
+        resJson.data?.note ?? '',
+        /Skipped 4 unsupported files \(\.phtml: 2, \.hbs: 1, \.twig: 1\)\./,
+      );
+      assert.match(
+        resJson.data?.note ?? '',
+        /Encountered parse errors in 3 files \(affected blocks skipped\)\./,
+      );
+      assert.match(resJson.data?.note ?? '', /reflects only the scanned subset/);
+
+      const resHuman = await runLegacyScanCli(['a', 'b'], { cwd: rootDir });
+      assert.equal(resHuman.exitCode, 0);
+      assert.match(resHuman.output, /legacy-scan — a, b/);
+      assert.match(
+        resHuman.output,
+        /Skipped 4 unsupported files \(\.phtml: 2, \.hbs: 1, \.twig: 1\)\./,
+      );
+      assert.match(
+        resHuman.output,
+        /Encountered parse errors in 3 files \(affected blocks skipped\)\./,
+      );
+      assert.match(resHuman.output, /- a\/login\.html:1/);
+
+      // Clean multi-target scan omits skippedUnsupportedFiles and parseErrorCount when zero
+      await writeFile(join(dirC, 'ok.html'), '<main><p>c</p></main>\n', 'utf8');
+      await writeFile(join(dirD, 'ok.html'), '<main><p>d</p></main>\n', 'utf8');
+      const cleanJson = await runLegacyScanCli(['c', 'd', '--json'], { cwd: rootDir });
+      assert.equal(cleanJson.exitCode, 0);
+      assert.deepEqual(cleanJson.data?.targets, ['c', 'd']);
+      assert.equal(cleanJson.data?.scannedFileCount, 2);
+      assert.equal(cleanJson.data?.skippedUnsupportedFiles, undefined);
+      assert.equal(cleanJson.data?.parseErrorCount, undefined);
+    });
+  });
+
+  it('deduplicates skippedUnsupportedFiles and parseErrorCount across overlapping targets and explicit files', async () => {
+    await withTempDir(async (rootDir) => {
+      const subDir = join(rootDir, 'sub');
+      await mkdir(subDir, { recursive: true });
+      await writeFile(join(subDir, 'view.phtml'), '<p>phtml</p>\n', 'utf8');
+      await writeFile(join(subDir, 'part.hbs'), '<p>hbs</p>\n', 'utf8');
+      await writeFile(
+        join(subDir, 'broken.css'),
+        '.accordion-panel { max-height: 0; transition: max-height 0.3s;\n' + '{\n'.repeat(3000),
+        'utf8',
+      );
+      await writeFile(
+        join(subDir, 'login.html'),
+        '<form action="/login"><input type="password" name="pwd"></form>\n',
+        'utf8',
+      );
+
+      // Overlapping root + subdir + explicit broken.css + explicit view.phtml
+      const overlapJson = await runLegacyScanCli(
+        ['.', 'sub', 'sub/broken.css', 'sub/view.phtml', '--json'],
+        { cwd: rootDir },
+      );
+      assert.equal(overlapJson.exitCode, 0);
+      assert.equal(overlapJson.data?.totalFindings, 1);
+      assert.equal(overlapJson.data?.scannedFileCount, 2);
+      assert.equal(overlapJson.data?.parseErrorCount, 1);
+      assert.deepEqual(overlapJson.data?.skippedUnsupportedFiles, {
+        '.hbs': 1,
+        '.phtml': 1,
+      });
+
+      // Shared --max-files budget with explicit login.html outside budget
+      const cappedJson = await runLegacyScanCli(
+        ['sub', 'sub/login.html', '--max-files', '1', '--json'],
+        { cwd: rootDir },
+      );
+      assert.equal(cappedJson.exitCode, 0);
+      assert.equal(cappedJson.data?.totalFindings, 1);
+      assert.equal(cappedJson.data?.scannedFileCount, 2);
+      assert.equal(cappedJson.data?.truncatedByMaxFiles, undefined);
+      assert.equal(cappedJson.data?.parseErrorCount, 1);
+      assert.deepEqual(cappedJson.data?.skippedUnsupportedFiles, {
+        '.hbs': 1,
+        '.phtml': 1,
+      });
+    });
+  });
 });
