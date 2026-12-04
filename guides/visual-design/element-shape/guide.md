@@ -20,8 +20,8 @@ Shape the element itself with CSS instead of nesting extra elements, using image
 ## Choose the tool (simplest to most complex)
 
 - Circles, ellipses, pills, and blobs: `border-radius`.
-- Different corner geometry (squircle, bevel, scoop, notch): `corner-shape` on top of `border-radius`.
-- Custom outlines `corner-shape` can't make (speech bubbles with tails, notched ribbons): `border-shape` with `polygon()` (or `polygon(round ...)`) or `shape()`, which shapes the border and `box-shadow` with the element.
+- Use `corner-shape` to change the element's corners (for example, squircle, bevel, scoop, or notch) on top of `border-radius`.
+- Use `border-shape` when the outline needs geometry along an edge or away from a corner, such as speech-bubble tails or notched ribbons. It supports `polygon()` (including `polygon(round ...)`) and `shape()`, and shapes the border and `box-shadow` with the element.
 - Clipping an image, media, or inner children to a shape without affecting the element's outer box, border, or shadow (or animated reveal wipes): `clip-path`.
 - Soft, feathered, or free-form textured edges: masking with `mask-image`, which does not reshape borders, `box-shadow`, or pointer hit-testing (see {{ GUIDE_REF("complex-shapes") }}).
 - Masked notches or knockout cutouts using SVG or CSS gradient masks: see {{ GUIDE_REF("shaped-cutouts") }}.
