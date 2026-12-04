@@ -18,7 +18,7 @@ Adapt a single DOM subtree between presentation patterns based on the container'
 
 ## Anti-pattern: Do not duplicate markup
 
-DO NOT render separate narrow-viewport and wide-viewport copies of the same content and toggle them with CSS. Duplicated controls lose input values, checked state, and focus when the layout crosses a breakpoint, and double the effort required to maintain event listeners and IDs. Choose the pattern from the available space (container or viewport width), never from the assumed device or input type (touch vs. mouse).
+MANDATORY: DO NOT render separate narrow-viewport and wide-viewport copies of the same content. Duplicated controls lose state (input values, focus, etc), require managing duplicate event listeners, resolving id collisions, and don't play well with libraries and frameworks.
 
 Instead, keep **one** semantic DOM subtree and adapt its presentation with container queries.
 
