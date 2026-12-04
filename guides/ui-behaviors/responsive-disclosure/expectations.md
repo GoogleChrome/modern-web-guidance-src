@@ -1,0 +1,24 @@
+- A CSS conditional (`@container` or `@media`) switches between presentation patterns.
+- Content is rendered in a single DOM subtree without duplicating separate copies for each presentation.
+- Labels shared between presentations are not duplicated.
+- Controls and content belonging only to an inactive presentation are not exposed to assistive technology.
+- Controls belonging only to an inactive presentation are not reachable by keyboard.
+- When a breakpoint transition hides a focused control, focus moves to a visible element.
+- When shared content remains visible across a switch, a focused descendant retains focus.
+- When JavaScript handles a responsive switch, it reads the active mode from a custom property updated by the CSS conditional, rather than duplicating the breakpoint.
+- When JavaScript handles a container-query switch, a `ResizeObserver` observes the query container.
+- When JavaScript handles a viewport-size media-query switch, the mode is read on viewport resize.
+- When responsive disclosures are nested, each uses its own mode rather than an ancestor's.
+- When a disclosure's open or closed state remains applicable, it is preserved across presentation switches, including a return from static content.
+- When a wrapper's accessibility semantics do not fit the active presentation, the shared content is moved into an appropriate wrapper.
+- When switching away from an open top-layer presentation, it closes before the content is handed off to the new presentation.
+- When switching from static content to an overlay, the overlay remains closed unless it must open to preserve focus.
+- Responsive mode switches do not run overlay or backdrop transitions.
+- When motion is not reduced, overlay transitions configured for user-initiated opening or closing run when those actions occur.
+- When focused inline content moves into a closed modal, the modal opens.
+- When shared content includes inputs, their values survive moves between wrappers.
+- When `moveBefore()` is supported and shared content is moved between connected wrappers in the same document, it is moved with `moveBefore()`.
+- Overlay entry/exit animations are gated behind `@media (prefers-reduced-motion: no-preference)`.
+- When `::details-content` is unsupported and a `<details>` disclosure is used, the summary stays visible and toggles the content at all widths.
+- When `moveBefore()` is unsupported and the shared content is moved, focus on a descendant is restored after the move.
+- When `@property` is unsupported, nested disclosures use their own mode rather than an ancestor's.
