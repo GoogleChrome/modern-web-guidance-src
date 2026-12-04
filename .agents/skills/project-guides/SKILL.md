@@ -89,7 +89,7 @@ If the primary implementation uses features that are not Baseline Widely Availab
 
 * **Framing:** Frame fallback necessity in terms of Baseline target (e.g., "If your Baseline target does not support X, use...").
 * **Assessment:** Start with a broad assessment of the fallback's robustness. Recommend the modern approach if the fallback is robust; highlight complexity/caveats and suggest alternatives (like userland solutions) if it is not.
-* **Fidelity:** **MANDATORY:** How much degradation is acceptable varies by developer and by use case (a switch falling back to a checkbox, an exclusive accordion to a non-exclusive one, or a transition to an abrupt change is fine for some and a dealbreaker for others; even balanced text wrapping is essential in slides or print layouts). **DO NOT** make that call for the reader. Cover both ends of the spectrum, briefly if that is all it takes:
+* **Fidelity:** How much degradation is acceptable varies by developer and by use case (a switch falling back to a checkbox, an exclusive accordion to a non-exclusive one, or a transition to an abrupt change is fine for some and a dealbreaker for others; even balanced text wrapping can be essential in certain cases, e.g. slides or print layouts). Do suggest a default, but cover both ends of the spectrum, briefly if that is all it takes:
     1.  **Progressive enhancement:** Explicitly describe what users get when the feature is unsupported and nothing else is done, and what is lost compared to the native experience.
     2.  **Outcome-preserving fallback:** How to preserve the outcome (to the extent possible) when the loss is not acceptable, picked from the fallback options below.
 
