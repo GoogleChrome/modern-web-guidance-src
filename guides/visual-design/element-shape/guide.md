@@ -52,7 +52,7 @@ Use `corner-shape` when its corner geometry matches the intended outline; use `b
 Use `border-shape` with `polygon()` or `shape()` for outlines `corner-shape` can't make, such as speech bubbles with tails and notched ribbons. It shapes the border and `box-shadow` (an outer shadow is cast from the outer path) and clips overflow content to the inner shape, so keep a visible `border` or `box-shadow` on the element rather than relying on `clip-path`.
 
 - Straight edges only (notched ribbons): `polygon()`. Any curves (speech bubbles with rounded corners, waves): `shape()`.
-- Use percentages for proportional geometry and fixed lengths (such as tail height or notch depth) for parts that shouldn't scale with the element.
+- Use percentages for proportional geometry and fixed lengths (such as tail height or notch depth) for details that shouldn't scale with the element. Combine them with `calc()` when the geometry needs both, for example `calc(100% - var(--notch-depth))` to keep a notch depth fixed as the element resizes.
 - Put a value in a custom property only when it is reused, tuned per instance (for example tail height, notch size, or wave depth), or animated (register animated values with `@property` so they interpolate).
 - Reserve space for protruding parts (such as a tail) with padding so text doesn't collide with them.
 - `clip-path` clips the focus outline and ignores pointer events outside the shape.
