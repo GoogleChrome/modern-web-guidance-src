@@ -116,12 +116,12 @@ const { sharedKey: hkdfBaseKey, ciphertext } = await crypto.subtle.encapsulateKe
 const aeadKey = await crypto.subtle.deriveKey(
   {
     name: 'HKDF',
-    hash: 'SHA-256', // Use 'SHA-384' or 'SHA-512' for strict CNSA 2.0 compliance
-    salt: new Uint8Array(32),
+    hash: 'SHA-384', // Matches CNSA 2.0 and P-384 fallback; existing SHA-256 apps remain PQ-safe
+    salt: new Uint8Array(48), // 48-byte zero salt matches SHA-384 output size (RFC 5869)
     info: new TextEncoder().encode('envelope-v1'),
   },
   hkdfBaseKey,
-  { name: 'AES-GCM', length: 256 },
+  { name: 'AES-GCM', length: 256 }, // Or 'ChaCha20-Poly1305'
   false,
   ['encrypt', 'decrypt'],
 );
@@ -210,7 +210,10 @@ If your Baseline target does not yet support `SubtleCrypto.supports()`, `encapsu
 // Interim classical stopgap (non-PQ): ECDH P-384 + HKDF-SHA384 + AES-256-GCM
 const ECDH_P384 = { name: 'ECDH', namedCurve: 'P-384' };
 const ENVELOPE_SUITES = new Map([
-  ['mlkem768-x25519-chacha20poly1305', { kem: 'MLKEM768-X25519', aead: 'ChaCha20-Poly1305', fmt: 'raw-public' }],
+  [
+    'mlkem768-x25519-hkdf-sha384-chacha20poly1305',
+    { kem: 'MLKEM768-X25519', aead: 'ChaCha20-Poly1305', fmt: 'raw-public' },
+  ],
   ['ecdh-p384-hkdf-sha384-aes256gcm', { aead: { name: 'AES-GCM', length: 256 }, fmt: 'raw' }],
 ]);
 
@@ -237,7 +240,7 @@ export function supportsPostQuantumEnvelope() {
 
 export async function generateRecipientKeys(keyId = 'recipient-1') {
   const suite = supportsPostQuantumEnvelope()
-    ? 'mlkem768-x25519-chacha20poly1305'
+    ? 'mlkem768-x25519-hkdf-sha384-chacha20poly1305'
     : 'ecdh-p384-hkdf-sha384-aes256gcm';
   const { kem, fmt } = ENVELOPE_SUITES.get(suite);
   const keyPair = await crypto.subtle.generateKey(

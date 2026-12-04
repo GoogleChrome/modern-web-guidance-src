@@ -21,10 +21,11 @@
       <h1>Client-Side Envelope Encryption</h1>
       <p>
         Establishes a shared key using hybrid post-quantum key encapsulation
-        (<code>MLKEM768-X25519</code> + <code>HKDF</code> + <code>ChaCha20-Poly1305</code> via
-        <code>SubtleCrypto.supports()</code>) with interim classical fallback to
-        <code>ECDH</code> (<code>P-384</code>) + <code>HKDF</code> (<code>SHA-384</code>) +
-        <code>AES-GCM</code>, authenticating explicit envelope metadata in AAD.
+        (<code>MLKEM768-X25519</code> + <code>HKDF</code> (<code>SHA-384</code>) +
+        <code>ChaCha20-Poly1305</code> via <code>SubtleCrypto.supports()</code>) with interim
+        classical fallback to <code>ECDH</code> (<code>P-384</code>) + <code>HKDF</code>
+        (<code>SHA-384</code>) + <code>AES-GCM</code>, authenticating explicit envelope metadata
+        in AAD.
       </p>
 
       <fieldset>
@@ -72,7 +73,10 @@
 
       const ECDH_P384 = { name: 'ECDH', namedCurve: 'P-384' };
       const ENVELOPE_SUITES = new Map([
-        ['mlkem768-x25519-chacha20poly1305', { kem: 'MLKEM768-X25519', aead: 'ChaCha20-Poly1305', fmt: 'raw-public' }],
+        [
+          'mlkem768-x25519-hkdf-sha384-chacha20poly1305',
+          { kem: 'MLKEM768-X25519', aead: 'ChaCha20-Poly1305', fmt: 'raw-public' },
+        ],
         ['ecdh-p384-hkdf-sha384-aes256gcm', { aead: { name: 'AES-GCM', length: 256 }, fmt: 'raw' }],
       ]);
 
@@ -98,7 +102,7 @@
 
       export async function generateRecipientKeys(keyId = 'treasury-recipient-1') {
         const suite = supportsPostQuantumEnvelope()
-          ? 'mlkem768-x25519-chacha20poly1305'
+          ? 'mlkem768-x25519-hkdf-sha384-chacha20poly1305'
           : 'ecdh-p384-hkdf-sha384-aes256gcm';
         const { kem, fmt } = ENVELOPE_SUITES.get(suite);
         const keyPair = await crypto.subtle.generateKey(
@@ -210,7 +214,7 @@
 
         lastState = { recipient, header, capsuleBytes, recipientKey, iv, ciphertext, extraAadText: aadInput.value, extraAadBytes, aadBytes: recipientAad };
 
-        suiteOutput.textContent = recipient.suite === 'mlkem768-x25519-chacha20poly1305'
+        suiteOutput.textContent = recipient.suite === 'mlkem768-x25519-hkdf-sha384-chacha20poly1305'
           ? `${recipient.suite} (Native PQ)`
           : `${recipient.suite} (P-384 Fallback)`;
         headerOutput.textContent = JSON.stringify(header);
@@ -240,9 +244,9 @@
 
       document.getElementById('btn-tamper-header').addEventListener('click', async () => {
         if (!lastState) await runEnvelopeFlow();
-        const altSuite = lastState.header.suite === 'mlkem768-x25519-chacha20poly1305'
+        const altSuite = lastState.header.suite === 'mlkem768-x25519-hkdf-sha384-chacha20poly1305'
           ? 'ecdh-p384-hkdf-sha384-aes256gcm'
-          : 'mlkem768-x25519-chacha20poly1305';
+          : 'mlkem768-x25519-hkdf-sha384-chacha20poly1305';
         const checks = await Promise.all([
           decapsulateEnvelopeKey(lastState.recipient, { ...lastState.header, suite: altSuite }, lastState.capsuleBytes, lastState.extraAadBytes)
             .then(() => 'Unexpected suite-downgrade acceptance', (e) => `Tampered suite rejected (${e.name})`),
