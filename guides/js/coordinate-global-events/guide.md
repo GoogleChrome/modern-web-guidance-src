@@ -5,13 +5,13 @@ web-feature-ids:
   - temporal
 ---
 
-# Coordinating Global Events with Temporal
+# Coordinating global events with Temporal
 
 Scheduling events across different time zones is notoriously difficult with the legacy `Date` object, especially around Daylight Saving Time (DST) transitions when hours can be skipped or repeated.
 
 The `Temporal` API provides `Temporal.ZonedDateTime` to represent a date and time in a specific time zone, handling DST transitions automatically and predictably.
 
-## How to Implement
+## How to implement
 
 To coordinate global events and handle potential DST conflicts:
 
@@ -19,7 +19,7 @@ To coordinate global events and handle potential DST conflicts:
 2. **MANDATORY:** **Handle Ambiguity**: Use the `disambiguation` option to control behavior when a time is ambiguous or does not exist (e.g., during clock changes).
 3. **MANDATORY:** **Convert Time Zones**: Use `.withTimeZone()` to see the equivalent time in another location.
 
-### Example: Scheduling and Conflict Detection
+### Example: Scheduling and conflict detection
 
 ```javascript
 // 1. Define the event time and target time zone
@@ -51,7 +51,7 @@ const tokyoTime = hostTime.withTimeZone("Asia/Tokyo");
 console.log(`Tokyo time: ${tokyoTime.toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' })}`);
 ```
 
-## Strategic Implementation & Best Practices
+## Strategic implementation & best practices
 
 -   **DO** use `Temporal.ZonedDateTime` for events that are bound to a specific geographical location (like a meeting in a specific city).
 -   **DO** use `disambiguation: 'reject'` if you need to detect and warn users about scheduling conflicts during DST transitions.
@@ -60,6 +60,6 @@ console.log(`Tokyo time: ${tokyoTime.toLocaleString('en-US', { hour: 'numeric', 
 -   **DO** use `.withTimeZone()` to calculate the equivalent time in other locations without mutating the original object (Temporal objects are immutable).
 -   **DO** use native `.toLocaleString()` formatting (such as `{ hour: 'numeric', minute: '2-digit' }`) for user-facing time displays instead of manual time calculations and padding.
 
-## Fallback Strategy
+## Fallback strategy
 
 {{ FEATURE_FALLBACKS("temporal") }}

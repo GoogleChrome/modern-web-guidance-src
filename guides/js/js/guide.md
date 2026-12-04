@@ -20,26 +20,26 @@ web-feature-ids:
 
 Modern JavaScript and Web platform runtimes provide built-in primitives for deep cloning, non-mutating collection transforms, asynchronous coordination, query-string parsing, binary text encoding, and DOM mutation. Replacing legacy userland workarounds (`JSON.parse(JSON.stringify(...))`, `[...arr].sort()`, `.reduce()` bucket accumulators, manual `AbortController` timers, and `innerHTML = ''` clearing loops) eliminates subtle data corruption, prototype pollution, call-stack overflows, and unnecessary parser overhead.
 
-## Table of Contents
+## Table of contents
 
-- [Use-Case Guide Matrix](#use-case-guide-matrix)
+- [Use-case guide matrix](#use-case-guide-matrix)
 
-1. [Immutable Data, Deep Cloning, and Grouping](#1-immutable-data-deep-cloning-and-grouping)
-   - [Deep Cloning with `structuredClone()`](#deep-cloning-with-structuredclone)
-   - [Non-Mutating Array Copies and Reverse Search](#non-mutating-array-copies-and-reverse-search)
-   - [Grouping Iterable Collections (`Object.groupBy()` and `Map.groupBy()`)](#grouping-iterable-collections-objectgroupby-and-mapgroupby)
-2. [Asynchronous Coordination, Cancellation, and Error Chaining](#2-asynchronous-coordination-cancellation-and-error-chaining)
-   - [Externalized Promise Settlement (`Promise.withResolvers()`)](#externalized-promise-settlement-promisewithresolvers)
-   - [Declarative Timeout and Composite Cancellation (`AbortSignal.timeout()` and `AbortSignal.any()`)](#declarative-timeout-and-composite-cancellation-abortsignaltimeout-and-abortsignalany)
-   - [Chaining Error Causes with Error Cause Options](#chaining-error-causes-with-error-cause-options)
-3. [URL Query Manipulation and Binary Text Encoding](#3-url-query-manipulation-and-binary-text-encoding)
-   - [Parsing and Constructing Query Strings (`URLSearchParams`)](#parsing-and-constructing-query-strings-urlsearchparams)
-   - [Binary UTF-8 Text Decoding and Encoding (`TextDecoder` and `TextEncoder`)](#binary-utf-8-text-decoding-and-encoding-textdecoder-and-textencoder)
-4. [DOM Child Replacement and Custom Events](#4-dom-child-replacement-and-custom-events)
-   - [Atomic Child Replacement and Clearing (`Element.prototype.replaceChildren()`)](#atomic-child-replacement-and-clearing-elementprototypereplacechildren)
-   - [Constructing Standard and Custom Events (`new Event()` and `new CustomEvent()`)](#constructing-standard-and-custom-events-new-event-and-new-customevent)
+1. [Immutable data, deep cloning, and grouping](#1-immutable-data-deep-cloning-and-grouping)
+   - [Deep cloning with `structuredClone()`](#deep-cloning-with-structuredclone)
+   - [Non-mutating array copies and reverse search](#non-mutating-array-copies-and-reverse-search)
+   - [Grouping iterable collections (`Object.groupBy()` and `Map.groupBy()`)](#grouping-iterable-collections-objectgroupby-and-mapgroupby)
+2. [Asynchronous coordination, cancellation, and error chaining](#2-asynchronous-coordination-cancellation-and-error-chaining)
+   - [Externalized Promise settlement (`Promise.withResolvers()`)](#externalized-promise-settlement-promisewithresolvers)
+   - [Declarative timeout and composite cancellation (`AbortSignal.timeout()` and `AbortSignal.any()`)](#declarative-timeout-and-composite-cancellation-abortsignaltimeout-and-abortsignalany)
+   - [Chaining error causes with error cause options](#chaining-error-causes-with-error-cause-options)
+3. [URL query manipulation and binary text encoding](#3-url-query-manipulation-and-binary-text-encoding)
+   - [Parsing and constructing query strings (`URLSearchParams`)](#parsing-and-constructing-query-strings-urlsearchparams)
+   - [Binary UTF-8 text decoding and encoding (`TextDecoder` and `TextEncoder`)](#binary-utf-8-text-decoding-and-encoding-textdecoder-and-textencoder)
+4. [DOM child replacement and custom events](#4-dom-child-replacement-and-custom-events)
+   - [Atomic child replacement and clearing (`Element.prototype.replaceChildren()`)](#atomic-child-replacement-and-clearing-elementprototypereplacechildren)
+   - [Constructing standard and custom events (`new Event()` and `new CustomEvent()`)](#constructing-standard-and-custom-events-new-event-and-new-customevent)
 
-## Use-Case Guide Matrix
+## Use-case guide matrix
 
 For specialized temporal, scheduling, and security workflows, consult the dedicated guides below:
 
@@ -54,9 +54,9 @@ For specialized temporal, scheduling, and security workflows, consult the dedica
 
 ---
 
-## 1. Immutable Data, Deep Cloning, and Grouping
+## 1. Immutable data, deep cloning, and grouping
 
-### Deep Cloning with `structuredClone()`
+### Deep cloning with `structuredClone()`
 
 Use `structuredClone(value)` to deep-copy nested objects, arrays, and built-in platform types without round-tripping through a JSON string.
 
@@ -78,7 +78,7 @@ Use `structuredClone(value)` to deep-copy nested objects, arrays, and built-in p
 > [!NOTE]
 > `structuredClone` is a host-provided global rather than an intrinsic ECMAScript language global. In isolated Node.js `vm.createContext({})` sandboxes or legacy custom test environments that do not expose host globals on the context object, `structuredClone` may be `undefined` unless explicitly injected into the context.
 
-#### Code Example
+#### Code example
 
 ```js
 const original = {
@@ -101,7 +101,7 @@ console.assert('optionalNote' in copy && copy.optionalNote === undefined);
 
 ---
 
-### Non-Mutating Array Copies and Reverse Search
+### Non-mutating array copies and reverse search
 
 Use the copying array methods (`.toSorted()`, `.toReversed()`, `.toSpliced()`, `.with()`) and reverse search methods (`.findLast()`, `.findLastIndex()`) to transform or query arrays without mutating the source reference or allocating intermediate shallow clones.
 
@@ -119,7 +119,7 @@ Use the copying array methods (`.toSorted()`, `.toReversed()`, `.toSpliced()`, `
   - `%TypedArray%.prototype` does **not** implement `.toSpliced()` (because TypedArrays have fixed byte lengths).
 - **DO NOT** use `.toSorted()` or `.toReversed()` when code intentionally relies on sparse array hole preservation (`!(i in arr)`). Copying methods always produce dense arrays where sparse holes become `undefined` elements (`0 in [, 1].toReversed()` is `true`), whereas `Array.prototype.slice()`, `.sort()`, and `.reverse()` preserve empty slots.
 
-#### Code Example
+#### Code example
 
 ```js
 const tasks = [
@@ -139,7 +139,7 @@ const lastCompletedIndex = tasks.findLastIndex((task) => task.status === 'done')
 
 ---
 
-### Grouping Iterable Collections (`Object.groupBy()` and `Map.groupBy()`)
+### Grouping iterable collections (`Object.groupBy()` and `Map.groupBy()`)
 
 Use `Object.groupBy(items, callbackFn)` and `Map.groupBy(items, callbackFn)` to partition any iterable into array buckets in a single step.
 
@@ -151,7 +151,7 @@ Use `Object.groupBy(items, callbackFn)` and `Map.groupBy(items, callbackFn)` to 
 - **DO NOT** call `Object.prototype` methods (`groups.hasOwnProperty(key)`) or rely on `grouped instanceof Object` on `Object.groupBy()` results: it returns a `null`-prototype object (`Object.getPrototypeOf(grouped) === null`, `grouped instanceof Object === false`), so `groups.hasOwnProperty` is `undefined` and calling it throws a `TypeError`.
 - **DO NOT** replace `.reduce()` accumulators that simultaneously transform elements (`acc[key].push(item.id)`), compute scalar aggregations (counts, sums, min/max), or pre-seed empty keys that have zero matching items (`Object.groupBy()` only creates keys that appear at least once in `items`).
 
-#### Code Example
+#### Code example
 
 ```js
 const deliveries = [
@@ -174,9 +174,9 @@ const byTier = Map.groupBy(deliveries, (item) =>
 
 ---
 
-## 2. Asynchronous Coordination, Cancellation, and Error Chaining
+## 2. Asynchronous coordination, cancellation, and error chaining
 
-### Externalized Promise Settlement (`Promise.withResolvers()`)
+### Externalized Promise settlement (`Promise.withResolvers()`)
 
 Use `Promise.withResolvers()` when a promise's `resolve` and `reject` callbacks must be stored or invoked outside the `new Promise` executor scope (such as in event listeners, worker message handlers, stream queues, or cancellation tokens).
 
@@ -186,7 +186,7 @@ Use `Promise.withResolvers()` when a promise's `resolve` and `reject` callbacks 
 - **DO** keep standard `new Promise((resolve, reject) => { ... })` when the asynchronous operation is self-contained inside the executor callback.
 - **DO NOT** move synchronous setup code out of a `new Promise((resolve, reject) => { ... })` executor into `Promise.withResolvers()` without wrapping it in `try / catch` calling `reject(err)`: synchronous throws inside an executor automatically reject the promise, whereas throws after `Promise.withResolvers()` become uncaught synchronous exceptions.
 
-#### Code Example
+#### Code example
 
 ```js
 export function createRequestGate() {
@@ -201,7 +201,7 @@ export function createRequestGate() {
 
 ---
 
-### Declarative Timeout and Composite Cancellation (`AbortSignal.timeout()` and `AbortSignal.any()`)
+### Declarative timeout and composite cancellation (`AbortSignal.timeout()` and `AbortSignal.any()`)
 
 Use `AbortSignal.timeout(ms)` for time-bounded asynchronous operations and `AbortSignal.any(signals)` to combine multiple cancellation sources without manual timer bookkeeping.
 
@@ -213,7 +213,7 @@ Use `AbortSignal.timeout(ms)` for time-bounded asynchronous operations and `Abor
 - **DO NOT** assume `AbortSignal.timeout(ms)` aborts with `error.name === 'AbortError'`. Whereas `controller.abort()` without arguments sets `signal.reason` to `DOMException(..., 'AbortError')`, `AbortSignal.timeout(ms)` sets `DOMException(..., 'TimeoutError')` (`error.name === 'TimeoutError'`, `err.code === DOMException.TIMEOUT_ERR` / `23`).
 - **DO NOT** pass `0`-arg or negative delays to `AbortSignal.timeout(ms)` (omitting `ms` throws `TypeError`; negative delays throw `RangeError` or `TypeError`), do not expect `AbortSignal.timeout(ms)` to keep a Node.js event loop alive on its own (Node.js uses an unref'd timer), and do not replace manual `AbortController` + `setTimeout` timers that reset on activity (sliding/idle debounce) or require a custom abort reason before expiry.
 
-#### Code Example
+#### Code example
 
 ```js
 export async function fetchJsonWithDeadline(url, userSignal, timeoutMs = 5_000) {
@@ -238,7 +238,7 @@ export async function fetchJsonWithDeadline(url, userSignal, timeoutMs = 5_000) 
 
 ---
 
-### Chaining Error Causes with Error Cause Options
+### Chaining error causes with error cause options
 
 Attach the original caught error via the `{ cause }` options parameter whenever wrapping and re-throwing an exception across architectural layers.
 
@@ -248,7 +248,7 @@ Attach the original caught error via the `{ cause }` options parameter whenever 
 - **DO** replace string-concatenated re-throws (`new Error('Failed: ' + err.message)`) with `new Error(message, { cause: err })` when concatenation was used solely as a substitute for structured error chaining—and retain interpolated `${err.message}` alongside `{ cause: err }` whenever callers or tests assert on the outer `.message` substring—rather than mutating `wrapper.cause = err` after construction (which sets an enumerable property instead of the non-enumerable spec property).
 - **DO NOT** expose raw internal `cause` chains directly to untrusted client responses if the underlying error contains sensitive database queries, file paths, or credentials; log the full `error.cause` chain server-side and sanitize client-facing payloads.
 
-#### Code Example
+#### Code example
 
 ```js
 export class ProfileLoadError extends Error {
@@ -273,9 +273,9 @@ export async function loadUserProfile(userId, readRecord) {
 
 ---
 
-## 3. URL Query Manipulation and Binary Text Encoding
+## 3. URL query manipulation and binary text encoding
 
-### Parsing and Constructing Query Strings (`URLSearchParams`)
+### Parsing and constructing query strings (`URLSearchParams`)
 
 Use `URLSearchParams` (and `new URL(input, base).searchParams`) to parse, inspect, mutate, and serialize query strings instead of manual `.split('&')` / `.split('=')` loops and `decodeURIComponent`.
 
@@ -292,7 +292,7 @@ Use `URLSearchParams` (and `new URL(input, base).searchParams`) to parse, inspec
 - **DO NOT** pass `location.hash` or hash-routing fragments directly to `new URLSearchParams(...)`: `URLSearchParams` does not strip `#`, so `'#tab=2'` parses the key as `'#tab'` (use `slice(1)`), and hash-routing fragments (`'#/route?a=1'`) require extracting the query segment after `?` before parsing (`hash.slice(hash.indexOf('?') + 1)`).
 - **DO NOT** use `URLSearchParams` to parse semicolon-delimited strings (such as `document.cookie` or RFC 6265 `Cookie` headers); `URLSearchParams` splits exclusively on `&`.
 
-#### Code Example
+#### Code example
 
 ```js
 // Parsing a query string into a plain object (last value wins on duplicate keys)
@@ -311,7 +311,7 @@ endpoint.searchParams.append('limit', '50');
 
 ---
 
-### Binary UTF-8 Text Decoding and Encoding (`TextDecoder` and `TextEncoder`)
+### Binary UTF-8 text decoding and encoding (`TextDecoder` and `TextEncoder`)
 
 Use `TextDecoder` and `TextEncoder` to convert between `Uint8Array` byte buffers and JavaScript strings.
 
@@ -324,7 +324,7 @@ Use `TextDecoder` and `TextEncoder` to convert between `Uint8Array` byte buffers
 - **DO** use `new TextDecoder('latin1')` (or `'iso-8859-1'`) only when a 1-byte-per-character mapping is needed on large buffers without call-stack limits, noting that per WHATWG Encoding both labels map to `windows-1252` (decoding bytes `0x80`–`0x9F` as characters such as `€` (`\u20AC`) rather than `\u0080`–`\u009F`).
 - **DO NOT** replace `String.fromCharCode` with `new TextDecoder('utf-8')` when constructing a raw 1-byte-per-code-unit binary string (`0x00`–`0xFF`) for `btoa()` / `atob()`: use `TextEncoder` / `TextDecoder` for UTF-8 text payloads and chunked `String.fromCharCode` (or Node.js `Buffer.from(bytes).toString('base64')`) for raw binary strings passed to `btoa()`, since passing multi-byte UTF-8 `TextDecoder` output to `btoa()` throws `InvalidCharacterError`.
 
-#### Code Example
+#### Code example
 
 ```js
 const encoder = new TextEncoder();
@@ -348,9 +348,9 @@ export async function readUtf8Stream(readableStream) {
 
 ---
 
-## 4. DOM Child Replacement and Custom Events
+## 4. DOM child replacement and custom events
 
-### Atomic Child Replacement and Clearing (`Element.prototype.replaceChildren()`)
+### Atomic child replacement and clearing (`Element.prototype.replaceChildren()`)
 
 Use `element.replaceChildren(...nodesOrStrings)` to clear a container or replace all of its existing children in a single operation.
 
@@ -362,7 +362,7 @@ Use `element.replaceChildren(...nodesOrStrings)` to clear a container or replace
 - **DO** target `templateElement.content.replaceChildren(...)` when clearing or replacing the contents of a `<template>` element (calling `templateElement.replaceChildren()` leaves its inert `content` `DocumentFragment` untouched), and narrow `Node` references to `ParentNode` (`Element`, `Document`, `DocumentFragment`) in TypeScript since leaf `Node`s (`Text`, `Comment`) do not implement `replaceChildren()`.
 - **DO NOT** replace `while (el.firstElementChild) el.removeChild(el.firstElementChild)` when inline `Text` or `Comment` nodes must remain intact (`replaceChildren()` removes all `childNodes`), do not replace chained assignments (`a.innerHTML = b.innerHTML = ''`, since `replaceChildren()` returns `undefined`), do not pass raw HTML markup strings (`'<li>Item</li>'`) expecting parsed elements (for untrusted HTML strings, follow {{ GUIDE_REF("sanitize-untrusted-html") }}), do not pass a live `HTMLCollection`/`NodeList` (`source.children`) when `source` must keep copies, and do not replace `element.innerHTML = ''` on `<object>` or `<embed>` plugin containers or test harnesses asserting HTML parser steps.
 
-#### Code Example
+#### Code example
 
 ```js
 export function renderNotificationList(listElement, messages) {
@@ -385,7 +385,7 @@ export function clearTemplate(templateEl) {
 
 ---
 
-### Constructing Standard and Custom Events (`new Event()` and `new CustomEvent()`)
+### Constructing standard and custom events (`new Event()` and `new CustomEvent()`)
 
 Use `new Event(type, options)`, `new CustomEvent(type, options)`, and specialized WebIDL event constructors instead of the deprecated `document.createEvent()` and `initEvent()` / `initCustomEvent()` methods.
 
@@ -395,7 +395,7 @@ Use `new Event(type, options)`, `new CustomEvent(type, options)`, and specialize
 - **DO** specify `bubbles: true` and `cancelable: true` explicitly whenever an event must bubble up the DOM tree or support `event.preventDefault()` (both default to `false`), and set `composed: true` when crossing a Shadow DOM boundary.
 - **DO NOT** use `document.createEvent('Event')`, `document.createEvent('CustomEvent')`, `event.initEvent()`, or `event.initCustomEvent()`, and do not pass non-`EventTarget` values for WebIDL dictionary fields (e.g., `relatedTarget: 0` in `MouseEventInit` throws `TypeError`).
 
-#### Code Example
+#### Code example
 
 ```js
 // Dispatching a bubbling, shadow-piercing custom event with payload data

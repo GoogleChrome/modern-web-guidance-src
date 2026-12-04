@@ -6,11 +6,11 @@ web-feature-ids:
   - webauthn-signals
 ---
 
-# Passkey Registration
+# Passkey registration
 
 This guide details how to enable users to register a passkey for their account, providing a highly secure, phishing-resistant passwordless sign-in alternative.
 
-## Database Requirements
+## Database requirements
 
 To support passkey registrations, your database credential table must store the following fields:
 
@@ -32,9 +32,9 @@ export interface StoredPasskeyCredential {
 }
 ```
 
-## Server-Side
+## Server-side
 
-### Options Generation
+### Options generation
 
 Create an endpoint that generates WebAuthn creation parameters. Rely on a vetted library per category standards instead of hand-rolling cryptography.
 
@@ -90,7 +90,7 @@ const options = {
 3.  **Relaxing Verification for 'preferred'**:
     - When the creation options specified `userVerification: "preferred"`, the server-side verification call MUST be configured with `requireUserVerification: false`. Otherwise, authenticators that register without user verification (e.g., screen locks disabled) will trigger spurious server verification failures.
 
-## Client-Side Logic
+## Client-side logic
 
 1.  **Gate the UI on page load**:
     - On page load, call `PublicKeyCredential.getClientCapabilities()` and **disable the "Create passkey" button** if `conditionalGet` or `passkeyPlatformAuthenticator` is not available.
@@ -167,9 +167,9 @@ async function registerPasskey(isPromotion = false) {
 }
 ```
 
-## Fallback Strategies
+## Fallback strategies
 
-### Signal API Synchronization Fallback
+### Signal API synchronization fallback
 
 {{ BASELINE_STATUS("webauthn-signals") }}
 
@@ -177,7 +177,7 @@ The WebAuthn Signal API (`webauthn-signals`) is a progressive optimization used 
 
 - **Fallback Experience**: If `PublicKeyCredential.signalUnknownCredential` is unsupported by the browser, the call MUST be bypassed safely via feature detection gating (`if (PublicKeyCredential.signalUnknownCredential)`), and the server-side verification simply logs the failure without triggering manager updates.
 
-### Easy JSON Serialization Fallback
+### Easy JSON serialization fallback
 
 {{ BASELINE_STATUS("webauthn", "api.PublicKeyCredential.parseCreationOptionsFromJSON_static") }}
 

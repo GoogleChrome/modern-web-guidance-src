@@ -257,7 +257,7 @@ Use these options to control hit testing:
 
 ## Example code
 
-### 2D Canvas
+### 2D canvas
 
 ```html
 <canvas id="canvas" content="drawable" style="width: 400px; height: 200px;">
@@ -304,7 +304,7 @@ Use these options to control hit testing:
 </script>
 ```
 
-### WebGL Canvas
+### WebGL canvas
 
 ```html
 <canvas id="canvas" content="drawable" style="width: 400px; height: 400px;">
@@ -346,7 +346,7 @@ Use these options to control hit testing:
 </script>
 ```
 
-### WebGPU Canvas
+### WebGPU canvas
 
 ```html
 <canvas id="canvas" content="drawable" style="width: 400px; height: 400px;">
@@ -393,7 +393,7 @@ Use these options to control hit testing:
 </script>
 ```
 
-## Best Practices
+## Best practices
 
 - **MANDATORY**: Check browser support for the HTML-in-Canvas API before using it.
 - **MANDATORY**: Always add the `content="drawable"` attribute to the `<canvas>` element.

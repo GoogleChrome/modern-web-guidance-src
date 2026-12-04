@@ -5,7 +5,7 @@ web-feature-ids:
   - content-visibility
 ---
 
-# Faster SPA View Transitions via State Caching
+# Faster SPA view transitions via state caching
 
 Enable instant navigation between views in a Single-Page Application (SPA) by caching the rendered state of inactive views instead of destroying them.
 
@@ -15,14 +15,14 @@ Traditionally, when a user navigates between tabs or views in an SPA, developers
 
 By using `content-visibility: hidden` on inactive views, the browser removes the element’s contents from the layout flow and stops painting it, but *retains* its cached rendering state in memory. When the user switches back, the view restores nearly instantly.
 
-### The CPU vs. RAM Trade-off
+### The CPU vs. RAM trade-off
 
 While this approach offers massive performance benefits, it introduces a specific trade-off that you must manage carefully:
 
 *   **CPU Savings:** Massive. The browser completely skips layout and paint passes for hidden views.
 *   **RAM Cost:** High. The browser keeps all DOM nodes, event listeners, and state for the hidden view in memory.
 
-#### When This Trade-off Becomes Dangerous
+#### When this trade-off becomes dangerous
 
 *   **DO** use this strategy for simple applications with a small, predictable number of views (e.g., a 3-to-5 tabbed interface).
 *   **DO NOT** unconditionally cache every view in highly dynamic applications that generate dozens of unique reports or use infinite dynamic routes. Doing so will eventually cause severe memory bloat and may crash the browser on low-end devices.
@@ -30,7 +30,7 @@ While this approach offers massive performance benefits, it introduces a specifi
 
 ## Implementation
 
-### 1. Configure View Containers
+### 1. Configure view containers
 
 Set `content-visibility: hidden` on views that are not currently active.
 
@@ -47,7 +47,7 @@ Set `content-visibility: hidden` on views that are not currently active.
 }
 ```
 
-### 2. Manage Focus
+### 2. Manage focus
 
 When swapping views, ensure you manage keyboard focus correctly to preserve accessibility. Use the `inert` attribute to ensure interface elements in the hidden content are not included in the keyboard tab order.
 

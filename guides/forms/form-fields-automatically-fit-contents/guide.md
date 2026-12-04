@@ -5,7 +5,7 @@ web-feature-ids:
   - field-sizing
 ---
 
-# Form Fields Automatically Fit Contents
+# Form fields automatically fit contents
 
 By default, form controls like `<input>`, `<textarea>`, and `<select>` have fixed dimensions. Their sizes remain constant, regardless of the amount of content the user enters or selects.
 

@@ -5,7 +5,7 @@ web-feature-ids:
   - highlight
 ---
 
-# Highlight Text Ranges
+# Highlight text ranges
 
 The CSS Custom Highlight API lets you style arbitrary text ranges on a page without modifying the DOM structure. This enables search-result highlighting, syntax coloring, collaborative editing cursors, or spelling and grammar error markers without wrapping text in extra elements or relying on `innerHTML` manipulation.
 
@@ -37,7 +37,7 @@ range.setEnd(textNode, matchEndIndex);
 
 Cache the text-node list and only rebuild it when the DOM content actually changes, since walking the tree is expensive.
 
-### 2. Create a Highlight from the ranges
+### 2. Create a highlight from the ranges
 
 Group one or more `Range` objects into a `Highlight`. Multiple ranges that share the same style belong in a single highlight.
 

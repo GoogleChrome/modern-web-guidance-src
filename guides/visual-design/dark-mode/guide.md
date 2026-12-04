@@ -69,7 +69,7 @@ button.primary {
 
 OPTIONAL: A number of system colors are available, which also automatically adapt to the used color scheme (and other color modes, e.g. forced colors), such as `canvas`, `canvastext`, `accentcolor` (check support) , `buttonborder` etc. These are typically too limited to be useful, beyond very specific cases where you need to exactly match certain default browser UI or as fallbacks/defaults.
 
-#### OPTIONAL: Tailor color pairs to context
+#### Optional: Tailor color pairs to context
 
 Even when overriding the system default, it can be useful to use the `prefers-color-scheme` media query to define **different** color pairs that take into account the colors of the browser and OS chrome around the page (or of the surrounding page, when the page is used as an iframe).
 
@@ -136,14 +136,14 @@ Most color scheme branching should be done in CSS, which automatically adapts to
 
 Any JS reading `matchMedia("(prefers-color-scheme: dark)").matches` MUST also handle its `change` event as the system preference can change at any time.
 
-## OPTIONAL: Implementing a color-scheme toggle
+## Optional: Implementing a color-scheme toggle
 
 If you want to allow users to manually override their system default for this site, you can implement a dark mode toggle.
 Most sites do not need a persistent toggle in the site UI.
 Simply defaulting to the system color scheme is usually enough, optionally with a setting in a separate settings surface.
 See {{ GUIDE_REF("dark-mode-toggle") }} for best practices around implementing a dark mode toggle (persistent or not).
 
-## OPTIONAL: Component-specific overrides
+## Optional: Component-specific overrides
 
 You can override the global theme for specific elements by setting `color-scheme` on them.
 

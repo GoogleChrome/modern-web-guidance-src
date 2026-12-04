@@ -5,13 +5,13 @@ web-feature-ids:
   - app-migration
 ---
 
-# Migrating the Origin of an Installed Web App
+# Migrating the origin of an installed web app
 
 Transferring an installed web app (PWA) to a new origin typically requires users to manually uninstall the old app and reinstall the new one. This process usually causes the loss of OS-level integration, such as taskbar shortcuts and notification permissions. Web App Origin Migration automates this transition by establishing a secure handover between the old and new origins.
 
 The migration is a two-step verification process: the new site claims the old site as its predecessor, and the old site authorizes the new site as its successor.
 
-### Important Constraints
+### Important constraints
 
 > [!WARNING]
 > **Data and Permissions are NOT migrated.**
@@ -19,7 +19,7 @@ The migration is a two-step verification process: the new site claims the old si
 
 ## Implementation steps
 
-### 1. Verification of "Same-Site" status
+### 1. Verification of "same-site" status
 
 MANDATORY: Both the new and old origins MUST be **"Same-Site"**. They must share the same **Registrable Domain (eTLD+1)**.
 
@@ -60,7 +60,7 @@ File location: `https://old-app.example.com/.well-known/web-app-origin-associati
 }
 ```
 
-### 4. Proactively signal the migration (Optional)
+### 4. Proactively signal the migration (optional)
 
 To let the browser discover the migration from the old installation, without waiting for users to visit the new site, add a `migrate_to` member to the **old** site's `manifest.json`. Set its `id` to the new app's manifest ID:
 
@@ -73,7 +73,7 @@ To let the browser discover the migration from the old installation, without wai
 }
 ```
 
-### 5. Require users to migrate (Optional)
+### 5. Require users to migrate (optional)
 
 By default, a migration is suggested to users. To make the transition mandatory, set the `behavior` to `force` in the **new** app's manifest.
 

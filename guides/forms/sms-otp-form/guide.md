@@ -203,7 +203,7 @@ If your target browsers do not support the WebOTP API (`OTPCredential`), do not 
 
 If the browser does not support delegating `otp-credentials` via `Permissions-Policy` and `<iframe allow="otp-credentials">`, the embedded verification `<form>` inside the cross-origin `<iframe>` degrades gracefully to `autocomplete="one-time-code"` keyboard suggestions and manual numeric input without throwing unhandled exceptions.
 
-### Inputmode and AbortController support
+### `inputmode` and `AbortController` support
 
 {{ BASELINE_STATUS("inputmode") }}
 

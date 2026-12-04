@@ -1,4 +1,4 @@
-# Interest Invokers
+# Interest invokers
 
 The Interest Invokers API provides a declarative way to establish a relationship between a source element (like a button or link) and a target popover element (like a tooltip or hovercard) based on user "interest" (hover, focus, or long-press).
 
@@ -66,7 +66,7 @@ Interest invokers must be conditionally polyfilled using the `interestfor` polyf
 </script>
 ```
 
-### CSS Polyfill Caveats
+### CSS polyfill caveats
 
 When using the polyfill, the CSS API changes slightly to account for the lack of native pseudo-class and property support:
 

@@ -5,13 +5,13 @@ web-feature-ids:
   - temporal
 ---
 
-# Sorting High-Precision Timestamps with Temporal.Instant
+# Sorting high-precision timestamps with Temporal.Instant
 
 Log viewers, audit timelines, and telemetry UIs often ingest events whose ISO 8601 timestamps were recorded with microsecond or nanosecond precision by a server, database, or native clock (for example, `2026-04-01T12:00:00.000123456Z`). Because the legacy `Date` object only stores milliseconds, parsing those strings with `new Date()` or `Date.parse()` silently truncates sub-millisecond digits, causing distinct events within the same millisecond to collide and sort in an unstable order.
 
 `Temporal.Instant` represents an exact point on the UTC timeline with nanosecond precision and no attached time zone. When parsing pre-recorded high-precision timestamps with `Temporal.Instant.from()`, it preserves the full nanosecond value, sorts deterministically with `Temporal.Instant.compare()`, and computes exact `Temporal.Duration` intervals between events. Note that in browsers, `Temporal.Now.instant()` is deliberately clamped to millisecond or microsecond resolution for Spectre timing-attack mitigation—use `Temporal.Instant.from()` to preserve nanosecond timestamps produced by external clocks, and use `performance.now()` when measuring sub-millisecond intervals locally in the client.
 
-## How to Implement
+## How to implement
 
 To parse, sort, and measure intervals between high-precision timestamps:
 
@@ -21,7 +21,7 @@ To parse, sort, and measure intervals between high-precision timestamps:
 4. **Display intervals with `toLocaleString()`**: Format the `Temporal.Duration` for users with `duration.toLocaleString()`, which delegates to `Intl.DurationFormat`. Do not convert to a single `Number` of nanoseconds for display.
 5. **Serialize for transmission**: Use `Temporal.Instant.prototype.toString()` to emit a standard ISO 8601 string (always in UTC with a `Z` suffix).
 
-## Example Code: Sorting High-Precision Timestamps
+## Example code: Sorting high-precision timestamps
 
 ```javascript
 // Events received with nanosecond-precision ISO 8601 timestamps.
@@ -63,7 +63,7 @@ function analyzeTrace(sortedEvents) {
 analyzeTrace(sequenceEvents(events));
 ```
 
-## Strategic Implementation & Best Practices
+## Strategic implementation & best practices
 
 - **DO** use `Temporal.Instant.from()` for parsing high-precision timestamps recorded against a single clock (such as a server, database, or log pipeline) that need to be ordered or differenced. Unlike `Temporal.PlainDateTime`, `Temporal.Instant` represents an unambiguous point on the universal timeline.
 - **DO** keep the timestamp recorded by the source. In browsers, `Temporal.Now.instant()` is clamped to millisecond/microsecond precision for Spectre timing-attack and fingerprinting mitigation; use `performance.now()` / `performance.mark()` for local sub-millisecond client intervals, and `Temporal.Instant.from()` for parsing nanosecond timestamps from server or native clocks.
@@ -72,6 +72,6 @@ analyzeTrace(sequenceEvents(events));
 - **DO NOT** collapse an interval to a single number for display. `duration.total('nanoseconds')` returns a `Number`, which exceeds `Number.MAX_SAFE_INTEGER` for spans longer than ~104 days and silently loses precision. Subtracting `epochNanoseconds` (a `BigInt`) is exact but discards unit structure; keep intervals as `Temporal.Duration` and format them with `.toLocaleString()`.
 - **DO** convert an `Instant` to `Temporal.ZonedDateTime` with `instant.toZonedDateTimeISO(timeZone)` when you need to display the localized wall-clock time of an event to a user.
 
-## Fallback Strategy
+## Fallback strategy
 
 {{ FEATURE_FALLBACKS("temporal") }}

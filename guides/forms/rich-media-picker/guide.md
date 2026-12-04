@@ -5,11 +5,11 @@ web-feature-ids:
   - customizable-select
 ---
 
-# Rich Media Picker (Customizable Select)
+# Rich media picker (customizable select)
 
 The native `<select>` element was historically difficult to style and could only contain plain text options. The `appearance: base-select` property offers a declarative, CSS-only way to opt into a customizable state for the `<select>` element. This allows developers to include rich HTML content—such as images, SVGs, and complex layouts—inside `<option>` elements, while retaining native keyboard accessibility and form integration. Use this pattern to replace heavy, custom-built select components with standard, native elements.
 
-## How to Implement
+## How to implement
 
 To implement a rich media picker using the Customizable Select API:
 
@@ -18,7 +18,7 @@ To implement a rich media picker using the Customizable Select API:
 3. **Use Rich Content inside Options**: You can now place images, SVGs, and other HTML tags inside `<option>` tags. Prior to this API, the browser would strip tags from `<option>` tags and render only plain text.
 4. **Style the Popover**: Style the dropped-down options list by targeting the `::picker(select)` pseudo-element. It renders in the top layer, meaning you don't need to fight with `z-index`. Options are positioned using the Anchor Positioning API natively.
 
-## Example Code: Rich Role Picker
+## Example code: Rich role picker
 
 ```html
 <label for="role-picker">Select your role</label>
@@ -106,7 +106,7 @@ select.custom-select option:checked .option-title {
 }
 ```
 
-## Strategic Implementation & Best Practices
+## Strategic implementation & best practices
 
 - **DO** use `appearance: base-select` when you need complex options layouts (icons, descriptions, images) that was previously only possible with heavy JavaScript UI frameworks.
 - **DO NOT** use ad-hoc elements if you notice performance lags; the browser handles native keyboard focus natively.
@@ -165,6 +165,6 @@ This approach helps ensure equity in the information provided across browsers, r
 
 **DON'T** add interactive elements or semantics inside the `<option>` element. People using screen readers will not hear the announcements, and as a result, won't be able to determine that further information is present.
 
-## Fallback Strategies
+## Fallback strategies
 
 {{ FEATURE_FALLBACKS("customizable-select") }}

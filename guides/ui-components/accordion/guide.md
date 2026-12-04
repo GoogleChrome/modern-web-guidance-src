@@ -115,7 +115,7 @@ summary:where(:not([aria-disabled="true"])) {
 }
 ```
 
-## Optional: Expand/Collapse All button
+## Optional: Expand/collapse all button
 
 For non-exclusive accordions, a single button that expands or collapses every item can improve user experience.
 Give it `aria-expanded` and keep it in sync with the items, so screen readers announce the change (VoiceOver does not reliably announce a label change on its own).
@@ -333,7 +333,7 @@ if (!Object.hasOwn(HTMLDetailsElement.prototype, "name")) {
 }
 ```
 
-### Expand all and Collapse all
+### Expand all and collapse all
 
 {{ BASELINE_STATUS("invoker-commands") }}
 

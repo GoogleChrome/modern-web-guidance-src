@@ -6,7 +6,7 @@ web-feature-ids:
   - not
 ---
 
-# Child State Based Styling
+# Child state based styling
 
 Historically, CSS selectors could only traverse downwards—you could style a child based on its parent, but not a parent based on its child. The `:has()` pseudo-class changes this, allowing you to conditionally style a container element depending on the presence or state of its descendants.
 

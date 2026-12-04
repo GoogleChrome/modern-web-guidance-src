@@ -5,23 +5,23 @@ web-feature-ids:
   - user-pseudos
 ---
 
-# Style a Form Group When a Field Is Invalid with :has()
+# Style a form group when a field is invalid with :has()
 
-## The Problem
+## The problem
 Often, an error state requires styling elements *outside* the input itself—for example, changing the color of a parent `fieldset` border, highlighting the `<label>`, or showing a global error icon in the card header. Historically, this required JavaScript to toggle classes on parent elements.
 
-## The Solution
+## The solution
 By combining `:has()` with `:user-invalid`, we can declaratively style any ancestor based on the validity state of a specific descendant. This keeps all presentation logic in CSS.
 
-### Implementation Strategy
+### Implementation strategy
 
 1.  **Selector**: Use `.parent:has(:user-invalid)` to target the container.
 2.  **Scope**: Be specific to avoid performance issues. Target `.field-group` rather than `body`.
 3.  **Fallback**: Requires JS to toggle classes on the parent if `:has()` is not supported.
 
-## Implementation Guide
+## Implementation guide
 
-### 1. HTML Structure
+### 1. HTML structure
 ```html
 <form>
   <div class="card-section">
@@ -63,11 +63,11 @@ By combining `:has()` with `:user-invalid`, we can declaratively style any ances
 
 Parent styling only adds emphasis: it doesn't say which field is wrong or why, so each field still needs its own visible error text. See {{ GUIDE_REF("required-field-feedback") }}.
 
-## Fallbacking & Browser Support
+## Fallbacking & browser support
 
 {{ BASELINE_STATUS("user-pseudos") }}
 
-### CSS for Fallback
+### CSS for fallback
 We use a class `.has-error` on the parent to mimic the `:has()` behavior.
 
 ```css
@@ -82,7 +82,7 @@ We use a class `.has-error` on the parent to mimic the `:has()` behavior.
 }
 ```
 
-### JavaScript Fallback
+### JavaScript fallback
 
 {{ FEATURE("user-pseudos", "javascript-fallback")}}
 
@@ -136,6 +136,6 @@ if (!supportsHas) {
 }
 ```
 
-## Other Considerations
+## Other considerations
 
 1.  **Accessibility**: {{ FEATURE("user-pseudos", "aria-invalid") }}

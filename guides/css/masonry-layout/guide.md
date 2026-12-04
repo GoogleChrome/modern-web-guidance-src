@@ -6,7 +6,7 @@ web-feature-ids:
   - grid-lanes
 ---
 
-# Masonry Layout
+# Masonry layout
 
 ## Implementation notes for guide authors
 

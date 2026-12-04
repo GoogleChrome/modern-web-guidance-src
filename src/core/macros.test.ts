@@ -366,7 +366,7 @@ describe('replaceMacros (Functional with real data)', () => {
         it('normalizes consecutive GUIDE_REF calls', () => {
           const content = '{{ GUIDE_REF("break-up-long-tasks") }}\n{{ GUIDE_REF("forms") }}';
           const result = replaceMacros(content, path.join(rootDir, 'test.md'), { target: 'devsite' });
-          assert.strictEqual(result, '[Break Up Long Tasks](/docs/modern-web-guidance/guides/performance/break-up-long-tasks)\n\n[Forms](/docs/modern-web-guidance/guides/forms/forms)');
+          assert.strictEqual(result, '[Break up long tasks](/docs/modern-web-guidance/guides/performance/break-up-long-tasks)\n\n[Forms](/docs/modern-web-guidance/guides/forms/forms)');
         });
       });
 
@@ -716,7 +716,7 @@ describe('INCLUDE', () => {
     it('replaces macro with DevSite link for devsite target', () => {
       const content = '{{ GUIDE_REF("break-up-long-tasks") }}';
       const result = replaceMacros(content, path.join(rootDir, 'test.md'), { target: 'devsite' });
-      assert.equal(result, '[Break Up Long Tasks](/docs/modern-web-guidance/guides/performance/break-up-long-tasks)');
+      assert.equal(result, '[Break up long tasks](/docs/modern-web-guidance/guides/performance/break-up-long-tasks)');
     });
 
     it('throws for unpublished guides on the devsite target', () => {

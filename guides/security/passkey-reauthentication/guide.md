@@ -6,17 +6,17 @@ web-feature-ids:
   - webauthn-signals
 ---
 
-# Passkey Reauthentication
+# Passkey reauthentication
 
 This delta-focused guide details how to implement step-up authentication or re-verification for a signed-in user before they perform sensitive account changes (e.g. passwords updates, financial transfers).
 
-## Delta Flow Architecture
+## Delta flow architecture
 
 Unlike regular authentication, passkey reauthentication constrains passkey dialog prompts strictly to the logged-in user's pre-registered credentials to prevent account-mixing or passkey spoofing during active sessions.
 
-## Server-Side
+## Server-side
 
-### Options Generation Delta
+### Options generation delta
 
 Create an endpoint that populates the allowed credentials parameters specifically for the active, known user:
 
@@ -41,17 +41,17 @@ router.post("/api/reauth/options", enforceActiveSession, async (req, res) => {
 });
 ```
 
-### Verification Endpoint Delta
+### Verification endpoint delta
 
 Verify the assertion returned by the client:
 
 **Verify Account Ownership**: The verification endpoint MUST explicitly verify that the resulting authenticated credential ID returned by the client resolves to a stored credential record whose associated user ID strictly matches the active signed-in user (`storedCredential.passkeyUserId === req.user.id`). If a valid passkey of a _different_ user is returned, authentication MUST be rejected immediately.
 
-## Client-Side Flow Deltas
+## Client-side flow deltas
 
 Applications choose from two reauthentication interfaces depending on the transaction UI:
 
-### A. Button Flow (No Input Fields)
+### A. Button flow (no input fields)
 
 Trigger reauthentication when a user presses a "Verify Identity" or "Proceed with Transaction" button. When signaling an unknown credential on HTTP `404`, always pass `rpId: publicKey.rpId` from the server's request options—**DO NOT** derive `rpId` from `window.location.hostname` on the client.
 
@@ -109,7 +109,7 @@ document
   .addEventListener("click", triggerButtonReauth);
 ```
 
-## Fallback Strategies
+## Fallback strategies
 
 ### Passkey feature detection fallback
 
@@ -124,7 +124,7 @@ import 'webauthn-polyfills';
 
 Without a bundler, serve the package from your own origin, or import it from a CDN such as `https://esm.sh/webauthn-polyfills@0.1.7` (pin the exact version). For third-party URLs, add Subresource Integrity: the `integrity` attribute on the `<script>` tag, or an import map's `integrity` field for `import` statements.
 
-### Signal API Synchronization Fallback
+### Signal API synchronization fallback
 
 {{ BASELINE_STATUS("webauthn-signals") }}
 
@@ -132,7 +132,7 @@ The WebAuthn Signal API (`webauthn-signals`) is a progressive optimization used 
 
 - **Fallback Experience**: Gate calls behind `if (PublicKeyCredential.signalUnknownCredential)`. If unsupported, the background verification sync is bypassed gracefully without throwing browser exceptions.
 
-### Easy JSON Serialization Fallback
+### Easy JSON serialization fallback
 
 {{ BASELINE_STATUS("webauthn", "api.PublicKeyCredential.parseRequestOptionsFromJSON_static") }}
 

@@ -279,7 +279,7 @@ if ('content' in HTMLCanvasElement.prototype) {
 
 ## Example code
 
-### WebGL Canvas
+### WebGL canvas
 
 ```html
 <canvas id="canvas" content="drawable" style="width: 400px; height: 400px;">
@@ -321,7 +321,7 @@ if ('content' in HTMLCanvasElement.prototype) {
 </script>
 ```
 
-### WebGPU Canvas
+### WebGPU canvas
 
 ```html
 <canvas id="canvas" content="drawable" style="width: 400px; height: 400px;">
@@ -405,7 +405,7 @@ function animate() {
 }
 ```
 
-## Best Practices
+## Best practices
 
 - **MANDATORY**: Check browser support for the HTML-in-Canvas API before using it.
 - **MANDATORY**: When using WebGL or WebGPU, always add the `content="drawable"` attribute to the `<canvas>` element.

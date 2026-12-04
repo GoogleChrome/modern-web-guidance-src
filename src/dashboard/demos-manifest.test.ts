@@ -37,7 +37,7 @@ test('generateDemosManifest lists every guide with a demo.html, primary demo fir
 
     const intrinsic = guides.find(g => g.id === 'animate-to-intrinsic-sizes');
     assert.deepEqual(intrinsic?.demos.map(d => d.id), ['demo', 'negative-demo']);
-    assert.equal(intrinsic?.title, 'Animate to Intrinsic Sizes');
+    assert.equal(intrinsic?.title, 'Animate to intrinsic sizes');
 });
 
 test('stagePages copies demo assets but not eval sources', () => {

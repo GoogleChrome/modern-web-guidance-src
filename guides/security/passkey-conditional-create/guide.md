@@ -6,24 +6,24 @@ web-feature-ids:
   - webauthn-signals
 ---
 
-# Passkey Conditional Create (Post-Login Promotion)
+# Passkey Conditional Create (post-login promotion)
 
 This guide details how to automatically and silently register a passkey for a user immediately after a successful password-based sign-in, minimizing friction and boosting passkey adoption.
 
-## The Right Trigger Moment
+## The right trigger moment
 
 Automatic passkey creation (also known as Conditional Create or silent post-login promotion) MUST only be triggered **immediately after a successful, full sign-in that involved a password**. 
 * Do not attempt conditional creation for passwordless flows (e.g., magic links, SMS OTP, or identity federation).
 * If multi-factor authentication is required, you MUST wait until all factors have succeeded before initiating conditional creation.
 * Ensure a valid, authenticated user session is active before making requests to creation endpoints.
 
-## Implementation Steps
+## Implementation steps
 
-### 1. Abort Prior Autofill Actions
+### 1. Abort prior autofill actions
 If the sign-in page utilizes form autofill (Conditional UI/Get), the active credential get call must be aborted to prevent browser conflicts.
 * Call `abortController.abort()` on the `AbortController` attached to the pending `navigator.credentials.get()` autofill request before calling `navigator.credentials.create()`.
 
-### 2. Feature Detection
+### 2. Feature detection
 Determine whether Conditional Create is available by checking `conditionalCreate` with `PublicKeyCredential.getClientCapabilities()`.
 
 ```javascript
@@ -38,16 +38,16 @@ if (capabilities.conditionalCreate) {
 * Populate `excludeCredentials` with the user's existing passkey credential IDs to avoid registering duplicate keys.
 * Pass `mediation: 'conditional'` within the `navigator.credentials.create()` options. This signals the browser to handle the passkey creation flow silently in the background or contextually without throwing obtrusive modal dialogs.
 
-### 4. Silent Error Handling
+### 4. Silent error handling
 * Wrap the passkey creation prompt (`navigator.credentials.create`) in a try/catch block. You MUST catch and silently ignore typical user-facing exceptions (`InvalidStateError`, `NotAllowedError`, `AbortError`) without rendering any error UI to the user.
 
-### 5. Server-Side User Presence Verification
+### 5. Server-side user presence verification
 * The server-side verification endpoint MUST relax the User Presence (UP) requirement (`requireUserPresence: false`) **ONLY** when verifying credentials produced by a conditional-create trigger. Strict presence verification must remain active for standard explicit creations.
 
-### 6. Handle Failed Server Verification gracefully
+### 6. Handle failed server verification gracefully
 * If `navigator.credentials.create()` succeeds but the server verification fetch returns a bad response (e.g., signature verification fails), invoke `PublicKeyCredential.signalUnknownCredential({ rpId: publicKey.rp.id, credentialId: encodedResponse.id })` to prevent orphaned credentials from lingering in the passkey provider. Always read `rpId` from `publicKey.rp.id` in the server's creation options; **DO NOT** derive `rpId` from `window.location.hostname` on the client, which can mismatch a parent-domain or related-origin RP ID.
 
-## Code Example
+## Code example
 
 ```javascript
 // optionsFetch and registerVerifyFetch are app-defined server endpoint requests
@@ -107,7 +107,7 @@ async function triggerConditionalCreate(loginAbortController) {
 }
 ```
 
-## Fallback Strategies
+## Fallback strategies
 
 ### Passkey feature detection fallback
 
@@ -122,14 +122,14 @@ import 'webauthn-polyfills';
 
 Without a bundler, serve the package from your own origin, or import it from a CDN such as `https://esm.sh/webauthn-polyfills@0.1.7` (pin the exact version). For third-party URLs, add Subresource Integrity: the `integrity` attribute on the `<script>` tag, or an import map's `integrity` field for `import` statements.
 
-### Signal API Synchronization Fallback
+### Signal API synchronization fallback
 
 {{ BASELINE_STATUS("webauthn-signals") }}
 
 The WebAuthn Signal API (`webauthn-signals`) is a progressive optimization used to keep password managers in sync with the server credential state.
 *   **Fallback Experience**: Gated via `if (PublicKeyCredential.signalUnknownCredential)`. If unsupported, the background verification sync is bypassed gracefully without throwing browser exceptions.
 
-### Easy JSON Serialization Fallback
+### Easy JSON serialization fallback
 
 {{ BASELINE_STATUS("webauthn", "api.PublicKeyCredential.parseCreationOptionsFromJSON_static") }}
 

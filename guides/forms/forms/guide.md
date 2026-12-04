@@ -5,7 +5,7 @@ description: Best practices for building accessible, secure, and user-friendly w
 
 # Forms
 
-## 1. Semantic Structure and Form Element
+## 1. Semantic structure and form element
 
 ### Guidelines
 
@@ -28,7 +28,7 @@ description: Best practices for building accessible, secure, and user-friendly w
 - **DON'T** use CSS to visually reorder form controls away from their DOM/keyboard `Tab` order.
 - **DON'T** auto-submit a form when a user changes `<select>`, radio buttons, or checkbox without an explicit submit action.
 
-### Code Example
+### Code example
 
 ```html
 <search>
@@ -49,7 +49,7 @@ description: Best practices for building accessible, secure, and user-friendly w
 </search>
 ```
 
-### Selection Control Decision Matrix
+### Selection control decision matrix
 
 | Options Count | Choice Type | Recommended Element | Usability & Accessibility Logic |
 | :--- | :--- | :--- | :--- |
@@ -61,7 +61,7 @@ description: Best practices for building accessible, secure, and user-friendly w
 
 **Single-Sentence Mental Model**: "Expose 2 to 5 mutually exclusive options as visible radio buttons when choices are fewer than six; use `<select>` only when space is constrained or the list is long."
 
-## 2. Accessible Labeling and State
+## 2. Accessible labeling and state
 
 ### Guidelines
 
@@ -79,7 +79,7 @@ description: Best practices for building accessible, secure, and user-friendly w
   
 - **DON'T** use `aria-label` when a visible `<label>` can be used or override visible text with a mismatched `aria-label`.
 
-### Code Example
+### Code example
 
 ```html
 <div class="field">
@@ -104,7 +104,7 @@ description: Best practices for building accessible, secure, and user-friendly w
 </style>
 ```
 
-## 3. Autofill and Input Hints
+## 3. Autofill and input hints
 
 ### Guidelines
 
@@ -119,7 +119,7 @@ description: Best practices for building accessible, secure, and user-friendly w
 - **DON'T** split a single value (such as a 6-digit OTP, phone number, or credit card) across multiple `<input>` boxes that auto-advance focus on keypress. Instead, use `type="text"` with `inputmode="numeric"` (`type=number` adds spinner buttons). If needed, styling can convey a similar UI. JS can set a `--value-length` CSS variable for higher fidelity styling that resembles these inputs, without their usability and accessibility issues.
 - **DON'T** block copy-and-paste (`paste` events) or disable `autocomplete` on passwords, verification codes, or other authentication fields.
 
-### Code Example
+### Code example
 
 ```html
 <label for="zip">ZIP Code:</label>
@@ -129,7 +129,7 @@ description: Best practices for building accessible, secure, and user-friendly w
 <input type="text" id="username" name="username" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done">
 ```
 
-## 4. Constraints and Validation
+## 4. Constraints and validation
 
 ### Guidelines
 
@@ -142,7 +142,7 @@ description: Best practices for building accessible, secure, and user-friendly w
 - **DON'T** disable submit buttons to block validation; let users submit and highlight errors. However, **DO** disable the button *after* a valid submission is clicked to prevent double-posts.
 - **DON'T** trigger validation errors or `aria-live` error announcements on every keystroke while the user is typing (validate on submit or `blur`, and clear errors on `input` once resolved).
 
-### Code Example
+### Code example
 
 ```html
 <label for="code">Activation Code (4 digits):</label>
@@ -159,7 +159,7 @@ description: Best practices for building accessible, secure, and user-friendly w
 </script>
 ```
 
-### Validation Event Timing Matrix
+### Validation event timing matrix
 
 | Event Trigger | Phase | Action Allowed | UX / Accessibility Logic |
 | :--- | :--- | :--- | :--- |
@@ -171,7 +171,7 @@ description: Best practices for building accessible, secure, and user-friendly w
 
 **Security vs UX Scale**: Client-side validation is for User Experience; Server-side validation is for Security. Never treat browser constraints as a data integrity defense.
 
-## 5. Responsive Design and Typography
+## 5. Responsive design and typography
 
 ### Guidelines
 
@@ -182,7 +182,7 @@ description: Best practices for building accessible, secure, and user-friendly w
 - **DO** use units relative to root (`rem`) and unitless `line-height`.
 - **DO** use CSS logical properties (e.g., `margin-inline-start`) for RTL support.
 
-### Code Example
+### Code example
 
 ```css
 .form-group {
@@ -211,7 +211,7 @@ input {
 }
 ```
 
-## 6. Styling Form Controls
+## 6. Styling form controls
 
 ### Guidelines
 
@@ -221,7 +221,7 @@ input {
 - **DO** maintain a visible `:focus-visible` indicator on all controls. Never disable focus outlines (`outline:none`) without providing a high-contrast alternative.
 - **DO** hide inputs visually using the canonical `.visually-hidden` recipe (`clip-path: inset(50%)` with 1px dimensions) — NOT `display: none`, which removes them from the accessibility tree.
 
-### Code Example
+### Code example
 
 ```html
 <div class="checkbox-container">
@@ -266,7 +266,7 @@ input {
 
 - **DON'T** block page submission if JS fails; ensure server-side fallback.
 
-### Code Example
+### Code example
 
 ```js
 form.addEventListener('submit', (e) => {
@@ -276,7 +276,7 @@ form.addEventListener('submit', (e) => {
 });
 ```
 
-## 8. Identity, Payments, and Advanced Security
+## 8. Identity, payments, and advanced security
 
 ### Guidelines
 
@@ -293,7 +293,7 @@ form.addEventListener('submit', (e) => {
 - **DON'T** utilize HTTP `GET` for endpoints executing state changes.
 - **DON'T** use inline JavaScript (e.g., `onclick="..."`) directly within form markup to satisfy strict Content Security Policies (CSP).
 
-### Code Example
+### Code example
 
 ```html
 <form method="post">
@@ -327,7 +327,7 @@ form.addEventListener('submit', (e) => {
 ```
 
 
-## 9. Address Collection
+## 9. Address collection
 
 ### Guidelines
 
@@ -340,7 +340,7 @@ form.addEventListener('submit', (e) => {
 - **DON'T** split name inputs into rigid variables ("First", "Last") for global audiences.
 - **DON'T** enforce Latin-only characters for names and usernames.
 
-### Code Example
+### Code example
 
 ```html
 <!-- Accessible Address Form with Autofill -->
@@ -360,7 +360,7 @@ form.addEventListener('submit', (e) => {
 ```
 
 
-## 10. Usability Testing and Analytics
+## 10. Usability testing and analytics
 
 ### Guidelines
 
@@ -373,7 +373,7 @@ form.addEventListener('submit', (e) => {
 - **DON'T** rely solely on automated tools (Lighthouse) for usability; test with real users.
 - **DON'T** track sensitive personal data in standard event labels.
 
-### Code Example
+### Code example
 
 ```html
 <form action="/submit" method="POST" id="track-form">
@@ -392,7 +392,7 @@ form.addEventListener('submit', (e) => {
 </script>
 ```
 
-## 11. Multi-Page Forms
+## 11. Multi-page forms
 
 ### Guidelines
 
@@ -404,7 +404,7 @@ form.addEventListener('submit', (e) => {
 
 - **DON'T** leave inactive wizard steps in the keyboard `Tab` order or accessibility tree (use `hidden`, `display: none`, or `inert` on non-active steps).
 
-### Code Example
+### Code example
 
 ```html
 <nav aria-label="Progress">

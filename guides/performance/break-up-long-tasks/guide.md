@@ -5,7 +5,7 @@ web-feature-ids:
   - scheduler
 ---
 
-# Break Up Long Tasks
+# Break up long tasks
 
 Heavy computations or long loops can block the main thread, delaying event handlers and causing poor Interaction to Next Paint (INP) responsiveness. To prevent this, yield control back to the browser periodically with `scheduler.yield()`, which pauses an already-running task so the browser can handle pending user input and rendering before continuing.
 

@@ -5,7 +5,7 @@ web-feature-ids:
   - local-network-access
 ---
 
-# Local Network Access
+# Local network access
 
 When a web application served from a `public` origin (or an intranet `local` origin) connects to a user's private local network (such as a LAN printer, IoT hub, or router at `192.168.1.x` or `device.local`) or to a local companion service running on the user's machine (`127.0.0.1`, `[::1]`, or `localhost`), browsers gate the connection behind a **Local Network Access (LNA)** permission prompt.
 
@@ -19,9 +19,9 @@ Because `localhost` (`127.0.0.1` and `[::1]`) is already in the most private (`l
 
 **DO NOT** rely on deprecated Private Network Access (PNA) preflight headers (`Access-Control-Request-Private-Network: true` / `Access-Control-Allow-Private-Network: true`). Local Network Access enforces access via client-side user permission prompts (`local-network` and `loopback-network`) combined with standard CORS headers (`Access-Control-Allow-Origin`) when reading cross-origin responses. PNA preflights were never enforced as a blocking requirement and are not needed as a fallback. Existing servers or device firmware that already return `Access-Control-Allow-Private-Network: true` can keep doing so harmlessly, but do not add PNA handling to new code.
 
-## Implementation Steps
+## Implementation steps
 
-### 1. Pre-Check Granular Permission State and Gate on User Gesture
+### 1. Pre-check granular permission state and gate on user gesture
 
 Never fire local network or loopback requests unconditionally on page load (`DOMContentLoaded`) when the permission state is `'prompt'`, and never initiate the first permission-triggering request from a **Service Worker** or **Shared Worker** (which lack an attached `Document` and will immediately fail if permission is not already `'granted'`).
 
@@ -108,7 +108,7 @@ export async function fetchLoopbackDaemon(daemonUrl = 'http://127.0.0.1:45678/he
 }
 ```
 
-### 3. Real-Time Connections with `WebSocket` and `WebTransport`
+### 3. Real-time connections with `WebSocket` and `WebTransport`
 
 Local Network Access restrictions also govern `WebSocket` and `WebTransport` connections:
 
@@ -147,7 +147,7 @@ export async function openLocalWebTransport(wtUrl = 'https://192.168.1.100:4433/
 }
 ```
 
-### 4. Delegate Access to Cross-Origin Iframes via `Permissions-Policy`
+### 4. Delegate access to cross-origin iframes via `Permissions-Policy`
 
 By default, `local-network` and `loopback-network` have a default allowlist of `'self'`, blocking cross-origin `<iframe>` embeds from making local or loopback requests. To allow an embedded cross-origin `<iframe>` (such as a hardware setup widget or an SSO frame that communicates with a local agent) to initiate local or loopback requests, explicitly delegate the granular permissions in the `allow` attribute and/or HTTP `Permissions-Policy` header:
 
@@ -166,7 +166,7 @@ Send the `Permissions-Policy` header on the **top-level (embedding) document's**
 Permissions-Policy: local-network=(self "https://setup.partner.example.com"), loopback-network=(self "https://setup.partner.example.com")
 ```
 
-## Fallback Strategies
+## Fallback strategies
 
 {{ BASELINE_STATUS("local-network-access") }}
 

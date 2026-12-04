@@ -6,11 +6,11 @@ web-feature-ids:
   - interpolate-size
 ---
 
-# Calculate With Intrinsic Sizes
+# Calculate with intrinsic sizes
 
 `calc-size()` is a CSS function for performing mathematical operations on intrinsic sizing keywords like `auto`, `min-content`, and `fit-content`. **MANDATORY**: Use `calc-size()` only when you need to modify an intrinsic size with a calculation or constraint; for simple keyword-based animations (e.g., `0` to `auto`), you must use `interpolate-size: allow-keywords`.
 
-## Implementation Steps
+## Implementation steps
 
 1. **Identify the Intrinsic Basis**: Determine which intrinsic keyword (`auto`, `min-content`, etc.) should form the base of your calculation.
 2. **Define Constraints**: Use CSS math functions like `clamp()`, `min()`, or `max()` within the second argument to enforce design constraints on the intrinsic size.
@@ -18,7 +18,7 @@ web-feature-ids:
 4. **Apply Logical Properties**: Default to using logical properties like `inline-size` or `block-size` to ensure the calculations respect the document's writing mode.
 5. **Optional: Progressive Enhancement**: Wrap complex layout logic or animations in a `@supports (inline-size: calc-size(auto, size + 0px))` block to deliver advanced features only to capable browsers.
 
-## Basic Syntax
+## Basic syntax
 
 ```css
 /* calc-size(<calc-size-basis>, <calc-sum>) — mathematical operations on intrinsic sizing keywords */
@@ -31,7 +31,7 @@ web-feature-ids:
 }
 ```
 
-### Valid Basis Arguments (`<calc-size-basis>`)
+### Valid basis arguments (`<calc-size-basis>`)
 The first argument defines the "base" size for the calculation.
 
 **Standard Keywords:**
@@ -48,7 +48,7 @@ The first argument defines the "base" size for the calculation.
 
 **MANDATORY**: The `size` keyword is **not valid** within the first argument (`<calc-size-basis>`) itself. It is a local variable that only exists to refer back to the basis from within the second argument (`<calc-sum>`).
 
-### Valid Calculation Arguments (`<calc-sum>`)
+### Valid calculation arguments (`<calc-sum>`)
 The second argument is the mathematical expression.
 - It typically uses the `size` keyword to refer to the value of the basis.
 - While the `size` keyword is technically optional, omitting it means the calculation will resolve to a fixed value, ignoring the basis entirely.
@@ -56,12 +56,12 @@ The second argument is the mathematical expression.
 - It can include CSS math functions like `clamp()`, `min()`, `max()`, and `round()`.
 - **MANDATORY**: `calc-size()` only allows a **single** intrinsic size value (the basis) in each calculation. You cannot mix intrinsic sizing keywords in the same `calc-size()` call.
 
-## Use Cases
+## Use cases
 
-### Animating to and from Intrinsic Sizes
+### Animating to and from intrinsic sizes
 By default, browsers cannot interpolate between a length (e.g., `0px`) and an intrinsic keyword (e.g., `auto`). Wrapping the keyword in `calc-size()` makes it an interpolatable value.
 
-#### Choosing the Right Tool for Animations
+#### Choosing the right tool for animations
 - **MANDATORY: Use `interpolate-size: allow-keywords`**: For simple animations to or from intrinsic sizes (e.g., `height: 0` to `height: auto`) without any mathematical modifications. This is the required approach for simple keyword interpolation and should ideally be applied globally via `:root`.
 
   ```css
@@ -114,7 +114,7 @@ By default, browsers cannot interpolate between a length (e.g., `0px`) and an in
 
 **MANDATORY**: Interpolation between two intrinsic sizing keywords is not possible directly. One end of the transition must be a length or a percentage.
 
-#### Respecting User Motion Preferences
+#### Respecting user motion preferences
 Animations that change the size of large layout areas can be particularly disruptive for users with vestibular disorders. **MANDATORY**: Always respect user motion preferences by using the `prefers-reduced-motion` media query to simplify or minimize non-essential animations. Common strategies include disabling motion entirely, reducing duration, or replacing layout shifts with subtle opacity transitions.
 
 ```css
@@ -147,7 +147,7 @@ Animations that change the size of large layout areas can be particularly disrup
 ```
 
 
-### Applying Constraints to Intrinsic Sizes
+### Applying constraints to intrinsic sizes
 You can use `calc-size()` with any CSS math function—such as `min()`, `max()`, `clamp()`, or `round()`—to ensure an element's intrinsic size remains within design boundaries.
 
 ```css
@@ -164,7 +164,7 @@ You can use `calc-size()` with any CSS math function—such as `min()`, `max()`,
 }
 ```
 
-## Critical Considerations
+## Critical considerations
 
 - **Percentage Pitfalls**: Percentages inside the `<calc-sum>` are resolved against the **container's size**, not the `size` keyword. For example, `calc-size(auto, size + 10%)` adds 10% of the *parent's* width to the element's `auto` width, which may lead to unexpected results or overflows.
 - **Calculations requirement**: **MANDATORY**: Use `interpolate-size: allow-keywords` instead of `calc-size()` for simple animations (e.g., `0` to `auto`). `calc-size()` should only be used when the layout requires dynamic mathematical adjustments to the intrinsic base.
@@ -186,7 +186,7 @@ You can use `calc-size()` with any CSS math function—such as `min()`, `max()`,
 }
 ```
 
-### Animation and Transition Fallbacks
+### Animation and transition fallbacks
 In browsers without support for `calc-size()` or `interpolate-size`, transitions involving intrinsic sizing keywords will fail to interpolate. 
 
 - **Graceful Degradation**: The default fallback is an "instant jump" between states (e.g., from `0` to `auto`). This is often acceptable as the layout remains functional.

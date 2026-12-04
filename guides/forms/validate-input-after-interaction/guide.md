@@ -5,17 +5,17 @@ web-feature-ids:
   - user-pseudos
 ---
 
-# Validate Input After Interaction
+# Validate input after interaction
 
-## The Problem
+## The problem
 
 Displaying validation errors the moment a user focuses on a field and starts typing is premature and distracting. For example, as a user types an email address (e.g., "user@gm") or a password with complex requirements, the field is technically invalid until completion. Standard `:invalid` styling results in an error state appearing immediately, frustrating the user.
 
-## The Solution
+## The solution
 
 The `:user-invalid` pseudo-class allows you to defer the error state until the user has "committed" to a value (by modifying and blurring the field) or attempted to submit the form. This ensures validation feedback is provided only after the user has finished interacting with the field.
 
-### Implementation Strategy
+### Implementation strategy
 
 1.  **HTML Constraint**: DO use standard HTML5 attributes like `type="email"`, `pattern`, and `required` to trigger the browser's built-in validation logic.
 2.  **Visual Feedback**: DO use `:user-invalid` to apply error styling only after interaction.
@@ -24,9 +24,9 @@ The `:user-invalid` pseudo-class allows you to defer the error state until the u
 5.  **Error Text**: DO show visible error text with the error styling, so the error isn't shown by color alone. DO start each message with an error icon that has a text alternative such as "Error" (the safest choice), or word every message as an error, for example "Please enter a valid email address.", and use the same approach for every error in the form. DO say how to fix the error when you know how, for example "Enter an email address in the format you@example.com."
 6.  **Error Link**: DO list the error message in the field's `aria-describedby`, after any hint, only while the field is invalid, so screen readers read it with the field. A reference in the markup would read the hidden message from page load. The script in "Consistent ARIA Experience" does this for each field whose `data-error` attribute is set to its error message's `id`.
 
-## Implementation Guide
+## Implementation guide
 
-### Use Case 1: Email Validation
+### Use case 1: Email validation
 
 MANDATORY: Rely on standard HTML5 attributes for email fields. The error message is hidden by default and only revealed when the browser determines the user has left the field in an invalid state.
 
@@ -89,7 +89,7 @@ input:user-valid {
 }
 ```
 
-### Use Case 2: Password Complexity
+### Use case 2: Password complexity
 
 MANDATORY: Define the complexity rule using a Regex Lookahead pattern in the `pattern` attribute. The rules list is shown above the input to guide the user, and highlighted if there's an error.
 
@@ -165,11 +165,11 @@ input:user-valid {
 }
 ```
 
-## Fallbacking & Browser Support
+## Fallbacking & browser support
 
 {{ FEATURE_FALLBACKS("user-pseudos") }}
 
-## Other Considerations
+## Other considerations
 
 1.  **Accessibility**:
     *   MANDATORY: Use `aria-describedby` to link the rules list to the input.

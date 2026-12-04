@@ -7,13 +7,13 @@ web-feature-ids:
   - dialog
 ---
 
-# Declarative Dialog and Popover Control
+# Declarative dialog and popover control
 
 Use the Invoker Commands API to toggle the visibility of `<dialog>` and `[popover]` elements directly from HTML buttons, eliminating the need for custom JavaScript event listeners.
 
 By applying the `commandfor` (target ID) and `command` (action) attributes to a `<button>`, the browser automatically handles open/close state changes, focus management, and accessibility bindings (such as `aria-expanded`). This declarative approach is recommended because it removes brittle boilerplate code, ensures interactions are functional immediately upon HTML parsing, and guarantees a robust, natively accessible user experience.
 
-## Implementing Declarative Popovers
+## Implementing declarative popovers
 
 Popovers can be toggled open and closed using a single button.
 
@@ -52,7 +52,7 @@ If you need to control opening and closing with separate buttons, you can use th
 
 Hiding a popover, using a button inside the popover itself, will result in a loss of focus as the button will be hidden and won't retain focus. In this situation, provide additional scripting to return focus to the trigger/show control, so that people can continue to navigate from where they were previously.
 
-## Implementing Declarative Modal Dialogs
+## Implementing declarative modal dialogs
 
 Unlike popovers, modal dialogs typically use separate buttons for opening and closing. Use the `show-modal` command specifically when you need to open a dialog as a modal.
 
@@ -84,7 +84,7 @@ MANDATORY: Any button with `commandfor` and `command` that is inside a `<form>` 
 
 Because Invoker Commands and Popovers are not yet universally supported, you MUST use polyfills as fallbacks for older browsers.
 
-### Polyfilling Invoker Commands
+### Polyfilling invoker commands
 
 MANDATORY: Feature detect support by checking for the `commandForElement` property on the `HTMLButtonElement` prototype. Do NOT check the window or document object. You MUST dynamically import the polyfill only when the native feature is missing. DO NOT unconditionally load the polyfill.
 Mandatory: Listen for the 'command' event directly on the target element because the native 'command' event does not bubble.

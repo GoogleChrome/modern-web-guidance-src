@@ -14,7 +14,7 @@ guides:
 
 # Using and managing icons
 
-## Choosing an Icon Technique
+## Choosing an icon technique
 
 Icon storage and rendering are separate choices. For example, an SVG sprite can supply an icon to the CSS icon system or be referenced with `<use>`.
 
@@ -33,7 +33,7 @@ Both the CSS icon system and `<use>` can take icons from a data URI, an individu
 
 If a page renders thousands of icons at once, benchmark the actual page and assets. In a stress test, inline SVG had a small performance advantage at that scale, but results depend on the browser and implementation. [Cloud Four's SVG icon stress test](https://cloudfour.com/thinks/svg-icon-stress-test/)
 
-## Primary Approach: CSS-Driven Icon Engine
+## Primary approach: CSS-driven icon engine
 
 Icons are design tokens: each icon is a custom property holding an image, and any element can display one by setting `--icon-start` or `--icon-end`. The engine combines three CSS capabilities:
 
@@ -140,7 +140,7 @@ For standalone icons or icon-only buttons, apply `.icon` directly to the empty e
 }
 ```
 
-## Usage Examples
+## Usage examples
 
 ### Component defaults in the stylesheet
 
@@ -180,7 +180,7 @@ The same applies to presentation: set `--icon-style-size`, `--icon-style-color` 
 
 An element that no component rule covers can set the same property inline, for example `<button style="--icon-start: var(--icon-trash)">`. Treat this as the escape hatch rather than the default: once the same icon appears on the same kind of element more than once, move it into a stylesheet rule.
 
-### Icon-Only Controls
+### Icon-only controls
 
 Icon-only buttons use the `.icon` class and `--icon` described above. Give the button an accessible name with `aria-label`, or let the icon supply one through `--icon-style-alt`; without either, the CSS-generated icon is decorative. For standalone informative icons, expose the `.icon` element with `role="img"` and `aria-label`:
 
@@ -221,15 +221,15 @@ CSS `d` is not supported in Safari, so use this customization only when that sup
 
 Mark decorative SVGs with `aria-hidden="true"` and give the containing control its own accessible name, as with the CSS icon system.
 
-## Fallback Strategies
+## Fallback strategies
 
-### Registered Custom Properties
+### Registered custom properties
 
 {{ BASELINE_STATUS("registered-custom-properties") }}
 
 Without `@property`, `--icon-start` and `--icon-end` behave as ordinary inheriting custom properties, so an icon set on an element would also render on its descendants. Prevent this by resetting the properties on children inside the style query (`@container style(--icon-start) { * { --icon-start: initial; } }`), the same approach the Safari workaround below uses.
 
-### Container Style Queries
+### Container style queries
 
 {{ BASELINE_STATUS("container-style-queries") }}
 
@@ -258,7 +258,7 @@ For trailing icons, use the same class-hook fallback with `.icon-end`, `--icon-e
 
 This `image-set()` pattern makes `content` invalid when the custom property is unset, so it falls back to `none` and the pseudo-element disappears without adding or removing a class. It does not remove the pseudo-element's other styles or prevent conflicts with other `::before` or `::after` rules, so use these hooks only where those pseudo-elements are available for icons.
 
-### Safari Browser Workarounds
+### Safari browser workarounds
 
 Safari has two rendering bugs affecting icons: WebKit [#301609](https://bugs.webkit.org/show_bug.cgi?id=301609) can prevent them from appearing until user interaction, and [#320220](https://bugs.webkit.org/show_bug.cgi?id=320220) also affects their rendering. The workaround below addresses both:
 

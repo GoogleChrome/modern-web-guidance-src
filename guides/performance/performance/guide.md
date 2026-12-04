@@ -5,7 +5,7 @@ description: Actionable guidelines for optimizing modern web applications. Use t
 
 # Performance
 
-## Critical Rendering Path (CRP) Optimization
+## Critical rendering path (CRP) optimization
 
 The Critical Rendering Path dictates how quickly the browser converts HTML, CSS, and JavaScript into painted pixels. 
 
@@ -20,7 +20,7 @@ The Critical Rendering Path dictates how quickly the browser converts HTML, CSS,
 *   **DON'T place large, non-critical JavaScript in the `<head>`**: This halts DOM construction until the script is downloaded, parsed, and executed.
 *   **DON'T load invisible or unreachable CSS/JS**: Ensure build tools apply tree-shaking and CSS minification to drop unreachable code before deployment.
 
-### Code Examples
+### Code examples
 
 **HTML: Deferring Non-Critical CSS & Scripts**
 ```html
@@ -41,7 +41,7 @@ The Critical Rendering Path dictates how quickly the browser converts HTML, CSS,
 <script defer src="app-bundle.js"></script>
 ```
 
-### The Resource Hint Navigator
+### The resource hint navigator
 
 | Hint | Tool Use Case | Example |
 | :--- | :--- | :--- |
@@ -52,7 +52,7 @@ The Critical Rendering Path dictates how quickly the browser converts HTML, CSS,
 
 **Single-Sentence Mental Model**: "Preconnect for domains, Preload for viewport, Prefetch for futures."
 
-## Largest Contentful Paint (LCP) & Resource Fetching
+## Largest Contentful Paint (LCP) & resource fetching
 
 LCP measures the time required to render the largest visible text or image block within the viewport. Optimize LCP by prioritizing visible elements and prepolishing.
 
@@ -67,7 +67,7 @@ LCP measures the time required to render the largest visible text or image block
 *   **DON'T overuse `fetchpriority="high"`**: Prioritization is a zero-sum mechanism. Elevating too many resources creates network contention and negates the benefit.
 *   **DON'T implement complex JavaScript loaders for the hero section**: Client-side rendering of the LCP element introduces substantial request chains (HTML -> JS -> Execution -> Image Request).
 
-### Code Examples
+### Code examples
 
 **HTML: LCP Image Optimization**
 ```html
@@ -87,7 +87,7 @@ LCP measures the time required to render the largest visible text or image block
 <img src="/images/carousel-2.webp" fetchpriority="low" loading="lazy" alt="Slide 2">
 ```
 
-## Interaction to Next Paint (INP) & Main Thread Unblocking
+## Interaction to Next Paint (INP) & main thread unblocking
 
 INP measures the latency of all interactive events across the page's lifecycle. Poor INP is caused by long-running JavaScript tasks blocking the main thread. 
 
@@ -102,7 +102,7 @@ INP measures the latency of all interactive events across the page's lifecycle. 
 *   **DON'T cause layout thrashing**: Avoid interleaving DOM reads (`offsetHeight`, `getBoundingClientRect`) and writes (`style.height`) within the same loop. Batch DOM reads, then batch DOM writes.
 *   **DON'T block the thread with recurring timers**: Avoid heavy polling with `setInterval` that starves the main thread.
 
-### Code Examples
+### Code examples
 
 **JS: `scheduler.yield` Polyfill and Usage**
 ```javascript
@@ -127,14 +127,14 @@ async function processLargeList(items) {
 }
 ```
 
-### Main Thread Task Slicing Heuristic
+### Main thread task slicing heuristic
 
 **The 50ms Rule for INP**:
 - **< 50ms**: Execute synchronously.
 - **50ms - 250ms**: Slice tasks and yield with `scheduler.yield()`.
 - **> 250ms**: Offload to a Web Worker.
 
-## Third-Party Script Management
+## Third-party script management
 
 Third-party scripts (analytics, ads, chat widgets) are the primary source of main thread congestion.
 
@@ -142,7 +142,7 @@ Third-party scripts (analytics, ads, chat widgets) are the primary source of mai
 *   **DO avoid third-party scripts blocking main content**: Use `defer` with all third-party scripts unless critical to the page load and load them in the footer of the page, rather than the `<head>`.
 *   **DO self-host critical third-party dependencies**: Reduce DNS lookups and enforce custom `Cache-Control` logic by hosting third-party libraries on the origin domain.
 
-### Code Examples
+### Code examples
 
 **HTML: Third-Party Script Execution**
 ```html
@@ -150,7 +150,7 @@ Third-party scripts (analytics, ads, chat widgets) are the primary source of mai
 <script defer src="https://www.example.com/third-party.js"></script>
 ```
 
-## CSS Rendering & Containment Optimization
+## CSS rendering & containment optimization
 
 Rendering involves Layout, Style, Paint, and Compositing calculations. CSS Containment limits the scope of these calculations which is useful on large, complex pages where such calculations can cause performance problems.
 
@@ -166,7 +166,7 @@ Rendering involves Layout, Style, Paint, and Compositing calculations. CSS Conta
 *   **DON'T overuse `will-change` globally**: Indiscriminately applying `will-change: transform` to multiple elements consumes excessive VRAM, causing GPU crashes or sluggish rendering.
 *   **DON'T forget accessibility when hiding elements**: `content-visibility: auto` keeps elements in the DOM for screen readers. If content should be truly hidden from assistive technology when off-screen, manage `aria-hidden` attributes manually.
 
-### Code Examples
+### Code examples
 
 **CSS: Content Visibility and Containment**
 ```css
@@ -200,7 +200,7 @@ Rendering involves Layout, Style, Paint, and Compositing calculations. CSS Conta
 }
 ```
 
-## Modern Image & Media Optimization
+## Modern image & media optimization
 
 Images typically represent the largest payload on a given web page. Optimization requires format negotiation, responsive sizing, and layout stabilization.
 
@@ -215,7 +215,7 @@ Images typically represent the largest payload on a given web page. Optimization
 *   **DON'T delete necessary dimensions**: Failing to specify width/height on lazy loaded images causes layout shifts.
 *   **DON'T omit the `sizes` attribute when using `srcset`**: Without `sizes`, the browser assumes `100vw` and downloads the largest available image.
 
-### Code Examples
+### Code examples
 
 **HTML: Comprehensive Responsive Image Component**
 ```html
@@ -248,7 +248,7 @@ Images typically represent the largest payload on a given web page. Optimization
 <iframe src="https://example.com/map" width="800" height="600" loading="lazy" title="Example Map"></iframe>
 ```
 
-## Service Workers & Caching Strategies
+## Service workers & caching strategies
 
 Client-side caching via Service Workers allows applications to bypass the network entirely, serving resources from disk/memory.
 
@@ -264,7 +264,7 @@ Client-side caching via Service Workers allows applications to bypass the networ
 *   **DON'T bypass versioning**: Failing to update asset hashes/versions will trap users in infinite cache loops.
 *   **DON'T use `Cache-Control: no-store` for non-sensitive resources**: This directive prevents the browser from storing the page in the **Back-Forward Cache (bfcache)**, leading to significantly slower perceived performance. Use it only for truly private data, and use `Cache-Control: no-cache` or `Cache-Control: max-age=0` for pages that simply need to serve up-to-date content.
 
-### Code Examples
+### Code examples
 
 **JS: Service Worker Caching via Workbox**
 ```javascript
@@ -303,7 +303,7 @@ registerRoute(
 );
 ```
 
-## Web Fonts Optimization
+## Web fonts optimization
 
 Web fonts are a common source of render blocking. Optimizing them reduces the Flash of Invisible Text (FOIT) and speeds up initial rendering.
 
@@ -315,7 +315,7 @@ Web fonts are a common source of render blocking. Optimizing them reduces the Fl
 *   **DON'T preload all fonts**: Over-preloading leads to network contention that starves other critical assets.
 *   **DON'T use `fetchpriority="high"` on fonts**: Fonts are loaded with a high priority by default so there is no need to specify `fetchpriority="high"`.
 
-### Code Examples
+### Code examples
 
 **CSS: Font Loading Face**
 ```css
@@ -331,7 +331,7 @@ Web fonts are a common source of render blocking. Optimizing them reduces the Fl
 <link rel="preload" href="/fonts/modern-sans.woff2" as="font" type="font/woff2" crossorigin>
 ```
 
-## Video Performance & Metrics
+## Video performance & metrics
 
 Video payloads are among the heaviest assets. Optimization focuses on reducing bandwidth stall and preserving Cumulative Layout Shift (CLS) stability.
 
@@ -347,7 +347,7 @@ Video payloads are among the heaviest assets. Optimization focuses on reducing b
 *   **DON'T auto-play video files blindly**: Rely on user intent or use progressive enhancement streams.
 *   **DON'T auto-play large video files at all**: Rely on user intent before downloading large files.
 
-### Code Examples
+### Code examples
 
 **HTML: Accessible and Dynamic Video Loader**
 ```html
@@ -366,7 +366,7 @@ Video payloads are among the heaviest assets. Optimization focuses on reducing b
 </video>
 ```
 
-## JavaScript Code-Splitting
+## JavaScript code-splitting
 
 Heavy monolithic bundles block main thread parse times on low-end devices. Splitting ensures we only download bytes required for the immediate viewport.
 
@@ -377,7 +377,7 @@ Heavy monolithic bundles block main thread parse times on low-end devices. Split
 ### DON'Ts
 *   **DON'T ship a single, enormous `app.js` bundle**: It increases parse time and memory consumption for initial views.
 
-### Code Examples
+### Code examples
 
 **JS: Route based Dynamic Splitting**
 ```javascript

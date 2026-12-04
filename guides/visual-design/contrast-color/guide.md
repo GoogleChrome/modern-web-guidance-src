@@ -84,11 +84,11 @@ In order to adhere to WCAG's 1.4.3 Contrast (Minimum) guideline, calculate the c
 color: color(from var(--color) xyz-d65 calc(var(--y) * 0.9505) var(--y) calc(var(--y) * 1.089));
 ```
 
-### Alternative CSS Fallbacks
+### Alternative CSS fallbacks
 
 DO: Select the fallback that best matches your design constraints if RCS is not sufficient or supported.
 
-#### Option 1: Text Stroke
+#### Option 1: Text stroke
 
 {{ BASELINE_STATUS("text-stroke-fill") }}
 
@@ -98,7 +98,7 @@ DO: Select the fallback that best matches your design constraints if RCS is not 
 }
 ```
   
-#### Option 2: Text Stroke with `paint-order` to preserve letterforms
+#### Option 2: Text stroke with `paint-order` to preserve letterforms
 
 {{ BASELINE_STATUS("paint-order") }}
 
@@ -130,7 +130,7 @@ DO: Select the fallback that best matches your design constraints if RCS is not 
 }
 ```
 
-#### Option 4: Text Shadow
+#### Option 4: Text shadow
 
 ```css
 .badge--shadow {
@@ -138,7 +138,7 @@ DO: Select the fallback that best matches your design constraints if RCS is not 
 }
 ```
 
-#### Option 5: SVG Filters
+#### Option 5: SVG filters
 
 {{ BASELINE_STATUS("svg-filters") }}
 

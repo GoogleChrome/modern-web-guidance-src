@@ -5,13 +5,13 @@ web-feature-ids:
   - individual-transforms
 ---
 
-# Individual Transform Properties
+# Individual transform properties
 
 The `transform` property allows you to apply multiple transformations in a specified order, but any changes to a single transformation require re-specifying the entire transformation chain. This makes it tricky to animate or transition a single transformation.
 
 The individual CSS transform properties (`translate`, `rotate`, and `scale`) allow you to apply transformations independently of the `transform` property. This approach makes it simpler to override a single transformation, for instance on `:hover`.
 
-### Key Implementation Details
+### Key implementation details
 
 Individual transform properties are always applied in a **fixed order**, regardless of their order in your CSS:
 1. `translate`
@@ -23,7 +23,7 @@ If you require a different order (e.g., scaling *before* rotating), you must con
 
 Transform functions do not override the individual transform properties. In other words, `scale: 2; transform: scale(3);` will first scale by 2x, then again by 3x, for a total of 6x.
 
-### Preventing Unexpected Changes in Stacking Contexts and Containing Blocks
+### Preventing unexpected changes in stacking contexts and containing blocks
 
 The `transform` property and individual transform properties impact the layout and rendering of the page and may cause unexpected behavior with the z-index or anchor positioning. MANDATORY: If an element may have a transform applied as part of a state change like `:hover`, or a transition or animation, apply an identity transformation to the base element. This ensures that the element's stacking context and containment do not change when a transform is applied.
 
@@ -43,7 +43,7 @@ The `transform` property and individual transform properties impact the layout a
 }
 ```
 
-### Independent Animation and Transitions
+### Independent animation and transitions
 
 The primary benefit is the ability to define overlapping animations or transitions that target different properties without conflict.
 

@@ -9,7 +9,7 @@ web-feature-ids:
   - scroll-snap-events
 ---
 
-# Stack Drill Down
+# Stack drill down
 
 ## Overview
 
@@ -504,7 +504,7 @@ function updateFromHistoryState(state, behaviorOverride) {
 }
 ```
 
-### 7. `scrollsnapchange`: the single source of truth
+### 7. `scrollsnapchange`: The single source of truth
 
 After every snap commit — whether triggered by a swipe, a click, or a programmatic scroll — the browser fires a `scrollsnapchange` event on the scroll container, with the newly snapped element exposed as `event.snapTargetInline` (for horizontal snapping). Putting all state transitions inside this one handler is what keeps the swipe path, the click path, and the `popstate` path coherent.
 

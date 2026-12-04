@@ -12,7 +12,7 @@ web-feature-ids:
   - scroll-snap
 ---
 
-# Navigation Drawer
+# Navigation drawer
 
 ## Overview
 

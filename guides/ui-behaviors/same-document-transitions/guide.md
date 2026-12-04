@@ -5,19 +5,19 @@ web-feature-ids:
   - view-transitions
 ---
 
-# Same Document Transitions
+# Same document transitions
 
-## The Problem
+## The problem
 
 Web sites often provide multiple views of an object, for instance a list of products, and then a detail page for each product. Navigating between the two views often feels disconnected. When a user clicks a product thumbnail to view its details, the thumbnail disappears and a new, larger image appears instantly elsewhere on the screen. This lack of continuity makes it harder for users to track relationships between elements.
 
-## The Solution
+## The solution
 
 The **View Transitions API** allows you to specify element pairs that exist in different states before and after a transition. When triggering a transition with `document.startViewTransition()` in a Single Page Navigation (SPA), the browser identifies these shared elements by their shared unique `view-transition-name`. It then automatically calculates the difference in their position, size, and styling, and animates them smoothly from the old state to the new state. This transition occurs in the top layer, above even elements with high `z-index` values.
 
-## Implementation Guide
+## Implementation guide
 
-### Step 1: Wrap State Changes in `startViewTransition`
+### Step 1: Wrap state changes in `startViewTransition`
 
 For Single-Page Applications (SPAs) or simple state changes, wrap the logic that updates the DOM in `document.startViewTransition`. The browser captures a snapshot of the current state, runs the update, and then captures the new state. 
 
@@ -28,7 +28,7 @@ function navigate(view) {
 }
 ```
 
-### Step 2: Assign Shared Transition Names
+### Step 2: Assign shared transition names
 
 Use the `view-transition-name` CSS property to tell the browser which elements should be morphed. The name can be anything (except `none`). **MANDATORY**: there must be no more than 1 element before and after with a given `view-transition-name`. If there are 2 or more elements with a given `view-transition-name`, the DOM will be updated to the new state immediately, without a transition.
 
@@ -122,7 +122,7 @@ function goFromDetailToList() {
 The method you choose will depend on the use case. The dynamic list item requires less repeated CSS, but more manual JavaScript cleanup.
 
 
-### Step 3: Fix Aspect Ratio "Stretching"
+### Step 3: Fix aspect ratio "stretching"
 
 By default, the browser cross-fades the old and new snapshots within a group that stretches to fit both. If you are transitioning text, set the width of the text element to `fit-content` on both the old and new views, so that the transitioned element's aspect ratio is stable.
 
@@ -147,7 +147,7 @@ If you are transitioning elements that change aspect ratio, you may need to set 
 
 The pseudo-elements are snapshots of the live elements, so you can also use `object-fit` and `object-position` declarations for more control of the transitioning effect.
 
-## Best Practices
+## Best practices
 
 -   **DO NOT** specify too many transitions. Only use shared elements for primary content that the user is actively tracking (e.g., hero images, headings).
 -   **DO** remove temporary `view-transition-name` values after the transition finishes to avoid side effects on future transitions.
@@ -165,7 +165,7 @@ The pseudo-elements are snapshots of the live elements, so you can also use `obj
 }
 ```
 
-## Fallback Strategies
+## Fallback strategies
 
 {{ BASELINE_STATUS("view-transitions") }}
 

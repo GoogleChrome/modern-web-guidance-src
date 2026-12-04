@@ -12,7 +12,7 @@ Users who enable high-contrast modes in their operating system or browser expect
 
 This guide provides instructions on how to use the `@media (prefers-contrast: more)` CSS media feature to enforce high-contrast scrollbar styling.
 
-## Enhance Legibility
+## Enhance legibility
 
 When customizing scrollbars with `scrollbar-color` or custom variables, you can provide an explicit override for high-contrast modes. This is especially helpful if your primary application theme uses lower-contrast scrollbars for aesthetic reasons, although the default thumb still needs at least 3:1 contrast against the track (WCAG 1.4.11 Non-text Contrast).
 
@@ -39,6 +39,6 @@ Use an `@media (prefers-contrast: more)` block to define dark, distinct colors f
 
 {{ FEATURE_ISSUES("scrollbar-color") }}
 
-## Fallbacks & Browser Support
+## Fallbacks & browser support
 
 {{ FEATURE_FALLBACKS("scrollbar-color") }}

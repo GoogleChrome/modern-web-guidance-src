@@ -18,16 +18,16 @@ web-feature-ids:
   - logical-properties
 ---
 
-# CSS Layouts and Responsive Design
+# CSS layouts and responsive design
 
 1. [1 Fundamentals](#1-fundamentals)
    1. [Which layout mode to use?](#11-which-layout-mode-to-use)
    2. [Working principles](#12-working-principles)
 2. [2 Flexbox](#2-flexbox)
 3. [3 Grid and subgrid](#3-grid-and-subgrid)
-   1. [Code example: grid and subgrid](#31-code-example-grid-and-subgrid)
+   1. [Code example: Grid and subgrid](#31-code-example-grid-and-subgrid)
 4. [4 Container queries](#4-container-queries)
-   1. [Code example: fluid typography using container query units](#41-code-example-fluid-typography-using-container-query-units)
+   1. [Code example: Fluid typography using container query units](#41-code-example-fluid-typography-using-container-query-units)
 5. [5 Native overlays, anchor positioning, and stacking contexts](#5-native-overlays-anchor-positioning-and-stacking-contexts)
 6. [6 Overflow tracking and layout stability](#6-overflow-tracking-and-layout-stability)
 7. [7 Viewport mechanics and track distribution](#7-viewport-mechanics-and-track-distribution)
@@ -145,7 +145,7 @@ Two-dimensional layout — define rows AND columns explicitly, or let the engine
 - Don't confuse `justify-items`/`align-items` (aligns item content *within its track*) with `justify-content`/`align-content` (aligns the grid tracks *within the container*). Using the wrong one silently has no effect.
 - Don't use `repeat(auto-fit/auto-fill, ...)` without a definite `inline-size` on the container — inside `display: inline-grid` or an unsized flex item, the container has no width to divide, making track counts unpredictable.
 
-### 3.1 Code example: grid and subgrid
+### 3.1 Code example: Grid and subgrid
 
 Page shell: `<main class="page-layout">` contains `<header>`, `<aside>`, a `<section class="card-grid">` with `<div class="card">` children, and `<footer>`.
 
@@ -201,7 +201,7 @@ Query the size (or computed style) of an ancestor container rather than the view
 - Don't expect children's intrinsic size to influence the container after declaring `container-type`. The container is computed as if it has no children once containment is active.
 - Don't rely on container query units inside descendants of a non-qualifying ancestor; they fall back to the small viewport (`svw`/`svh`).
 
-### 4.1 Code example: fluid typography using container query units
+### 4.1 Code example: Fluid typography using container query units
 
 ```css
 .card-wrapper {

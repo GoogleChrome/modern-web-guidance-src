@@ -101,7 +101,7 @@ The control's own options are non-color branches too: include both states in the
 For in-HTML media, the only way right now is to include both versions as separate elements and toggle visibility appropriately.
 Hiding `<source>` elements with `display: none` does not work.
 
-## User Interface
+## User interface
 
 ### Two or three states?
 

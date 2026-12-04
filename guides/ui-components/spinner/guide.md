@@ -34,7 +34,7 @@ Use the native `<progress>` element as both the semantic source of truth and the
 
 ### 2. Styles
 
-#### Hiding Native UI
+#### Hiding native UI
 To style the `<progress>` element as a spinner, first hide the default browser styling for indeterminate progress bars.
 
 ```css
@@ -57,7 +57,7 @@ progress.loading-spinner:indeterminate::slider-fill {
 }
 ```
 
-#### Spinner Ring and Trail
+#### Spinner ring and trail
 The spinner uses a `conic-gradient` to create a visual trail. Forced colors mode removes background gradients, so in `@media (forced-colors: active)`, opt the spinner out with `forced-color-adjust: none` and draw it with system colors, or the spinner disappears.
 
 ```css
@@ -146,7 +146,7 @@ progress.loading-spinner:indeterminate {
 }
 ```
 
-#### Respecting Motion Preferences
+#### Respecting motion preferences
 
 Users with motion sensitivities may find fast-spinning elements disorienting. Always respect the `prefers-reduced-motion` media query. Set the internal `--_used-spinner-duration` property to override the user's `--spinner-duration` value, using the same selector as the spinner rule so that the override applies, and drop the dash animation so that only a slow rotation remains.
 

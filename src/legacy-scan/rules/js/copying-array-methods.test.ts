@@ -11,12 +11,12 @@ import {
 
 void test('js/copying-array-methods matcher', async (t) => {
   await t.test('wires js/copying-array-methods in src/rules/js.ts with the locked guideHash', () => {
-    assert.strictEqual(JS_COPYING_ARRAY_METHODS_GUIDE_HASH, '78d968c460dd');
+    assert.strictEqual(JS_COPYING_ARRAY_METHODS_GUIDE_HASH, 'b64481711c5b');
     const matchingRules = jsDefaultRules.filter((rule) => rule.id === 'js/copying-array-methods');
     assert.strictEqual(matchingRules.length, 1);
     const [rule] = matchingRules;
     assert.strictEqual(rule?.guideId, 'js');
-    assert.strictEqual(rule?.guideHash, '78d968c460dd');
+    assert.strictEqual(rule?.guideHash, 'b64481711c5b');
     assert.strictEqual(rule, exportedJsRule);
   });
 

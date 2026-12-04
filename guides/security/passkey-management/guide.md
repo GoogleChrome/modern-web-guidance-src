@@ -6,11 +6,11 @@ web-feature-ids:
   - webauthn-signals
 ---
 
-# Passkey Management
+# Passkey management
 
 This guide details how to enable users to view, rename, and delete their registered passkeys while keeping saved credentials and user profile details synchronized between the server and the user's password managers using the Signal API.
 
-## Server-Side Operations
+## Server-side operations
 
 Your backend database layer and endpoints MUST support common CRUD actions for registered credentials as well as updating user profile details. Decoupled from framework-specific libraries, the server exposes endpoints to:
 
@@ -65,7 +65,7 @@ router.put('/api/user', checkUserAuthenticated, async (req, res) => {
 });
 ```
 
-## Client-Side Management UI
+## Client-side management UI
 
 Render a dedicated settings panel allowing users to easily audit and manage their registered authentication options and account profile details:
 
@@ -84,7 +84,7 @@ Render a dedicated settings panel allowing users to easily audit and manage thei
     *   Offer a prominent "Create passkey" registration trigger button on the management page. Before rendering this UI element, the page MUST feature-detect capabilities using `PublicKeyCredential.getClientCapabilities()` to verify platform authenticator is supported. If passkeys are unsupported, hide this button and gracefully encourage standard MFA enrollments instead.
     *   Allow registering a security key by omitting `authenticatorSelection.authenticatorAttachment` on `navigator.credentials.create()` call.
 
-## Signal API Synchronization
+## Signal API synchronization
 
 The Signal API lets the application communicate credential states to password managers, keeping the user's synced vaults and your backend database in lockstep.
 
@@ -199,7 +199,7 @@ An AAGUID (Authenticator Attestation Globally Unique Identifier) is a 128-bit id
 
 AAGUID should only be used to help users with passkey management. It can be modified unless cryptographically attested, which platform passkeys currently don't support.
 
-### 1. AAGUID Registry
+### 1. AAGUID registry
 
 A community-maintained JSON mapping of AAGUIDs to provider names and icons is available at:
 
@@ -219,7 +219,7 @@ Each entry has the following schema:
 }
 ```
 
-### 2. Using AAGUID After Registration
+### 2. Using AAGUID after registration
 
 After verifying a registration response, read the `aaguid` from the registration result and look it up against the registry to populate the credential's `name` and `providerIcon`:
 
@@ -244,7 +244,7 @@ if (aaguid === '00000000-0000-0000-0000-000000000000') {
 }
 ```
 
-## Fallback Strategies
+## Fallback strategies
 
 ### Passkey feature detection fallback
 
@@ -280,7 +280,7 @@ if (!(await isPasskeySupported())) {
 }
 ``` 
 
-### Signal API Synchronization Fallback
+### Signal API synchronization fallback
 
 {{ BASELINE_STATUS("webauthn-signals") }}
 

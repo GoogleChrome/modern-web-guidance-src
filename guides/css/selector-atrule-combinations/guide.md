@@ -5,7 +5,7 @@ web-feature-ids:
   - container-style-queries
 ---
 
-# Selector & @-rule Combinations
+# Selector & @-rule combinations
 
 ## The problem
 
@@ -108,7 +108,7 @@ IMPORTANT: Due to how container queries work, this technique only works if we ca
 }
 ```
 
-### 3. OPTIONAL: Utility classes for toggling visibility
+### 3. Optional: Utility classes for toggling visibility
 
 A very common case is toggling visibility based on whether the criteria match.
 Utility classes must win over arbitrary component styles (hence `!important`) and their shown `display` is unknown, so they can't use overrides — gate them with `not style(...)`:

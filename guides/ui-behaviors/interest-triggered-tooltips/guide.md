@@ -50,7 +50,7 @@ The trigger must have a visual indicator to indicate that there is additional in
 
 {{ FEATURE("interest-invokers", "accessibility") }}
 
-### Accessibility Constraints (WCAG 1.4.13)
+### Accessibility constraints (WCAG 1.4.13)
 
 Even with `interestfor` handling the semantics above, your implementation MUST still satisfy WCAG 1.4.13 (Content on Hover or Focus):
 - **Dismissible:** Users must be able to dismiss the tooltip without moving pointer hover or keyboard focus (e.g., by pressing the `Escape` key). The native `popover` attribute manages this binding automatically.
@@ -74,7 +74,7 @@ In modern browsers supporting native anchor positioning, you do **not** need to 
 }
 ```
 
-## Toggletips: an "i" or "?" button
+## Toggletips: An "i" or "?" button
 
 Give a toggletip both triggers: `interestfor` opens it on hover, focus, and long-press; `popovertarget` opens it on click, tap, and `Enter`.
 

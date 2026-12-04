@@ -6,19 +6,19 @@ web-feature-ids:
   - active-view-transition
 ---
 
-# Directional Navigation Transitions
+# Directional navigation transitions
 
 Single Page Applications (SPAs) provide the appearance of navigation by replacing the content of the page without navigating to a new page. By default, the content is simply replaced, without any transitions. Directional transitions can visually reinforce a spatial relationship between views. 
 
 By sliding new content in from the direction the user is moving you create a mental map of the application structure. For instance, a product site may show a transition to the right for "forward," and to the left for "back", or a slideshow may transition up and down to show next and previous slides.
 
-### Implementation Steps
+### Implementation steps
 
 1. **Detect Navigation Direction**: Determine if the user is moving "forward" or "backward" in the application flow. How you detect the direction depends on your use case.
 2. **Trigger Transition with Types**: Pass the direction in a `types` array to `document.startViewTransition()` to categorize the transition.
 3. **Define Directional Animations with CSS**: Use the `:active-view-transition-type()` pseudo-class to apply specific animations based on the navigation type.
 
-### Defining Keyframes
+### Defining keyframes
 
 Define sliding animations to and from each direction. For best performance, animate position changes using the `transform` property or the individual transform properties, `scale`, `rotate`, and `translate`. `opacity` is generally performant as well, but avoid animating other CSS properties without first verifying that they don't trigger layout or painting.
 
@@ -55,7 +55,7 @@ Use the `::view-transition-group(root)` selector to apply animation settings tha
 }
 ```
 
-### Applying Directional Animations
+### Applying directional animations
 
 Use the `active-view-transition-type` pseudo-class to target the transition views specifically when the "forward" or "backward" type is active.
 
@@ -77,7 +77,7 @@ html:active-view-transition-type(backward)::view-transition-new(root) {
 }
 ```
 
-### Triggering the Transition
+### Triggering the transition
 
 When navigating, pass the appropriate type to the `startViewTransition` method.
 

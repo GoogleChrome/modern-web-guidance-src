@@ -23,12 +23,12 @@ web-feature-ids:
   - border-radius
 ---
 
-# CSS: Modern Architecture
+# CSS: Modern architecture
 
 These guidelines provide a high-density reference for writing maintainable and standard-compliant CSS.
 
 - [1. Foundations](#1-foundations)
-- [2. Inheritance and The Cascade](#2-inheritance-and-the-cascade)
+- [2. Inheritance and the cascade](#2-inheritance-and-the-cascade)
 - [3. Selectors and scoping](#3-selectors-and-scoping)
   - [Prefer CSS selectors over JS for complex element targeting](#prefer-css-selectors-over-js-for-complex-element-targeting)
   - [Use `:is()` (or `:where()`) instead of CSS rule duplication for fallbacks](#use-is-or-where-instead-of-css-rule-duplication-for-fallbacks)
@@ -39,7 +39,7 @@ These guidelines provide a high-density reference for writing maintainable and s
     - [No global resets](#no-global-resets)
   - [Nesting and scoping](#nesting-and-scoping)
 - [4. Interactivity](#4-interactivity)
-- [5. Design Tokens and Theming](#5-design-tokens-and-theming)
+- [5. Design tokens and theming](#5-design-tokens-and-theming)
   - [Theming](#theming)
 - [6. Responsive design](#6-responsive-design)
 - [7. Typography](#7-typography)
@@ -61,7 +61,7 @@ Be allergic to knowledge duplication. Prefer variables over repetition, but when
 - Do not use logical properties indiscriminately — ask yourself "would I want this to flip in RTL?" — if the answer is no, use the physical property instead.
 - Consider different viewing modes (dark mode, high contrast mode), different viewport sizes, and different input modes (touch, keyboard, pointer).
 
-## 2. Inheritance and The Cascade
+## 2. Inheritance and the cascade
 
 **Avoid** introducing BEM naming conventions to manage specificity.
 Instead, use modern CSS features such as cascade layers and `:where()` to make cascade behavior predictable and follow author intent.
@@ -227,7 +227,7 @@ Using `@scope` fixes this:
 
 See {{ GUIDE_REF('accessibility') }} for focus rings, touch targets, and custom gestures.
 
-## 5. Design Tokens and Theming
+## 5. Design tokens and theming
 
 Use CSS custom properties on `:root` to define core design variables (colors, fonts, sizes, etc) used throughout the design, for visual consistency and to scale UI design across teams.
 **DO NOT** specify nontrivial styling values inline. E.g. `background: transparent` or `padding: 0` is ok, but `background: #f06` or `padding: .3em` are not.

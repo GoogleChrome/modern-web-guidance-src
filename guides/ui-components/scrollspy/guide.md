@@ -8,7 +8,7 @@ guides:
   - scroll-progress-indicator
 ---
 
-# Build a Scrollspy Navigation
+# Build a scrollspy navigation
 
 A scrollspy navigation is a common UI pattern that automatically highlights the navigation link corresponding to the section of the page currently in the viewport. This provides users with a clear sense of where they are in a long document as they scroll.
 
@@ -97,7 +97,7 @@ To ensure that people can navigate the scrollable region after selecting an anch
 
 To ensure consistent operability across different browsers and assistive technology combinations, if the scrollable container is not the `<body>` element, ensure that it can receive focus (by applying `tabindex="0"`), and has an accessible name that describes the content, along with an appropriate role (such as `role="region"`), if it does not already have an implicit role (which elements like `<main>` do).
 
-## Best Practices
+## Best practices
 
 - **DO** use `scroll-target-group: auto` on a dedicated container for navigation links: This ensures the browser knows which links should be tracked.
 - **DO** ensure targets have unique `id` attributes matching the links' `href` attributes.

@@ -6,11 +6,11 @@ web-feature-ids:
   - anchor-positioning
 ---
 
-# Creating Persistent App Tours
+# Creating persistent app tours
 
 Onboarding tours require overlays that persist while users interact with the highlighted features. Unlike auto popovers, manual popovers do not close when the user clicks elsewhere on the page. Combining `popover="manual"` with CSS Anchor Positioning allows you to create non-modal, tethered tour steps. This pattern is used to introduce new/updated content. There is no explicit relationship between the popovers themselves, so dismissing the first popover doesn't assume that the user needs to immediately move to the second popover to learn about the related feature - they can find out about it when they navigate to that section of the page.
 
-## Recommended Implementation
+## Recommended implementation
 
 ### HTML
 ```html
@@ -57,7 +57,7 @@ main.inert = true;
 tourStep.querySelector('button').focus();
 ```
 
-## Implementation Guidelines
+## Implementation guidelines
 
 * **MANDATORY:** Use `popover="manual"` to prevent the tour step from closing accidentally during user interaction.
 * **MANDATORY:** Mark the container with `role="dialog"` and link its heading via `aria-labelledby`.

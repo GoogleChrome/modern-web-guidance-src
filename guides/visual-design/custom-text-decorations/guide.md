@@ -226,7 +226,7 @@ When only the corners need a different shape, such as a beveled, scooped, or not
 * **`border-shape`**: the outline needs a shape `border-radius` cannot draw, such as a tag or arrow. Use `border-radius` when rounded corners are enough. {# PENDING_GUIDE_REF: For shaped element styling, see {{ GUIDE_REF("element-shape") }}. #}
 * **Inset hover reveal**: worth adding when a link needs a hover affordance beyond a color change. Skip it for text that is not interactive.
 
-## Fallback Strategies
+## Fallback strategies
 
 Each fallback keeps the text readable and keeps the core decoration. Frame the need in terms of your Baseline target: if it includes browsers without a property, apply the matching fallback.
 

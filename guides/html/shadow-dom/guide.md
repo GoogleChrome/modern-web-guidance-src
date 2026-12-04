@@ -6,7 +6,7 @@ web-feature-ids:
   - slot
 ---
 
-# Shadow DOM, Templates & Slots
+# Shadow DOM, templates & slots
 
 A shadow root is an encapsulated DOM subtree attached to a host element: styles inside it do not leak out, and page styles do not leak in (except inherited properties). Templates construct the tree efficiently; slots project Light DOM content into it.
 
@@ -18,7 +18,7 @@ this.attachShadow({ mode: 'open', delegatesFocus: true });
 
 `delegatesFocus: true` makes focusing the host move focus to the first focusable element inside the shadow tree, routes `:focus` styling to the host, and on form-associated custom elements (`static formAssociated = true`) forwards `<label>` clicks to the inner control. Set it whenever the component wraps focusable controls, but not when the host itself is focusable and has a role and state: focus then skips the host, so its role and state aren't announced. Use `mode: 'open'` in almost all cases so dev tools, page scripts, and server hydration can reach `element.shadowRoot` (see {{ GUIDE_REF("web-components") }}).
 
-## Templates: construct the tree efficiently
+## Templates: Construct the tree efficiently
 
 Define a `<template>` **once** (module scope or a static field) and clone it per instance. Cloning a parsed fragment is far faster than re-parsing an `innerHTML` string on every construction.
 
@@ -45,7 +45,7 @@ customElements.define('my-card', MyCard);
 
 Keep templates lean. Deeply nested "div soup" and many levels of nested shadow roots both add measurable style-resolution and layout cost, a major performance hit at scale. Prefer a flat structure and semantic elements.
 
-## Slots: the parts that surprise people
+## Slots: The parts that surprise people
 
 Default vs. named slots work as documented; these are the behaviors that bite:
 

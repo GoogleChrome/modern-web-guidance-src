@@ -6,13 +6,13 @@ web-feature-ids:
   - scroll-snap
 ---
 
-# Pull to Reveal
+# Pull to reveal
 
 "Pull to reveal" is a UI pattern where content (such as a search bar or refresh control) is hidden above the top of a scrollable area on initial load, and the user can pull down (scroll up) to reveal it. This pattern is commonly used in mobile apps and web apps for search bars, filters, and other secondary controls that should be accessible but not immediately visible.
 
 The CSS property `scroll-initial-target` offers a declarative, CSS-only way to implement this pattern. By setting `scroll-initial-target: nearest` on the main content element, the scroll container will render with the hidden content scrolled out of view. Previously, developers relied on JavaScript (`Element.scrollIntoView()`) or URL fragment identifiers (`#content-id`) to achieve this, both of which have limitations and are tricky to implement.
 
-## How to Implement
+## How to implement
 
 To implement a pull-to-reveal pattern:
 
@@ -22,7 +22,7 @@ To implement a pull-to-reveal pattern:
 4. **Target the main content:** Apply `scroll-initial-target: nearest` to the main content element so the scroll container renders with it scrolled into view, hiding the element above it.
 5. **Add scroll snapping:** To ensure the hidden element is always either fully visible or fully hidden (and doesn't rest in a partially-scrolled state), add `scroll-snap-type: y mandatory` to the scroll container and `scroll-snap-align: start` to both the hidden element and the main content element.
 
-## Example Code: Pull to Reveal Search
+## Example code: Pull to reveal search
 
 ```css
 /**
@@ -57,7 +57,7 @@ To implement a pull-to-reveal pattern:
 }
 ```
 
-## Strategic Implementation & Best Practices
+## Strategic implementation & best practices
 
 - **MANDATORY:** give every pull to reveal action a visible button (or menu item) that performs the same action with a single click or the Enter key, as WCAG 2.5.1 Pointer Gestures requires for path-based gestures. Make each button at least 24×24 CSS pixels (WCAG 2.5.8 Target Size (Minimum)) and name it after the item it acts on.
 - **DO** use `scroll-initial-target: nearest` when you want to draw the user's attention to a specific part of a scrollable area upon load and intentionally hide peripheral UI units like a search bar at the very top.
@@ -66,7 +66,7 @@ To implement a pull-to-reveal pattern:
 - **DO NOT** set `scroll-initial-target` on multiple elements within the same scrollable container. If multiple elements specify `scroll-initial-target: nearest`, the browser selects the one that appears first in the DOM tree order.
 - **DO** account for the **Precedence Hierarchy**: A URL fragment (e.g., `example.com/#top`) and the container-level `scroll-start` property both take precedence over `scroll-initial-target`.
 
-## Fallback Strategy
+## Fallback strategy
 
 {{ BASELINE_STATUS("scroll-initial-target") }}
 

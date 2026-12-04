@@ -6,13 +6,13 @@ web-feature-ids:
   - scroll-snap
 ---
 
-# Scroll Snap State Sync
+# Scroll snap state sync
 
 Synchronizing UI state with a scrollable container's snap position traditionally required complex scroll event listeners, manual calculations of scroll offsets, and intersection observers. The `scrollsnapchange` event provides a native, efficient way to detect when a scroller has settled on a new snap target, making it useful for synchronizing sidebars or highlighting the active section in a table of contents.
 
 ## Implementation
 
-### 1. Configure Scroll Snap in CSS
+### 1. Configure scroll snap in CSS
 The container must have `scroll-snap-type` defined, and have children with `scroll-snap-align` for the browser to track snap targets. In a long article with a table of contents, you can use this to snap section headers to the top of the viewport.
 
 ```css
@@ -28,7 +28,7 @@ h2 {
 }
 ```
 
-### 2. Listen for Snap Changes
+### 2. Listen for snap changes
 Use the `scrollsnapchange` event on the scroll container to react when the user finishes scrolling and the browser snaps to a new element, such as highlighting the active link in a table of contents.
 
 ```html

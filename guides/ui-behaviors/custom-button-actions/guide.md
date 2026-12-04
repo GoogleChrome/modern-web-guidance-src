@@ -5,7 +5,7 @@ web-feature-ids:
   - invoker-commands
 ---
 
-# Custom Button Actions
+# Custom button actions
 The Invoker Commands API allows buttons to trigger actions on target elements declaratively using HTML attributes. 
 This approach reduces the need for manual event listeners and decouples the UI from implementation details.
 For custom, application-specific actions, you can define your own command names. Custom commands must be prefixed with a double dash (`--`) to avoid collisions with future built-in browser commands.
@@ -17,7 +17,7 @@ For custom, application-specific actions, you can define your own command names.
 3.  **Handle the command event**: Attach a `command` event listener directly on the target element. The event object contains a `command` property and a `target` property (referring to the element identified by `commandfor`).
 4.  **Handle aria states**: Custom commands do not have inherent semantics, and you must handle states like `aria-pressed` or `aria-expanded`.
 
-## Example: Custom Animation Controls
+## Example: Custom animation controls
 
 ```html
 <!-- The target element that will respond to custom commands -->
@@ -98,13 +98,13 @@ If the Invoker Commands API is not supported, the `command` event will not fire.
 
 This polyfill fully supports custom actions (starting with `--`) and dispatches the `command` event exactly like the native API.
 
-### Dynamic Import (Performance Optimization)
+### Dynamic import (performance optimization)
 
 For the best performance, you should only load the polyfill if the browser doesn't support the API natively. This saves bandwidth and reduces script execution time for users on modern browsers.
 
 **NOTE:** This polyfill does not manage ARIA states (like `aria-pressed` or `aria-expanded`) for custom commands. You must manually synchronize these states in your event listener to ensure your site is accessible.
 
-#### Conditionally load the Invoker Commands polyfill
+#### Conditionally load the invoker commands polyfill
 
 ```javascript
 // 1. Conditionally load the polyfill
@@ -140,7 +140,7 @@ document.getElementById('action-target').addEventListener('command', (event) => 
 });
 ```
 
-### Manual fallback (Traditional pattern)
+### Manual fallback (traditional pattern)
 
 If you prefer not to use a polyfill, you can use a combination of **event delegation** to dispatch events and a **command registry** to handle the actions. This is a common architectural pattern in traditional JavaScript development that remains highly efficient and scalable.
 

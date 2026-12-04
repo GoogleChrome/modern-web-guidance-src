@@ -5,7 +5,7 @@ web-feature-ids:
   - scrollend
 ---
 
-# Defer Work Until Scroll Ends
+# Defer work until scroll ends
 
 Scrolling on the web should be smooth and responsive. Executing heavy tasks—such as layout recalculations, analytics data beacons tracking, or dynamic DOM updates—during scrolling can saturate the main thread, resulting in dropped frames and layout thrashing.
 
@@ -13,7 +13,7 @@ Historically, developers have relied on debouncing the `scroll` event using `set
 
 The `scrollend` event offers a highly reliable, performance-driven solution. The browser fires a `scrollend` event exactly when a scroll has rested, all transitions are finished, and a touch gesture has been released.
 
-## How to Implement
+## How to implement
 
 To implement a defer-work pattern:
 
@@ -22,7 +22,7 @@ To implement a defer-work pattern:
 3. **Listen for `scrollend` events**: Register a `scrollend` callback on the scroll container or the document itself.
 4. **Execute Expensive work in the callback**: This is where it's safe to fetch dynamic content or trigger comprehensive DOM layouts.
 
-## Example Code
+## Example code
 
 ```css
 .scroll-container {
@@ -48,14 +48,14 @@ scroller.addEventListener('scrollend', () => {
 });
 ```
 
-## Strategic Implementation & Best Practices
+## Strategic implementation & best practices
 
 - **DO** use `scrollend` instead of debounced `scroll` events when firing layout data beacons or fetching new content dynamically. 
 - **DO** consider pairing this with `scrollSnapChange` or `scrollSnapChanging` snap interactions if you're building carousels or testimonial galleries slides.
 - **DO NOT** bundle layout-dependent dynamic updates inside dynamic visual scroll callbacks.
 - **DO** consider that visual viewport zooming and scrolling triggers the `scrollend` event correctly.
 
-## Fallback Strategy
+## Fallback strategy
 
 {{ BASELINE_STATUS("scrollend") }}
 

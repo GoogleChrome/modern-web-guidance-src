@@ -146,7 +146,7 @@ You can also express the same entry and exit effect in a **single `@keyframes` r
 }
 ```
 
-## Best Practices
+## Best practices
 
 When using scroll-driven animations, it's important to follow a few best practices to ensure a smooth and accessible experience:
 

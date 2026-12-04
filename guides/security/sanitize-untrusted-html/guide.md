@@ -5,13 +5,13 @@ web-feature-ids:
   - sanitizer
 ---
 
-# Sanitizing Untrusted HTML
+# Sanitizing untrusted HTML
 
 Safely displaying user-generated HTML is a common security challenge. The native **Sanitizer API** provides a built-in, browser-optimized way to strip dangerous content (like `<script>` tags or `on*` attributes) before it reaches the DOM.
 
 Client-side sanitization protects the page that renders the content. If the same user-generated content is also rendered elsewhere (other clients, server-rendered pages, or emails), sanitize it on the server as well as defence in depth, and make sure the server and client sanitization rules do not conflict.
 
-## 1. Safely Inserting HTML with `setHTML()`
+## 1. Safely inserting HTML with `setHTML()`
 
 The primary way to use the Sanitizer API is through the `setHTML()` method on any `Element`. This method handles parsing, sanitization and insertion in a single step, ensuring that content is sanitized specifically for the context in which it will be inserted.
 
@@ -31,7 +31,7 @@ const container = document.getElementById('output');
 container.setHTML(untrustedHTML);
 ```
 
-## 2. Using Custom Sanitizer Configurations
+## 2. Using custom sanitizer configurations
 
 You can customize the sanitization rules by creating a `Sanitizer` instance. This allows you to define exactly which elements and attributes are permitted for your specific use case.
 
@@ -55,7 +55,7 @@ Elements that are not in `elements` are removed **together with their content**.
 
 If you need a more permissive `Sanitizer` that allows some XSS-unsafe elements or attributes, you can use a custom Sanitizer with `Element.setHTMLUnsafe()` and `Document.parseHTMLUnsafe()`.
 
-## 3. Parsing User Input with `Document.parseHTML()`
+## 3. Parsing user input with `Document.parseHTML()`
 
 If you need to parse untrusted HTML without immediately inserting it into the live DOM, use `Document.parseHTML()`. This method returns an inert `Document` that has been sanitized according to default or custom rules, so you can inspect or transform the sanitized nodes (for example, to build a preview or extract text) before inserting them.
 

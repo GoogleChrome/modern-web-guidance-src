@@ -71,7 +71,7 @@ A menu with no trigger button opens from script with `showPopover({ source })`. 
 
 Name each menu with `aria-labelledby` pointing at its trigger. Keep decorative submenu indicators in CSS, or add `aria-hidden="true"`. Give triggers with `aria-expanded="true"` a visible active style so users can tell which menu is open. Outside a menu bar, style each trigger as a standalone button: it is its own `Tab` stop, and the styling must say so. Anything that links triggers (`role="menubar"`, arrow keys between them, preview on focus) belongs to the application menu bar.
 
-### Position the menu with CSS Anchor Positioning
+### Position the menu with CSS anchor positioning
 
 Use CSS anchor positioning, not JavaScript coordinates. Both `command="toggle-popover"` and `showPopover({ source: trigger })` set an implicit anchor, so do not add per-menu `anchor-name` or `position-anchor` rules. Menu behavior must not depend on anchor positioning.
 
@@ -362,7 +362,7 @@ The Popover polyfill can not fully emulate the top layer behavior. Avoid making 
 }
 ```
 
-### Fallbacks & browser support for Anchor positioning
+### Fallbacks & browser support for anchor positioning
 
 {{ BASELINE_STATUS("anchor-positioning", "css.properties.position-area") }}
 
@@ -378,7 +378,7 @@ Without CSS Anchor Positioning, a popover falls back to the UA's centered viewpo
 
 If targeting earlier implementations where `showPopover({ source })` does not establish an implicit anchor (no `source` on `ToggleEvent.prototype`), give each trigger a unique `anchor-name` and each menu a matching `position-anchor` from script, instead of writing per-menu CSS rules.
 
-### Fallbacks & browser support for Invoker commands
+### Fallbacks & browser support for invoker commands
 
 {{ BASELINE_STATUS("invoker-commands") }}
 

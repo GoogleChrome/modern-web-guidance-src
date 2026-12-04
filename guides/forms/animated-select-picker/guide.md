@@ -5,13 +5,13 @@ web-feature-ids:
   - customizable-select
 ---
 
-# Animated Select Picker
+# Animated select picker
 
 The customizable select API offers a declarative, CSS-driven way to animate `<select>` elements and their dropdown pickers. By combining `appearance: base-select` with modern CSS animation techniques—such as `@starting-style` and the `allow-discrete` transition behavior—you can create fluid, premium UI transitions for top-layer elements without relying on heavy JavaScript libraries.
 
 Previously, animating native select dropdowns was impossible because their UI was rendered outside the accessible viewport constraints. With `appearance: base-select`, the picker becomes styleable and animatable like any other page element.
 
-## How to Implement
+## How to implement
 
 To implement an animated select picker:
 
@@ -21,7 +21,7 @@ To implement an animated select picker:
 4. **Hook into the opening state with `@starting-style`:** Use `@starting-style` to define the baseline styles the browser should compute *before* the transition begins. For example, if you want it to fade in, set the opacity to `0` inside the `@starting-style` block.
 5. **Rotate the icon:** Use pseudo-element focus or active selectors like `:open::picker-icon` to apply transitions (such as rotation or translation) to the arrow indicator.
 
-## Example Code: Smooth Select Scale and Fade
+## Example code: Smooth select scale and fade
 
 The following example demonstrates a custom select styled with standard page animations for the picker container.
 
@@ -157,7 +157,7 @@ The following example demonstrates a custom select styled with standard page ani
 }
 ```
 
-## Strategic Implementation & Best Practices
+## Strategic implementation & best practices
 
 - **DO** use `@starting-style` when you need animations to trigger exactly when an element transitions from `display: none` to visible.
 - **DO NOT** use `allow-discrete` in the `transition` shorthand — it will make older browsers ignore the entire `transition` declaration. Except in use cases where that is desirable, use a separate `transition-behavior: allow-discrete` declaration.

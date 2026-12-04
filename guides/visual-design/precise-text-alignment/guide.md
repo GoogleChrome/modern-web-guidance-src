@@ -5,9 +5,9 @@ web-feature-ids:
   - text-box
 ---
 
-# Precise Text Alignment
+# Precise text alignment
 
-## The Problem
+## The problem
 
 Browsers automatically add extra whitespace above and below text characters to accommodate line-height and font-specific metrics like ascenders and descenders. This "ghost space" makes it impossible to achieve pixel-perfect vertical alignment using standard CSS.
 
@@ -16,11 +16,11 @@ Common issues include:
 - **Inaccurate Padding**: A button with `padding: 12px` visually appears to have more space on top or bottom because of the font's internal leading.
 - **Flush Alignment**: You cannot align the top of a capital letter exactly with the top of a container or an adjacent image without using "magic number" negative margins.
 
-## The Solution
+## The solution
 
 The `text-box-trim` and `text-box-edge` properties (shorthand `text-box`) allow you to trim this internal leading based on specific font metrics. By trimming the text box to the **cap-height** (top of capital letters) and the **alphabetic baseline** (bottom of most letters), you can ensure that the element's bounding box matches its visual content.
 
-### Implementation Strategy
+### Implementation strategy
 
 1. **MANDATORY**: Apply `text-box-trim: trim-both` (or the `text-box` shorthand) to the element containing the text.
 2. **MANDATORY**: Specify which metrics to use for trimming with `text-box-edge`. For most UI alignment, use `cap alphabetic`.
@@ -28,7 +28,7 @@ The `text-box-trim` and `text-box-edge` properties (shorthand `text-box`) allow 
 4. **DO** use it to ensure that your CSS `padding` values match the visual gap between the text and the container edge.
 5. **DO NOT** use it on long-form body text where traditional line-spacing is necessary for readability. It is best suited for headings, buttons, and UI labels.
 
-## Implementation Guide
+## Implementation guide
 
 ### Use case 1: Trim internal leading for badges
 
@@ -85,7 +85,7 @@ h1 {
 }
 ```
 
-## Best Practices
+## Best practices
 
 - **DO** use the `text-box` shorthand for conciseness: `text-box: <trim-direction> <edges>`.
 - **DO** always specify both edges, even if only one edge is being trimmed (unless using the default `text` edge).
@@ -98,7 +98,7 @@ h1 {
 
 `text-box` is a progressive enhancement. In browsers that do not support it, the text will simply render with its default leading. Your layout will still be functional, though slightly less precise. No special fallback code is required as the properties are safely ignored by older browsers.
 
-## Other Considerations
+## Other considerations
 
 1. **Font Metrics**: Different fonts have different internal metrics. `cap alphabetic` is a reliable default, but some fonts or use cases may require `ex` (x-height) for better lowercase alignment.
 2. **Multi-line Text**: Trimming applies to the first and last line of the block. Internal lines are not affected.

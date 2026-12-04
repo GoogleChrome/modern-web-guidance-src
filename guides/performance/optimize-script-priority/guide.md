@@ -29,7 +29,7 @@ Browsers assign default priorities to scripts based on where they appear in the 
 <script src="/js/legacy-widgets.js" fetchpriority="low"></script>
 ```
 
-## Best Practices
+## Best practices
 
 - **MANDATORY**: Only use `fetchpriority="high"` on at most 1-2 critical scripts to avoid network contention and diluting the priority boost.
 - **DO** use `fetchpriority="high"` specifically for `async` scripts that are known to be critical for Interaction to Next Paint (INP).

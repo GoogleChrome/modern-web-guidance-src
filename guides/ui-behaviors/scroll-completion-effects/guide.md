@@ -6,7 +6,7 @@ web-feature-ids:
   - scroll-into-view
 ---
 
-# Triggering Effects After Programmatic Scrolling Completes
+# Triggering effects after programmatic scrolling completes
 
 When programmatically scrolling to a section or element (especially with `behavior: 'smooth'`), triggering a follow-up action immediately—such as flashing a highlight state, starting an entry animation, or moving focus—causes the effect to run while the target is still off-screen or mid-scroll.
 
@@ -20,7 +20,7 @@ The programmatic scroll methods on `Element` (`scrollIntoView()`, `scroll()`, `s
 2. **Await the scroll method directly**: Call `await element.scrollIntoView({ behavior: 'smooth', ... })` (or `await element.scrollTo(...)`, `await window.scrollTo(...)`, etc.). Execution pauses until the browser finishes the scroll animation and the scroll position settles.
 3. **Apply the post-scroll effect**: Toggle the highlight class, start the animation, or move focus after the `await` expression completes.
 
-## Interrupted Scrolls & Focus Management
+## Interrupted scrolls & focus management
 
 - **Handling rapid / interrupted scrolls**: If a new scroll starts on the same scroll container before an ongoing smooth scroll finishes, the browser aborts the ongoing smooth scroll and **resolves** (does not reject) all pending scroll promises on that container. If you need to suppress the post-scroll effect for superseded scrolls when a user clicks rapidly, track an incrementing operation ID and return early after `await` if a newer scroll was started:
 
@@ -48,7 +48,7 @@ await targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
 targetHeading.focus({ preventScroll: true });
 ```
 
-## Constraints & Best Practices
+## Constraints & best practices
 
 - **MANDATORY**: Await the `Promise` returned directly by `scrollIntoView()`, `scroll()`, `scrollTo()`, or `scrollBy()` rather than guessing scroll durations with `setTimeout()`.
 - **DO NOT** wrap `scrollend` in a manual `new Promise()` as your primary implementation—`scrollend` does not fire when the target is already in view and no scroll distance is traveled, whereas scroll method promises resolve automatically in that case.

@@ -239,7 +239,7 @@ Use these options to control hit testing:
 </script>
 ```
 
-## Best Practices
+## Best practices
 
 - **MANDATORY**: Check browser support for the HTML-in-Canvas API before using it.
 - **MANDATORY**: Always add the `content="drawable"` attribute to the `<canvas>` element.

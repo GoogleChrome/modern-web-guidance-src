@@ -64,7 +64,7 @@ function queueBeacon() {
 setInterval(queueBeacon, 10000);
 ```
 
-## Best Practices
+## Best practices
 
 - **DO** use `fetchLater()` to send data to a server in any situation where a response is not necessary, and it's not critical that the data is sent immediately.
 - **DO** use an `AbortController` to cancel the pending fetch in cases where the data may need to be updated before the user leaves the page

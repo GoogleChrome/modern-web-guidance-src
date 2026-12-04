@@ -5,7 +5,7 @@ web-feature-ids:
   - content-visibility
 ---
 
-# Efficient Background Processing
+# Efficient background processing
 
 Pause heavy background tasks when a component is not being rendered by the browser to conserve system resources and battery life.
 
@@ -24,7 +24,7 @@ It is important to understand when to use which API:
 
 ## Implementation
 
-### 1. Apply CSS Content Visibility
+### 1. Apply CSS content visibility
 
 Set `content-visibility: auto` on the heavy container and provide a placeholder size to prevent scrollbar jumping.
 
@@ -47,7 +47,7 @@ Set `content-visibility: auto` on the heavy container and provide a placeholder 
 }
 ```
 
-### 2. Listen for State Changes
+### 2. Listen for state changes
 
 Add an event listener for `contentvisibilityautostatechange` to pause or resume background tasks.
 

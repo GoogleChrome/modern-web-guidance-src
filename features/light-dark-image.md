@@ -34,7 +34,7 @@ Define the switch once on `:root`. Every use site then only needs both images in
 - **DO NOT** use `type("")` for the active option. Browsers treat the empty string as unsupported and drop every option.
 - Unlike `light-dark()`, the switch does not follow `color-scheme` set on a subtree. A manual toggle, or any subtree that sets `color-scheme`, MUST also flip `--light-type` and `--dark-type`.
 
-### Alternative: one custom property per image
+### Alternative: One custom property per image
 
 Simpler when only a handful of images vary, but every image needs its own media query branch, and a manual toggle must flip each one.
 

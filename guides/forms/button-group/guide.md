@@ -13,11 +13,11 @@ Button groups (sometimes called segment controls or toggle buttons) are common U
 
 By using the `appearance: base-select` feature, you can transform a standard `<select>` element into a fully customizable button group while retaining all the native accessibility and form integration of a standard select.
 
-## Key Implementation Details
+## Key implementation details
 
 To create a button group, you need to use `appearance: base-select` and then style the internal `option` elements. Opt in to "listbox" behavior with a `size` attribute greater than 1, or a `multiple` attribute.
 
-### 1. Basic Structure
+### 1. Basic structure
 
 Add a `size` attribute with any value greater than 1 to a `<select>` element to display it as a listbox. When `appearance: base-select` is applied, the browser allows you to style the contents of the select, and add additional elements to aid in styling.
 
@@ -81,7 +81,7 @@ option::checkmark {
 }
 ```
 
-### 3. Handling States
+### 3. Handling states
 
 Since you are using a real `<select>`, you can use standard CSS pseudo-classes to style the selected and focus states.
 
@@ -106,7 +106,7 @@ option:focus-visible {
 }
 ```
 
-### 4. Handling Left and Right Arrow Keys
+### 4. Handling left and right arrow keys
 
 In left-to-right, top-to-bottom writing modes, selects handle Up Arrow and Down Arrow keystrokes, but do not handle Left Arrow and Right Arrow keystrokes. Because the button group is horizontal, users will expect to be able to use the Left and Right Arrow keys to change the focus in the same way as the Up and Down arrows. Use JavaScript to manage this behavior.
 
@@ -135,7 +135,7 @@ const selects = document.getElementsByTagName("select");
 });
 ```
 
-## Accessibility Benefits
+## Accessibility benefits
 
 Using a `<select>` for a button group provides several out-of-the-box advantages:
 
@@ -143,7 +143,7 @@ Using a `<select>` for a button group provides several out-of-the-box advantages
 2.  **Keyboard Navigation**: Supports standard arrow key navigation and "type-to-select" functionality.
 3.  **Screen Reader Support**: Announces the role and state correctly without requiring custom ARIA attributes (though `aria-describedby` remains useful for multi-select instructions).
 
-## Multi-Select Button Groups
+## Multi-select button groups
 
 For multi-selection (like text formatting bold/italic/underline), add the `multiple` attribute rather than the `size` attribute.
 

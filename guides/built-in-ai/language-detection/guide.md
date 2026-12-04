@@ -6,27 +6,27 @@ web-feature-ids:
   - languagedetector
 ---
 
-# Language Detection
+# Language detection
 
 The **Language Detector API** is a client-side web API designed to identify the language of a given text string. By performing detection locally in the browser, it enhances user privacy and reduces the need for heavy external libraries or costly server-side calls.
 
-## Key Use Cases
+## Key use cases
 
 - **Translation Prep:** Identifying the source language before sending text to a translator.
 - **Safety & Filtering:** Loading specific models for tasks like toxicity detection.
 - **Accessibility:** Labeling content with the correct `lang` attribute for screen readers.
 - **UI Localization:** Adjusting application interfaces based on the user's input language.
 
-## Hardware & System Requirements
+## Hardware & system requirements
 
 - **OS:** Windows 10/11, macOS 13+, Linux, or Chromebook Plus.
 - **Storage:** 22 GB free space (model is removed if space drops below 10 GB).
 - **RAM/CPU:** 16 GB RAM and 4+ CPU cores.
 - **VRAM:** 4 GB+ if using a GPU.
 
-## Implementation Guide
+## Implementation guide
 
-### 1. Model Management & User Activation
+### 1. Model management & user activation
 
 Check model availability before attempting to instantiate the detector or trigger download.
 
@@ -49,7 +49,7 @@ if (availability !== 'unavailable') {
 }
 ```
 
-### 2. Running Detection
+### 2. Running detection
 
 The API returns a ranked list of potential languages with a confidence score between `0.0` and `1.0`.
 
@@ -66,7 +66,7 @@ for (const result of results) {
 
 Avoid using the detector on very short phrases or single words, as accuracy drops significantly.
 
-## Security and Environment
+## Security and environment
 
 - **Iframes:** Cross-origin iframes require an explicit Permissions Policy to access the API.
   
@@ -80,7 +80,7 @@ Avoid using the detector on very short phrases or single words, as accuracy drop
 - **Web Workers:** The API is **not** currently available in Web Workers due to Permission Policy complexities.
 - **Privacy:** No data is sent to Google or third parties during the detection process.
 
-## Fallback Strategy
+## Fallback strategy
 
 {{ BASELINE_STATUS("languagedetector") }}
 

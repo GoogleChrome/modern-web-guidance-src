@@ -19,7 +19,7 @@ When updating upstream Emscripten best practices, keep Sections 1-3 aligned.
 Use Emscripten (`emcc` and `em++`) to compile C and C++ into high-performance
 WebAssembly (Wasm) modules for the browser.
 
-## 1. Recommended Emscripten Compilation Flags
+## 1. Recommended Emscripten compilation flags
 
 {#
 Source: "Recommended Flags" in
@@ -45,7 +45,7 @@ When compiling and linking with `emcc` or `em++`, use modern modular flags:
   payload size is the priority. Pass `-flto` during both compilation and
   linking for Link-Time Optimization.
 
-### Command-Line Style
+### Command-line style
 
 {#
 Source: "Command-Line Style" in
@@ -89,7 +89,7 @@ em++ renderer.o -o renderer.js \
   -sEXPORTED_RUNTIME_METHODS=HEAPU8
 ```
 
-### Debug vs. Release Profiles
+### Debug vs. release profiles
 
 {#
 Source: "Debug vs. Release Profiles" in
@@ -108,7 +108,7 @@ ship debug information in production:
   flags (`-O2`, `-O3`, `-Os`, `-Oz`) and `-flto` in debug builds for faster
   compilation and accurate source-level debugging.
 
-## 2. JavaScript-WebAssembly Boundary Efficiency
+## 2. JavaScript-WebAssembly boundary efficiency
 
 {#
 Source: "General Recommendations" in
@@ -146,7 +146,7 @@ Note: Accessing `wasm.HEAPU8.buffer` directly after calls that may grow memory
 requires reading `wasm.HEAPU8` fresh after the Wasm call returns, because
 `-sALLOW_MEMORY_GROWTH` detaches the previous `ArrayBuffer` when resizing.
 
-## 3. Avoid Blocking the Main Thread
+## 3. Avoid blocking the main thread
 
 {#
 Source: "Common Pitfalls -> Asynchronous Code Execution and Main Thread
@@ -175,7 +175,7 @@ Use one of these approaches to keep the UI responsive:
    JavaScript Promise Integration (`-sJSPI`) / Asyncify (`-sASYNCIFY`) when
    synchronous C/C++ code must pause for asynchronous JavaScript APIs.
 
-## 4. Test Runtime Execution and Memory Limits
+## 4. Test runtime execution and memory limits
 
 Always run and verify the compiled WebAssembly module in a real browser
 environment and confirm that no warnings or unhandled errors appear in the
@@ -191,14 +191,14 @@ console:
   converted to an iterative loop or linked with a larger stack (for example,
   `-sSTACK_SIZE=1MB`).
 
-## 5. Avoid Dynamic Linking if Possible
+## 5. Avoid dynamic linking if possible
 
 Emscripten works best with static linking and static archive libraries (`.a`).
 Shared libraries (`.so`, `.dylib`, `.dll`) and dynamic linking (`-sMAIN_MODULE`
 / `-sSIDE_MODULE`) add code-size and runtime overhead and should be avoided
 unless runtime plugin loading is strictly required.
 
-## 6. Porting Existing C/C++ Libraries and Build Integration
+## 6. Porting existing C/C++ libraries and build integration
 
 When integrating C/C++ compilation into a web application project, wire the
 `emcc` / `em++` build into the project's build pipeline (such as the `"build"`
@@ -207,7 +207,7 @@ artifacts before bundling.
 
 When building third-party C/C++ libraries with existing build systems:
 
-### CMake Projects
+### CMake projects
 
 Wrap `cmake` and `make` with `emcmake` and `emmake`:
 
@@ -217,7 +217,7 @@ emcmake cmake .. -DCMAKE_BUILD_TYPE=Release
 emmake make
 ```
 
-### Autoconf / Make Projects
+### Autoconf / Make projects
 
 Use `emconfigure` to configure cross-compilation toolchain targets and disable
 shared libraries:

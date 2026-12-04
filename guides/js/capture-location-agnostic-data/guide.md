@@ -5,7 +5,7 @@ web-feature-ids:
   - temporal
 ---
 
-# Capturing Location-Agnostic Data and Partial Dates with Temporal
+# Capturing location-agnostic data and partial dates with Temporal
 
 Recording chronological data that should remain identical regardless of the viewer's location—such as birthdates, daily alarms, credit card expirations, or monthly billing cycles—has historically been error-prone with the legacy `Date` object. Because a `Date` always represents a specific instant in time and is displayed using the viewer's local time zone, saving a date like `"1990-01-01"` can result in users west of UTC seeing `"1989-12-31"`, while modeling partial dates (like a month-only card expiry) forces arbitrary placeholder days that cause overflow bugs.
 
@@ -19,7 +19,7 @@ The `Temporal` API provides a family of location-agnostic **"Plain" types** that
 | `Temporal.PlainMonthDay` | Month and day without a year | Recurring annual birthdays, anniversaries, fixed holidays |
 | `Temporal.PlainYearMonth` | Year and month without a day | Credit card expirations (`2027-12`), monthly billing periods |
 
-## How to Implement
+## How to implement
 
 1. **Choose the narrowest `Temporal.Plain*` type that matches your data**:
    - Use `Temporal.PlainDate.from()` for full calendar dates and `Temporal.PlainTime.from()` for wall-clock times.
@@ -29,7 +29,7 @@ The `Temporal` API provides a family of location-agnostic **"Plain" types** that
 2. **Note the `calendar` parameter when constructing Plain types**: ISO 8601 (`'iso8601'`) is the default calendar when parsing ISO strings or constructing with `PlainDate.from({ year, month, day })`. When constructing `PlainMonthDay` or `PlainYearMonth` from property bags—or when working with non-ISO calendars—pass `calendar` explicitly (e.g., `{ month: 10, day: 31, calendar: 'iso8601' }`).
 3. **Use `.add()` with `overflow` options for recurring calendar intervals**: Calling `plainDate.add({ months: 1 })` defaults to `{ overflow: 'constrain' }`, clamping month-end dates like Jan 31 to Feb 28/29. Pass `{ overflow: 'reject' }` when invalid target dates should throw a `RangeError` instead of clamping.
 
-### Example: Full Dates, Wall-Clock Times, and `PlainDateTime`
+### Example: Full dates, wall-clock times, and `PlainDateTime`
 
 ```javascript
 // 1. Parse a calendar date and a wall-clock time from input strings
@@ -49,7 +49,7 @@ console.log(localAppointment.toString()); // "1990-01-01T09:00:00"
 const { year, month, day } = birthdate;
 ```
 
-### Example: Partial Dates (`PlainMonthDay` and `PlainYearMonth`)
+### Example: Partial dates (`PlainMonthDay` and `PlainYearMonth`)
 
 ```javascript
 // Annual recurring event (no year component)
@@ -77,7 +77,7 @@ const currentMonth = today.toPlainYearMonth();
 const isExpired = Temporal.PlainYearMonth.compare(cardExpiry, currentMonth) < 0;
 ```
 
-### Example: Recurring Monthly Intervals (`overflow: 'constrain'` vs `'reject'`)
+### Example: Recurring monthly intervals (`overflow: 'constrain'` vs `'reject'`)
 
 ```javascript
 const billingStart = Temporal.PlainDate.from('2024-01-31');
@@ -94,7 +94,7 @@ try {
 }
 ```
 
-### Example: Interoperating with Legacy `Date`
+### Example: Interoperating with legacy `Date`
 
 A legacy `Date` is a timestamp (an instant), not a calendar date. Storing `"1990-01-01"` as a `Date` forces you to pick *some* instant (typically midnight UTC), and reading it back in a time zone west of UTC yields `"31/12/1989"`. If a library or API still requires a `Date`, convert explicitly through `Temporal.Instant` rather than building ISO strings by hand:
 
@@ -117,7 +117,7 @@ const viewedDate = Temporal.Instant.fromEpochMilliseconds(legacyDate.getTime())
 console.log(viewedDate.equals(birthdate)); // false: the calendar date drifted to 1989-12-31
 ```
 
-## Strategic Implementation & Best Practices
+## Strategic implementation & best practices
 
 - **DO** use `Temporal.PlainDate` for full calendar dates, `Temporal.PlainTime` for wall-clock times, `Temporal.PlainDateTime` for local date-time pairs without a zone, `Temporal.PlainMonthDay` for recurring annual dates, and `Temporal.PlainYearMonth` for year-month expirations or billing periods.
 - **DO NOT** perform arithmetic directly on `Temporal.PlainMonthDay`; convert it to a `Temporal.PlainDate` first via `.toPlainDate({ year })` because month lengths vary by year.
@@ -129,6 +129,6 @@ console.log(viewedDate.equals(birthdate)); // false: the calendar date drifted t
 - **DO** identify time zones by IANA name (e.g., `America/New_York`) and never by a fixed UTC offset. Offsets change with daylight saving time and legislation, so labels like `"UTC-5"` become wrong for part of the year.
 - **DO** remember that `Temporal` objects are **immutable**. Methods like `.add()`, `.subtract()`, or `.with()` always return a new instance with a new reference rather than mutating the original object in place, making them safe to store directly in reactive UI state.
 
-## Fallback Strategy
+## Fallback strategy
 
 {{ FEATURE_FALLBACKS("temporal") }}

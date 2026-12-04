@@ -16,7 +16,7 @@ The **Email Verification API** (client-side HTML extension) and **Email Verifica
 3. The browser binds the EVT to the relying party's origin and session `nonce` in a **Key Binding JWT (KB-JWT)** signed with an ephemeral browser key pair (`EVT + KB-JWT`), populates the hidden input, and submits the form.
 4. The relying party's backend verifies the cryptographic chain and, if valid, skips the email OTP or magic link step.
 
-## 1. Enable the Origin Trial and Render the Verification Form
+## 1. Enable the Origin Trial and render the verification form
 
 To participate as a verifying site (relying party):
 
@@ -52,7 +52,7 @@ To participate as a verifying site (relying party):
 </form>
 ```
 
-## 2. Verify the Submitted Token on the Server
+## 2. Verify the submitted token on the server
 
 When the form is submitted, treat the `token` field as untrusted input. Atomically read and delete the expected `nonce` from your server-side session store on receipt. If the `token` field is empty (for example, in browsers that do not support EVP or when the user is signed out of their email provider) or if verification fails, fall back immediately to your standard email OTP or magic link flow:
 

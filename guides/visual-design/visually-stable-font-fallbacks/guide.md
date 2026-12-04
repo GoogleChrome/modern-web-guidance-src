@@ -5,7 +5,7 @@ web-feature-ids:
   - font-size-adjust
 ---
 
-# Visually Stable Font Fallbacks
+# Visually stable font fallbacks
 
 When web fonts load, they often replace a fallback font that has different dimensions, even if both are set to the same `font-size`. This causes "layout shift" (Cumulative Layout Shift) and can make text illegible if the fallback's lowercase letters (x-height) are significantly different than the preferred font.
 

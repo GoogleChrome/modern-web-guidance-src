@@ -5,19 +5,19 @@ description: Action-oriented guidelines for modern HTML architecture, semantics,
 
 # HTML
 
-## Table of Contents
+## Table of contents
 
-1. Fundamental Semantics and Validation
-2. Content Grouping and Attribution
-3. Resource Prioritization and Performance
-4. Native Overlays: Dialogs and Popovers
-5. Disclosures: Details and Summary
-6. Focus Boundaries and Visibility
-7. HTML APIs and Forms Grouping
-8. Native Media Elements
-9. Dynamic Styles and Interactivity
+1. Fundamental semantics and validation
+2. Content grouping and attribution
+3. Resource prioritization and performance
+4. Native overlays: Dialogs and popovers
+5. Disclosures: Details and summary
+6. Focus boundaries and visibility
+7. HTML APIs and forms grouping
+8. Native media elements
+9. Dynamic styles and interactivity
 
-## 1. Fundamental Semantics and Validation
+## 1. Fundamental semantics and validation
 
 ### Guidelines
 
@@ -43,7 +43,7 @@ description: Action-oriented guidelines for modern HTML architecture, semantics,
 - **DON'T** disable page zooming capabilities.
 - **DON'T** use more than one `banner`, `main`, or `contentinfo` landmark per page
 
-### Code Example
+### Code example
 
 ```html
 <!DOCTYPE html>
@@ -82,7 +82,7 @@ description: Action-oriented guidelines for modern HTML architecture, semantics,
 </html>
 ```
 
-## 2. Content Grouping and Attribution
+## 2. Content grouping and attribution
 
 ### Guidelines
 
@@ -99,7 +99,7 @@ description: Action-oriented guidelines for modern HTML architecture, semantics,
 - **DON'T** use `<figure>` for every single image; use it only when a caption is required or when the content is a distinct, referenced unit.
 - **DON'T** use `<pre>` without `<code>` for code blocks; `<pre>` alone only preserves formatting but doesn't convey that the content is a computer language.
 
-### Code Example
+### Code example
 
 ```html
 <!-- Quote with attribution using Figure -->
@@ -140,7 +140,7 @@ description: Action-oriented guidelines for modern HTML architecture, semantics,
 <p>To initialize the project, run the <code>npm install</code> command.</p>
 ```
 
-## 3. Resource Prioritization and Performance
+## 3. Resource prioritization and performance
 
 ### Guidelines
 
@@ -154,7 +154,7 @@ description: Action-oriented guidelines for modern HTML architecture, semantics,
 - **DON'T** apply `loading="lazy"` to above-the-fold or hero images. This delays LCP.
 - **DON'T** overuse `fetchpriority="high"`; prioritization is a zero-sum mechanism. Use `fetchpriority="low"` to demote non-critical trackers or later carousel items.
 
-### Code Example
+### Code example
 
 ```html
 <!-- High-priority hero image with responsive sizes -->
@@ -208,7 +208,7 @@ description: Action-oriented guidelines for modern HTML architecture, semantics,
 >
 ```
 
-## 4. Native Overlays: Dialogs and Popovers
+## 4. Native overlays: Dialogs and popovers
 
 ### Guidelines
 
@@ -222,7 +222,7 @@ See {{ GUIDE_REF("declarative-dialog-popover-control") }} for more info on fallb
 - **DON'T** use `show()` for modals where keyboard traps are expected (use `showModal()`).
 - **DON'T** call `showModal()` on elements possessing a `popover` attribute (they are mutually exclusive programmatic states). However, `<dialog popover="auto">` is a valid declarative architecture to combine dialog semantics with light-dismiss mechanics.
 
-### Code Example
+### Code example
 
 ```html
 <!-- Popover (No JS required for toggle) -->
@@ -256,7 +256,7 @@ See {{ GUIDE_REF("declarative-dialog-popover-control") }} for more info on fallb
 </script>
 ```
 
-### Native UI Overlay & Disclosure Matrix
+### Native UI overlay & disclosure matrix
 
 | Feature | Modality | Focus | Dismiss Mechanism | Use Case |
 | :--- | :--- | :--- | :--- | :--- |
@@ -266,7 +266,7 @@ See {{ GUIDE_REF("declarative-dialog-popover-control") }} for more info on fallb
 
 **Heuristic Rule**: Use `<dialog>` for interruptions requiring user action, `popover` for transient info, and `<details>` for inline content expansion.
 
-## 5. Disclosures: Details and Summary
+## 5. Disclosures: Details and summary
 
 ### Guidelines
 
@@ -282,7 +282,7 @@ See {{ GUIDE_REF("declarative-dialog-popover-control") }} for more info on fallb
 - **DON'T** use the `title` attribute to create tooltip effects, as these cannot be accessed using a keyboard. Instead, use accessible tooltip patterns that can be triggered using a keyboard, and are consistently announced by screen readers.
 - **DON'T** provide text alternatives for custom state indicator icons (implemented using `<img>` or `<svg>` elements), as state should be communicated by the `<summary>` element, and a text alternative would duplicate this information
 
-### Code Example
+### Code example
 
 ```html
 <!-- Exclusive Accordion Set -->
@@ -298,7 +298,7 @@ See {{ GUIDE_REF("declarative-dialog-popover-control") }} for more info on fallb
 </section>
 ```
 
-## 6. Focus Boundaries and Visibility
+## 6. Focus boundaries and visibility
 
 ### Guidelines
 
@@ -313,7 +313,7 @@ See {{ GUIDE_REF("declarative-dialog-popover-control") }} for more info on fallb
 - **DON'T** alter focus flow using CSS properties (`flex-flow: row-reverse`, `order`) without aligning the DOM structure.
 - **DON'T** use `node.focus({ preventScroll: true })` without usability validation; it can hide the focused element off-screen.
 
-### Code Example
+### Code example
 
 ```html
 <!-- De-tabbing a background app shell while custom drawer is open -->
@@ -333,7 +333,7 @@ See {{ GUIDE_REF("declarative-dialog-popover-control") }} for more info on fallb
 }
 ```
 
-## 7. HTML APIs and Forms Grouping
+## 7. HTML APIs and forms grouping
 
 ### Guidelines
 
@@ -348,7 +348,7 @@ See {{ GUIDE_REF("forms") }} for more details on creating modern web forms.
 - **DON'T** use `autocomplete="off"` on credential, address, payment, or contact fields. Browsers and password managers ignore it there by design. Use a specific token instead (`autocomplete="email"`, `"street-address"`, `"cc-number"`, etc.).
 - **DON'T** use `autocomplete="off"` unless handling highly sensitive tracking tokens (violates standard password manager overrides). Use standard inputs `type="email"`, `type="tel"`.
 
-### Code Example
+### Code example
 
 ```html
 <form>
@@ -364,7 +364,7 @@ See {{ GUIDE_REF("forms") }} for more details on creating modern web forms.
 </form>
 ```
 
-## 8. Native Media Elements
+## 8. Native media elements
 
 ### Guidelines
 
@@ -377,7 +377,7 @@ See {{ GUIDE_REF("forms") }} for more details on creating modern web forms.
 - **DON'T** apply `role="none"` or `aria-hidden="true"` to focusable elements (such as embedded interactive `<iframe>` components). Hiding elements from the assistive technology tree while leaving them accessible to sequential keyboard navigation violates core accessibility heuristics. The background video exception holds solely because omitting the `controls` attribute renders the `<video>` element fully non-focusable.
 - **DON'T** automatically play audio when a page is opened, unless there is an accessible stop or pause control, or a way to change the volume of the audio, independent from the operating system's volume level, as to adhere to WCAG 1.4.2 Audio Control, Level A.
 
-### Code Example
+### Code example
 
 ```html
 <video 
@@ -392,7 +392,7 @@ See {{ GUIDE_REF("forms") }} for more details on creating modern web forms.
 </video>
 ```
 
-## 9. Dynamic Styles and Interactivity
+## 9. Dynamic styles and interactivity
 
 ### Guidelines
 
@@ -403,7 +403,7 @@ See {{ GUIDE_REF("forms") }} for more details on creating modern web forms.
 - **DON'T** use inline event handlers (e.g., `onclick`). Trigger actions using `addEventListener()`.
 - **DON'T** convey state, interaction, or information using color alone.
 
-### Code Example
+### Code example
 
 ```html
 <body>

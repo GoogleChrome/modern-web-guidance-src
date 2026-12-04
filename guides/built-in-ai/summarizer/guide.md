@@ -11,18 +11,18 @@ The **Summarizer API** allows web developers to offer local, AI-powered text dis
 
 ---
 
-## Getting Started
+## Getting started
 
 The Summarizer API is available starting in **Chrome and Edge 138**. It requires a one-time model download of Gemini Nano or Phi (respectively).
 
-### Hardware & Software Requirements
+### Hardware & software requirements
 
 - **OS**: Windows 10/11, macOS 13+, Linux, or ChromeOS (Chromebook Plus).
 - **Storage**: 22GB free space for the profile volume.
 - **RAM/CPU**: 16GB+ RAM and 4+ CPU cores.
 - **VRAM**: 4GB+ (if using GPU).
 
-### Model Download and Availability
+### Model download and availability
 
 Check if the model is ready, needs downloading, or is unavailable. 
 
@@ -59,7 +59,7 @@ if (availability === 'available') {
 }
 ```
 
-## API Functions & Configuration
+## API functions & configuration
 
 When creating a summarizer via `Summarizer.create(options)`, you can customize
 the output:
@@ -71,7 +71,7 @@ the output:
 | `length`     | `short`, `medium`, `long`                  | Target length (e.g., 1 vs 5 sentences). |
 | `preference` | `auto`, `speed`, `capability`              | Balances latency vs. quality.           |
 
-### Example Configuration
+### Example configuration
 
 ```javascript
 const options = {
@@ -86,7 +86,7 @@ if (navigator.userActivation.isActive) {
 }
 ```
 
-### Language Support
+### Language support
 
 You can specify expected languages to ensure the browser can handle the specific
 summary request.
@@ -101,9 +101,9 @@ const summarizer = await Summarizer.create({
 
 **MANDATORY:** if the output language is different from the overall page language, you **MUST** apply the `lang` attribute to the container element for the summary, and set its value to match the BCP 47 language code set using the `outputLanguage` property.
 
-## Summarization Methods
+## Summarization methods
 
-### 1. Batch Summarization
+### 1. Batch summarization
 
 Processes the entire text at once and returns the result.
 
@@ -115,7 +115,7 @@ const summary = await summarizer.summarize(longText, {
 console.log(summary);
 ```
 
-### 2. Stream Summarization
+### 2. Stream summarization
 
 Returns results in real-time as the model generates them, providing a more
 responsive UI.
@@ -127,7 +127,7 @@ for await (const chunk of stream) {
 }
 ```
 
-## Security and Permissions
+## Security and permissions
 
 - **Data Privacy**: No data is sent to Google; processing happens on the local
   device.
@@ -140,7 +140,7 @@ for await (const chunk of stream) {
 
 - **Web Workers**: Currently not supported.
 
-## Fallback Strategy
+## Fallback strategy
 
 {{ BASELINE_STATUS("summarizer") }}
 

@@ -18,6 +18,6 @@ describe("getGuide", () => {
   it("should retrieve category skill when category name is provided", async () => {
     const guide = await getGuide("forms");
     assert.ok(guide);
-    assert.ok(guide.includes("Semantic Structure and Form Element"));
+    assert.ok(guide.includes("Semantic structure and form element"));
   });
 });

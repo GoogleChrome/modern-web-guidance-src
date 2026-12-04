@@ -10,25 +10,25 @@ web-feature-ids:
   - transition-behavior
 ---
 
-# Animate Elements To and From Top Layer
+# Animate elements to and from top layer
 
 Elements that render in the "top layer" (like `<dialog>`, elements with the `popover` attribute, or tooltips) have historically been difficult to animate because they toggle between `display: none` and a visible state. Modern CSS provides `@starting-style`, `transition-behavior: allow-discrete`, and the `overlay` property to enable smooth entry and exit transitions for these elements. Note that native CSS nesting is used in the examples below.
 
 ## Implementation
 
-### 1. Enable Discrete Transitions
+### 1. Enable discrete transitions
 
 To animate the `display` property, you must set `transition-behavior: allow-discrete`. This allows the element to remain visible during its exit transition. If using the `transition` shorthand, place `transition-behavior: allow-discrete` afterward so the shorthand does not reset it.
 
-### 2. The `overlay` Property
+### 2. The `overlay` property
 
 When an element moves in or out of the top layer, it must transition the `overlay` property. This ensures the element stays in the top layer for the duration of the animation, preventing it from being clipped by other elements or the viewport prematurely.
 
-### 3. Entry Animations with `@starting-style`
+### 3. Entry animations with `@starting-style`
 
 Use the `@starting-style` at-rule to define the styles an element should transition *from* when it is first rendered or its `display` changes from `none`.
 
-### 4. Animating the Backdrop
+### 4. Animating the backdrop
 
 The `::backdrop` pseudo-element can be animated similarly by applying transitions to its own properties.
 
@@ -102,7 +102,7 @@ dialog[open]::backdrop,
 }
 ```
 
-## Constraints & Accessibility
+## Constraints & accessibility
 
 - **MANDATORY**: Include `overlay` in your `transition` list for any element moving into or out of the top layer.
 - **MANDATORY**: Use `transition-behavior: allow-discrete` when transitioning `display` and `overlay`.

@@ -5,15 +5,15 @@ web-feature-ids:
   - languagemodel
 ---
 
-# Language Model
+# Language model
 
 The Prompt API allows developers to run natural language processing tasks directly in the browser using **Gemini Nano**. This built-in AI approach ensures user privacy, reduces server costs, and enables offline functionality.
 
-## 1. Getting Started and Hardware Requirements
+## 1. Getting started and hardware requirements
 
 The Prompt API is currently available in Chrome as of version 148 (Desktop) for Windows, macOS, Linux, and Chromebook Plus.
 
-### Hardware Prerequisites
+### Hardware prerequisites
 
 - **Storage**: 22 GB free space (for the initial profile and model).
 - **Memory/CPU**: 16 GB RAM and 4+ CPU cores.
@@ -55,11 +55,11 @@ if (availability === 'available') {
 
 Show the download progress in a `<progress>` element with an accessible name, not only in the console, and announce when the download finishes in a polite live region (WCAG 4.1.3 Status Messages). If the button that starts the download is hidden while it has focus, move focus to the download's status text (give it `tabindex="-1"`) (WCAG 2.4.3 Focus Order).
 
-## 2. Core Prompting Capabilities
+## 2. Core prompting capabilities
 
 Session examples in this section omit `session.destroy()` for brevity. Always call `session.destroy()` when a session is no longer needed to free device memory (see Section 5).
 
-### Basic and Streamed Output
+### Basic and streamed output
 
 For short responses, use `prompt()`. For longer content, use `promptStreaming()` to provide a more responsive UI.
 
@@ -93,7 +93,7 @@ Make the element that receives the output a polite live region that is in the pa
 
 **MANDATORY:** If the output language differs from the page language, set `lang` on the output element to the language declared in `expectedOutputs`, so screen readers pronounce it correctly (WCAG 3.1.2 Language of Parts).
 
-### Multimodal Input
+### Multimodal input
 
 The Prompt API supports text, audio, and visual inputs (images, canvas, video frames).
 
@@ -115,15 +115,15 @@ const response = await session.prompt([
 ]);
 ```
 
-## 3. Advanced Session Management
+## 3. Advanced session management
 
 Sessions allow the model to maintain context across multiple interactions.
 
-### Context and Quota
+### Context and quota
 
 Each session has a maximum token limit. You can monitor usage via `session.contextUsage` and `session.contextWindow`. If the window overflows, the oldest messages (except the system prompt) are dropped.
 
-### Cloning Sessions
+### Cloning sessions
 
 Cloning is efficient for starting parallel conversations that share the same initial context (like a "system" personality) without re-initializing.
 
@@ -146,7 +146,7 @@ branchB.destroy();
 mainSession.destroy();
 ```
 
-### Restoring Past Sessions
+### Restoring past sessions
 
 While a native "restore" feature is in development, you can recreate a session by feeding previous history into `initialPrompts`.
 
@@ -160,11 +160,11 @@ const session = await LanguageModel.create({
 });
 ```
 
-## 4. Structured Output with JSON Schema
+## 4. Structured output with JSON Schema
 
 To prevent the model from adding "chatter" (e.g., "Sure, here is your JSON:"), use a **JSON Schema** via the `responseConstraint` field. This ensures the output is valid JSON that can be parsed immediately.
 
-### Example: Sentiment Classification
+### Example: Sentiment classification
 
 ```javascript
 // Pass the schema as a plain object — do not JSON.stringify() it first.
@@ -186,7 +186,7 @@ const data = JSON.parse(result);
 console.log(data.rating); // 5
 ```
 
-### Constraints and Prefixes
+### Constraints and prefixes
 
 You can guide the model further by prefilling the assistant's response using `prefix: true`.
 
@@ -197,7 +197,7 @@ const character = await session.prompt([
 ]);
 ````
 
-## 5. Best Practices and Safety
+## 5. Best practices and safety
 
 - **Resource Cleanup**: Always call `session.destroy()` when a conversation is finished to free up memory.
 - **Output Safety**: Model output is untrusted. Always write results to `textContent`, not `innerHTML`, to prevent XSS injection from malicious model output.
@@ -209,7 +209,7 @@ const character = await session.prompt([
 
 By combining structured outputs with robust session management, developers can build complex, stateful AI applications that run entirely on the user's device.
 
-### Dos and Don'ts
+### Dos and don'ts
 
 For the full detailed list of dos and don'ts, see https://developer.chrome.com/docs/ai/built-in-ai-dos-donts.md.txt. Below is the gist:
 

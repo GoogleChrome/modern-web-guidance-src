@@ -139,7 +139,7 @@ When a page repeats copyable elements (code blocks, list rows, token or ID cells
 
 ## Fallbacks and browser support
 
-### Invoker Commands
+### Invoker commands
 
 {{ BASELINE_STATUS("invoker-commands") }}
 
@@ -162,7 +162,7 @@ if (!('CommandEvent' in window)) {
 
 Register only one of the two paths so a click never copies twice.
 
-### Async Clipboard
+### Async clipboard
 
 {{ BASELINE_STATUS("async-clipboard", "api.Clipboard.writeText") }}
 

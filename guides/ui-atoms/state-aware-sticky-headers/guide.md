@@ -7,13 +7,13 @@ sources:
   - https://webstatus.dev/features/container-scroll-state-queries
 ---
 
-# State-Aware Sticky Headers
+# State-aware sticky headers
 
 Sticky headers are a common UI pattern, but they often need to change their appearance when they become "stuck" to maintain readability or save space. Traditional solutions required JavaScript scroll listeners, which can cause performance issues. Modern CSS allows you to handle this natively using **Scroll State Queries**.
 
-## Implementation Steps
+## Implementation steps
 
-### 1. Create the Sticky Container
+### 1. Create the sticky container
 You need a container that will act as the sticky element and the container for the scroll state query.
 
 ```html
@@ -30,7 +30,7 @@ You need a container that will act as the sticky element and the container for t
 </div>
 ```
 
-### 2. Apply CSS for Sticky Behavior and Container Type
+### 2. Apply CSS for sticky behavior and container type
 Set `container-type: scroll-state` on the `position: sticky` element, not on its scrollable ancestor. Always specify a `container-name`, since these queries may be nested and unnamed containers will collide. You can also combine it with size queries, e.g., `container-type: scroll-state inline-size`.
 
 ```css
@@ -63,7 +63,7 @@ html {
 ```
 
 
-### 3. Target the Stuck State
+### 3. Target the stuck state
 Use the `@container scroll-state(...)` query to apply styles when the header is stuck.
 
 ```css
@@ -79,7 +79,7 @@ Use the `@container scroll-state(...)` query to apply styles when the header is 
 
 **Tip:** You can also use logical properties like `stuck: block-start` or `stuck: inline-start` to better support internationalization (i18n) and right-to-left (RTL) layouts by querying flow-relative edges rather than physical ones.
 
-### Notes on Dimension Changes
+### Notes on dimension changes
 
 Without scroll anchoring disabled, changing layout-affecting properties (height, padding, font-size) when stuck can cause visual flickering. Scroll anchoring on the in-flow content below the sticky element adjusts the scroll offset to compensate for the layout change, which pushes the element back out of its stuck position and triggers an oscillation.
 
