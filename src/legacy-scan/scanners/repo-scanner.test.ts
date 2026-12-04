@@ -372,6 +372,8 @@ void test('scanRepoFiles: batched streaming, Project rotation, maxFiles, package
     assert.equal(isPathWithinRoot(resolve('/etc/passwd'), repo), false);
     assert.equal(isPathWithinRoot(resolve(repo, '..'), repo), false);
     assert.equal(isPathWithinRoot(resolve('/repo/a'), resolve('/')), true);
+    assert.equal(isPathWithinRoot('/repo', '/repo/'), true);
+    assert.equal(isPathWithinRoot('/repo/../etc/passwd', '/repo'), false);
   });
 
   await t.test('git mode skips tracked symlinks, untracked symlinks, and external directory symlinks', async () => {

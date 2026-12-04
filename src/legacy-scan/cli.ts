@@ -1,10 +1,11 @@
-import { readFile, stat } from 'node:fs/promises';
-import { basename, posix, relative, resolve } from 'node:path';
+import { lstat, readFile, realpath, stat } from 'node:fs/promises';
+import { basename, dirname, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, styleText } from 'node:util';
 import { QUALIFIED_RULES } from './rules/index.ts';
 import {
   DEFAULT_MAX_FILES,
+  isPathWithinRoot,
   MAX_SOURCE_FILE_BYTES,
   resolveMaxFiles,
   scanFiles,
@@ -357,6 +358,69 @@ function groupFindingsByGuide(
     });
 }
 
+interface TargetBoundary {
+  readonly insideBaseCwd: boolean;
+  readonly boundaryRoot: string | null;
+}
+
+/**
+ * Resolves the containment boundary for `resolvedDir`:
+ * - Paths inside `cwd` (lexically or via symlinked `cwd` aliases) are anchored to `realBaseCwd`.
+ * - External directory targets become their own scan root (`realTarget`).
+ * - External file targets are anchored to their nearest non-symlinked enclosing `.git` root, or their real parent directory.
+ */
+async function resolveTargetBoundary(
+  resolvedDir: string,
+  resolvedBaseCwd: string,
+  realBaseCwd: string | null,
+  realTarget: string,
+  isDirectory: boolean,
+): Promise<TargetBoundary> {
+  if (
+    isPathWithinRoot(resolvedDir, resolvedBaseCwd) ||
+    (isDirectory && realBaseCwd !== null && realTarget === realBaseCwd)
+  ) {
+    return { insideBaseCwd: true, boundaryRoot: realBaseCwd };
+  }
+  if (isDirectory && realBaseCwd === null) {
+    return { insideBaseCwd: false, boundaryRoot: realTarget };
+  }
+
+  let enclosingGitRoot: string | null = null;
+  let dir = dirname(resolvedDir);
+  while (true) {
+    if (realBaseCwd !== null) {
+      const realDir = await realpath(dir).catch(() => null);
+      if (realDir === realBaseCwd) {
+        return { insideBaseCwd: true, boundaryRoot: realBaseCwd };
+      }
+    }
+    if (!isDirectory) {
+      const dirLstat = await lstat(dir).catch(() => null);
+      if (dirLstat && !dirLstat.isSymbolicLink()) {
+        const gitStat = await lstat(join(dir, '.git')).catch(() => null);
+        if (gitStat) {
+          const realGitRoot = await realpath(dir).catch(() => null);
+          if (realGitRoot && (enclosingGitRoot === null || !isPathWithinRoot(realTarget, realGitRoot))) {
+            enclosingGitRoot = realGitRoot;
+          }
+        }
+      }
+    }
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+
+  if (isDirectory) {
+    return { insideBaseCwd: false, boundaryRoot: realTarget };
+  }
+  return {
+    insideBaseCwd: false,
+    boundaryRoot: enclosingGitRoot ?? (await realpath(dirname(resolvedDir)).catch(() => null)),
+  };
+}
+
 /**
  * Deterministic CLI runner for modern-web-guidance legacy-scan.
  * Supports human-readable output, --json structured output, --guide filtering, and --max-files cap.
@@ -392,6 +456,7 @@ export async function runLegacyScanCli(
   const includeDocsAndTests = Boolean(parsed.values['include-docs-and-tests']);
   const targets = (parsed.positionals.length > 0 ? parsed.positionals : ['.']).map((p) => p || '.');
   const baseCwd = options?.cwd ?? process.cwd();
+  const resolvedBaseCwd = resolve(baseCwd);
 
   const rawMaxFiles = parsed.values['max-files'];
   let effectiveMaxFiles: number;
@@ -418,13 +483,24 @@ export async function runLegacyScanCli(
   const activeRuleCount = activeRules.length;
   const activeGuideCount = new Set(activeRules.map((r) => r.guideId)).size;
 
-  /** Resolved absolute path -> target, in the order given, without exact repeats. */
-  const uniqueTargets = new Map<string, { readonly path: string; readonly isFile: boolean }>();
+  const realBaseCwd = await realpath(resolvedBaseCwd).catch(() => null);
+  /** Real target path -> validated target metadata, in the order given, deduplicated across aliases. */
+  const uniqueTargets = new Map<
+    string,
+    {
+      readonly path: string;
+      readonly resolved: string;
+      readonly realTarget: string;
+      readonly isFile: boolean;
+      readonly insideBaseCwd: boolean;
+    }
+  >();
   for (const path of targets) {
-    const resolved = resolve(baseCwd, path);
-    if (uniqueTargets.has(resolved)) continue;
-    const targetStat = await stat(resolved).catch(() => null);
-    if (!targetStat) {
+    const resolved = resolve(resolvedBaseCwd, path);
+    const targetLstat = await lstat(resolved).catch(() => null);
+    const realTarget = targetLstat ? await realpath(resolved).catch(() => null) : null;
+    const targetStat = realTarget ? await stat(realTarget).catch(() => null) : null;
+    if (!targetLstat || !realTarget || !targetStat) {
       return errorCliResult(`Target path not found: ${path}`, isJson, targets);
     }
     if (!targetStat.isFile() && !targetStat.isDirectory()) {
@@ -433,7 +509,27 @@ export async function runLegacyScanCli(
     if (targetStat.isFile() && targetStat.size > MAX_SOURCE_FILE_BYTES) {
       return errorCliResult(`Target file exceeds maximum size (${MAX_SOURCE_FILE_BYTES} bytes): ${path}`, isJson, targets);
     }
-    uniqueTargets.set(resolved, { path, isFile: targetStat.isFile() });
+    const { insideBaseCwd, boundaryRoot } = await resolveTargetBoundary(
+      resolved,
+      resolvedBaseCwd,
+      realBaseCwd,
+      realTarget,
+      targetStat.isDirectory(),
+    );
+    if (!boundaryRoot || !isPathWithinRoot(realTarget, boundaryRoot)) {
+      const msg = targetLstat.isSymbolicLink()
+        ? `Target symlink escapes scan root: ${path}`
+        : `Target path escapes scan root via symlink: ${path}`;
+      return errorCliResult(msg, isJson, targets);
+    }
+    if (uniqueTargets.has(realTarget)) continue;
+    uniqueTargets.set(realTarget, {
+      path,
+      resolved,
+      realTarget,
+      isFile: targetStat.isFile(),
+      insideBaseCwd,
+    });
   }
   const targetPaths = [...uniqueTargets.values()].map((t) => t.path);
   const isMultiTarget = targetPaths.length > 1;
@@ -448,26 +544,40 @@ export async function runLegacyScanCli(
   const scannedExplicitFiles = new Set<string>();
 
   /**
-   * Scans one target. With several targets, finding paths are rewritten relative to cwd
-   * (absolute when outside it) so that they stay distinct across targets.
+   * Scans one target from its resolved `realTarget`. With several targets, finding paths are
+   * rewritten relative to cwd (absolute when outside it) so that they stay distinct across targets.
    */
-  const scanTarget = async (resolved: string, isFile: boolean): Promise<ScanFinding[]> => {
+  const scanTarget = async (
+    target: {
+      readonly resolved: string;
+      readonly realTarget: string;
+      readonly isFile: boolean;
+      readonly insideBaseCwd: boolean;
+    },
+  ): Promise<ScanFinding[]> => {
+    const { resolved, realTarget, isFile, insideBaseCwd } = target;
     const absolute = resolved.replace(/\\/g, '/');
-    const rel = relative(baseCwd, resolved).replace(/\\/g, '/');
-    const isOutsideCwd = rel === '..' || rel.startsWith('../');
+    const rel = !insideBaseCwd
+      ? ''
+      : isPathWithinRoot(resolved, resolvedBaseCwd)
+        ? relative(resolvedBaseCwd, resolved).replace(/\\/g, '/')
+        : realBaseCwd
+          ? relative(realBaseCwd, realTarget).replace(/\\/g, '/')
+          : '';
+    const isOutsideCwd = !insideBaseCwd;
     if (isFile) {
-      const content = await readFile(resolved, 'utf8');
-      const fileKey = rel && !isOutsideCwd ? rel : basename(resolved);
+      const content = await readFile(realTarget, 'utf8');
+      const fileKey = rel || basename(resolved);
       const stats: RepoScanStats = {};
       const fileFindings = scanFiles(new Map([[fileKey, content]]), activeRules, {
         includeDocsAndTests: true,
         stats,
       });
-      if (stats.scannedFileCount) scannedExplicitFiles.add(resolved);
+      if (stats.scannedFileCount) scannedExplicitFiles.add(realTarget);
       if (!isMultiTarget || !isOutsideCwd) return fileFindings;
       return fileFindings.map((f) => ({ ...f, file: absolute }));
     }
-    const dirFindings = await scanRepoFiles(resolved, activeRules, {
+    const dirFindings = await scanRepoFiles(realTarget, activeRules, {
       maxFiles: effectiveMaxFiles,
       includeDocsAndTests,
       multiRoot,
@@ -481,8 +591,8 @@ export async function runLegacyScanCli(
   /** Findings already reported by an earlier target; overlapping targets can scan the same file. */
   const seenFindings = new Set<string>();
   const findingKey = (f: ScanFinding): string => `${f.file}\0${f.line}\0${f.ruleId}`;
-  for (const [resolved, { isFile }] of uniqueTargets) {
-    const targetFindings = await scanTarget(resolved, isFile);
+  for (const target of uniqueTargets.values()) {
+    const targetFindings = await scanTarget(target);
     const newKeys: string[] = [];
     for (const f of targetFindings) {
       const key = findingKey(f);
