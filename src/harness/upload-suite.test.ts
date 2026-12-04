@@ -5,7 +5,8 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { spawnSync } from 'child_process';
-import { reconcileAndUploadManifest, uploadDirectory } from './upload-suite.ts';
+import { IdempotencyStrategy, Storage } from '@google-cloud/storage';
+import { createStorageOptions, reconcileAndUploadManifest, uploadDirectory } from './upload-suite.ts';
 import { generateExportHtml } from './lib/trajectory-export.ts';
 import { generateTransientPackage } from './run-suite.ts';
 
@@ -96,6 +97,83 @@ describe('uploadDirectory fail-closed & staging guard', () => {
       );
       assert.strictEqual(uploadCalls, 0);
     });
+  });
+
+  test('bounds default upload concurrency to 16, sets chunkSize for >=5 MiB files, and uploads evals.json last', async () => {
+    await withTempDir(async (dir) => {
+      const runDir = path.join(dir, '1', 'guide-a', 'task', 'guided');
+      fs.mkdirSync(runDir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'evals.json'), '{"results":{}}', 'utf8');
+      for (let i = 0; i < 19; i++) {
+        fs.writeFileSync(path.join(runDir, `file-${i}.txt`), `ok ${i}\n`, 'utf8');
+      }
+      fs.writeFileSync(path.join(runDir, 'large-session.bin'), Buffer.alloc(5 * 1024 * 1024));
+
+      let inFlight = 0;
+      let maxInFlight = 0;
+      let primaryFinished = 0;
+      let primaryFinishedWhenEvalsStarted = -1;
+      const recordedOpts = new Map<string, { resumable?: boolean; chunkSize?: number }>();
+
+      const fakeBucket = {
+        async upload(_localPath: string, opts: { destination: string; resumable?: boolean; chunkSize?: number }) {
+          recordedOpts.set(opts.destination, { resumable: opts.resumable, chunkSize: opts.chunkSize });
+          if (opts.destination === 'suite-cap/evals.json') {
+            primaryFinishedWhenEvalsStarted = primaryFinished;
+          }
+          inFlight++;
+          maxInFlight = Math.max(maxInFlight, inFlight);
+          try {
+            await new Promise(resolve => setTimeout(resolve, 10));
+            if (opts.destination !== 'suite-cap/evals.json') {
+              primaryFinished++;
+            }
+          } finally {
+            inFlight--;
+          }
+        },
+      };
+
+      const stats = await uploadDirectory(fakeBucket, dir, 'suite-cap', false, { extraSecrets: [] });
+
+      assert.strictEqual(stats.uploaded, 21);
+      assert.strictEqual(maxInFlight, 16);
+      assert.strictEqual(primaryFinishedWhenEvalsStarted, 20);
+      assert.deepEqual(recordedOpts.get('suite-cap/1/guide-a/task/guided/file-0.txt'), { resumable: false, chunkSize: undefined });
+      assert.deepEqual(recordedOpts.get('suite-cap/1/guide-a/task/guided/large-session.bin'), { resumable: undefined, chunkSize: 8 * 1024 * 1024 });
+    });
+  });
+
+  test('does not upload evals.json when a primary file upload fails', async () => {
+    await withTempDir(async (dir) => {
+      const runDir = path.join(dir, '1', 'guide-a', 'task', 'guided');
+      fs.mkdirSync(runDir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'evals.json'), '{"results":{}}', 'utf8');
+      fs.writeFileSync(path.join(runDir, 'session-1.html'), '<html>ok</html>', 'utf8');
+
+      const uploaded: string[] = [];
+      const fakeBucket = {
+        async upload(_localPath: string, opts: { destination: string }) {
+          if (opts.destination.endsWith('session-1.html')) {
+            throw new Error('socket hang up');
+          }
+          uploaded.push(opts.destination);
+        },
+      };
+
+      await assert.rejects(
+        () => uploadDirectory(fakeBucket, dir, 'suite-fail', false, { extraSecrets: [] }),
+        /socket hang up/,
+      );
+      assert.deepEqual(uploaded, []);
+    });
+  });
+
+  test('configures GCS Storage with RetryAlways and maxRetries 3', () => {
+    const storage = new Storage(createStorageOptions());
+    assert.strictEqual(storage.retryOptions.autoRetry, true);
+    assert.strictEqual(storage.retryOptions.idempotencyStrategy, IdempotencyStrategy.RetryAlways);
+    assert.strictEqual(storage.retryOptions.maxRetries, 3);
   });
 });
 
