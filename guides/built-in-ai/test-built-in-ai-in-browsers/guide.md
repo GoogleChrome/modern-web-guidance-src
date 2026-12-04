@@ -28,10 +28,14 @@ Only test in a browser that ships the API you are checking:
 
 ## Set up the browser
 
-- **Chrome (Stable, Beta, Dev, Canary):** Launch with `--enable-features=OptimizationHints,OnDeviceAiDefaultEnabled`. With `chrome-devtools-mcp`, pass the flag with `--chrome-arg`. Puppeteer-based tools pass `--disable-features=OptimizationHints` by default, and Beta, Dev, and Canary turn off on-device AI in new profiles. Prefer Chrome Stable, Beta, Dev, or Canary when you need `create()` to run a real model.
+- **Chrome (Stable, Beta, Dev, Canary):** Launch with `--enable-features=OptimizationHints,OnDeviceAiDefaultEnabled`. With `chrome-devtools-mcp`, pass the flag with `--chrome-arg`. Puppeteer-based tools pass `--disable-features=OptimizationHints` by default, and Beta, Dev, and Canary turn off on-device AI in new profiles. When testing in Chrome, use Stable, Beta, Dev, or Canary rather than Chrome for Testing if you need `create()` to run a real model.
 - **Chrome for Testing:** Background component updates are off, so the on-device model manifest never loads and `availability()` and `create()` never settle. Pass `--chrome-for-testing-config=<file>` with a JSON file containing `"requiredComponents": ["Optimization Guide On DeviceModels Manifest"]` and a persistent `"requiredComponentsDir"`, plus `--enable-features=OptimizationHints,OnDeviceAiDefaultEnabled` and `--optimization-guide-performance-class=5`. This covers availability and download states only: `create()` still never settles. Don't list model components or use wildcards in `requiredComponents`; Chrome for Testing exits if they don't download within 5 minutes.
 - **Microsoft Edge (version 158 or later):** Use a dedicated automation profile. In that profile, open `edge://flags`, enable the flag for each API you test (for example **Prompt API** or **Summarizer API**), and restart. In Canary, Dev, and Beta, enabling one of these flags also turns on the **On-device AI** setting. `Translator` and `LanguageDetector` need no flag. Launch Edge with that profile; with `chrome-devtools-mcp`, set `--executablePath` to the Edge binary and `--userDataDir` to the profile directory. `edge://on-device-internals` must report a device performance class of **Medium** or higher.
 - **All browsers:** Keep a persistent user data directory (for example, don't use `chrome-devtools-mcp --isolated`). A fresh directory has no downloaded model, so every run downloads it again, and the language model is several GB. If `availability()` is unexpected, check `chrome://on-device-internals` or `edge://on-device-internals`.
+
+## Also test without flags
+
+Flags enable APIs that are not available with default browser settings. A successful test with flags enabled doesn't show that the API is available to all users. Also test with default settings, and check that the app's fallback works when the API is unavailable.
 
 ## Report the setup
 
