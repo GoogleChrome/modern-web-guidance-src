@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Localizable messages demo</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+    }
+
+    body {
+      max-width: 44rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
+    section {
+      border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+      border-radius: 0.5rem;
+      padding: 1rem 1.25rem;
+      margin-block: 1.25rem;
+    }
+
+    h1, h2 {
+      margin-block-start: 0;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .field {
+      display: grid;
+      gap: 0.25rem;
+      margin-block-end: 0.75rem;
+    }
+
+    input, select, button {
+      font: inherit;
+      padding: 0.35rem 0.6rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      font-size: 0.875rem;
+    }
+
+    .error {
+      color: #c62828;
+      min-height: 1.25rem;
+      margin: 0.25rem 0 0;
+      font-size: 0.9rem;
+    }
+
+    .status {
+      min-height: 1.25rem;
+      margin-block-start: 0.5rem;
+      font-weight: 500;
+    }
+
+    .notice {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 0.8rem;
+      border-radius: 0.375rem;
+      background: color-mix(in srgb, currentColor 8%, transparent);
+    }
+
+    .notice[hidden] {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="row" style="justify-content: space-between;">
+    <h1 id="page-title"></h1>
+    <label>
+      <span id="locale-label"></span>
+      <select id="locale-select">
+        <option value="en">English (en)</option>
+        <option value="zh-Hans">简体中文 (zh-Hans)</option>
+      </select>
+    </label>
+  </header>
+
+  <section aria-labelledby="homograph-heading">
+    <h2 id="homograph-heading"></h2>
+    <div class="row">
+      <button type="button" id="open-btn"></button>
+      <span class="badge" id="ticket-status"></span>
+    </div>
+    <div class="notice" id="open-notice" hidden>
+      <span id="open-notice-text"></span>
+      <button type="button" id="close-notice-btn" aria-label="">×</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="placeholders-heading">
+    <h2 id="placeholders-heading"></h2>
+    <div class="row">
+      <label class="field">
+        <span id="item-label"></span>
+        <input id="item-input" type="text" value="Q4 Report">
+      </label>
+      <label class="field">
+        <span id="source-label"></span>
+        <input id="source-input" type="text" value="Drafts">
+      </label>
+      <label class="field">
+        <span id="destination-label"></span>
+        <input id="destination-input" type="text" value="Shared">
+      </label>
+    </div>
+    <p id="transfer-preview"></p>
+
+    <div class="row">
+      <label>
+        <span id="item-type-label"></span>
+        <select id="item-type-select">
+          <option value="folder" id="type-folder-opt"></option>
+          <option value="file" id="type-file-opt"></option>
+        </select>
+      </label>
+      <strong id="delete-prompt"></strong>
+    </div>
+  </section>
+
+  <section aria-labelledby="richtext-heading">
+    <h2 id="richtext-heading"></h2>
+    <label class="field">
+      <span id="workspace-label"></span>
+      <input id="workspace-input" type="text" value="Acme <Design>">
+    </label>
+    <p id="terms-notice"></p>
+  </section>
+
+  <section aria-labelledby="form-heading">
+    <h2 id="form-heading"></h2>
+    <form id="transfer-form" novalidate>
+      <label class="field">
+        <span id="email-label"></span>
+        <input id="email-input" type="email" autocomplete="email" aria-describedby="email-error">
+      </label>
+      <p id="email-error" class="error"></p>
+      <button type="submit" id="submit-btn"></button>
+    </form>
+    <p id="status-announcement" class="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <script type="module">
+    // Message catalog with translator descriptions, distinct keys for homographs,
+    // complete patterns with named placeholders, per-type messages, and rich-text markers.
+    const catalogs = {
+      en: {
+        'page.title': { message: 'Localizable messages', description: 'Main heading of the demo page.' },
+        'locale.label': { message: 'Language:', description: 'Label for the locale selector.' },
+        'section.homographs': { message: 'Distinct keys for matching source text', description: 'Heading for the homograph example.' },
+        'action.openDocument': { message: 'Open', description: 'Button label that opens the selected document.' },
+        'status.ticketOpen': { message: 'Open', description: 'Status badge for an unresolved support ticket.' },
+        'notice.documentOpened': { message: 'Document opened.', description: 'Notice shown after clicking the Open button.' },
+        'dialog.closeLabel': { message: 'Close notice', description: 'Accessible name (aria-label) for the icon-only close button.' },
+        'section.placeholders': { message: 'Movable placeholders & per-type messages', description: 'Heading for the placeholder example.' },
+        'field.item': { message: 'Item', description: 'Input label for the item being moved.' },
+        'field.source': { message: 'Source', description: 'Input label for the source folder.' },
+        'field.destination': { message: 'Destination', description: 'Input label for the destination folder.' },
+        'transfer.summary': { message: 'Move {item} from {source} to {destination}.', description: 'Transfer summary with named placeholders.' },
+        'field.itemType': { message: 'Item type:', description: 'Selector label for choosing folder vs file.' },
+        'itemType.folder': { message: 'Folder', description: 'Option label for a folder.' },
+        'itemType.file': { message: 'File', description: 'Option label for a file.' },
+        'delete.folder': { message: 'Delete this folder?', description: 'Confirmation question for deleting a folder.' },
+        'delete.file': { message: 'Delete this file?', description: 'Confirmation question for deleting a file.' },
+        'section.richtext': { message: 'Rich-text inline link', description: 'Heading for the inline link example.' },
+        'field.workspace': { message: 'Workspace name', description: 'User-entered workspace name rendered as text.' },
+        'legal.termsNotice': { message: 'Read the <terms>terms of service</terms> for {workspace} before continuing.', description: 'Legal notice with a movable <terms> link and workspace name.' },
+        'section.form': { message: 'Validation errors & status announcements', description: 'Heading for the form example.' },
+        'field.email': { message: 'Recipient email', description: 'Email input label.' },
+        'form.emailInvalid': { message: 'Enter a valid email address.', description: 'Validation error shown when the email is empty or malformed.' },
+        'action.sendTransfer': { message: 'Send transfer', description: 'Submit button label.' },
+        'transfer.completeAnnouncement': { message: 'Transfer complete.', description: 'Live-region status announcement after a valid submission.' },
+      },
+      'zh-Hans': {
+        'page.title': { message: '可本地化消息', description: 'Main heading of the demo page.' },
+        'locale.label': { message: '语言：', description: 'Label for the locale selector.' },
+        'section.homographs': { message: '为同形异义词使用独立键', description: 'Heading for the homograph example.' },
+        'action.openDocument': { message: '打开', description: 'Button label that opens the selected document.' },
+        'status.ticketOpen': { message: '待处理', description: 'Status badge for an unresolved support ticket.' },
+        'notice.documentOpened': { message: '文档已打开。', description: 'Notice shown after clicking the Open button.' },
+        'dialog.closeLabel': { message: '关闭提示', description: 'Accessible name (aria-label) for the icon-only close button.' },
+        'section.placeholders': { message: '可移动占位符与按类型区分的消息', description: 'Heading for the placeholder example.' },
+        'field.item': { message: '项目', description: 'Input label for the item being moved.' },
+        'field.source': { message: '来源', description: 'Input label for the source folder.' },
+        'field.destination': { message: '目标', description: 'Input label for the destination folder.' },
+        'transfer.summary': { message: '将 {source} 中的 {item} 移动到 {destination}。', description: 'Transfer summary with reordered named placeholders.' },
+        'field.itemType': { message: '项目类型：', description: 'Selector label for choosing folder vs file.' },
+        'itemType.folder': { message: '文件夹', description: 'Option label for a folder.' },
+        'itemType.file': { message: '文件', description: 'Option label for a file.' },
+        'delete.folder': { message: '确定要删除此文件夹吗？', description: 'Confirmation question for deleting a folder.' },
+        'delete.file': { message: '确定要删除此文件吗？', description: 'Confirmation question for deleting a file.' },
+        'section.richtext': { message: '含内联链接的富文本消息', description: 'Heading for the inline link example.' },
+        'field.workspace': { message: '工作区名称', description: 'User-entered workspace name rendered as text.' },
+        'legal.termsNotice': { message: '继续之前，请阅读 {workspace} 的<terms>服务条款</terms>。', description: 'Legal notice with a moved <terms> link and workspace name.' },
+        'section.form': { message: '校验错误与状态播报', description: 'Heading for the form example.' },
+        'field.email': { message: '收件人邮箱', description: 'Email input label.' },
+        'form.emailInvalid': { message: '请输入有效的电子邮件地址。', description: 'Validation error shown when the email is empty or malformed.' },
+        'action.sendTransfer': { message: '发送传输', description: 'Submit button label.' },
+        'transfer.completeAnnouncement': { message: '传输已完成。', description: 'Live-region status announcement after a valid submission.' },
+      },
+    };
+
+    const APP_LINKS = {
+      terms: '#terms-of-service',
+    };
+
+    let currentLocale = 'en';
+    let hasValidationError = false;
+    let hasCompletedTransfer = false;
+
+    function t(key) {
+      return catalogs[currentLocale][key].message;
+    }
+
+    function formatMessage(template, values) {
+      return template.replace(/\{(\w+)\}/g, (match, key) =>
+        Object.hasOwn(values, key) ? String(values[key]) : match
+      );
+    }
+
+    function renderRichMessage(template, values, links) {
+      const fragment = document.createDocumentFragment();
+      const tokenPattern = /<(\w+)>(.*?)<\/\1>|\{(\w+)\}/g;
+      let lastIndex = 0;
+
+      for (const match of template.matchAll(tokenPattern)) {
+        if (match.index > lastIndex) {
+          fragment.append(document.createTextNode(template.slice(lastIndex, match.index)));
+        }
+
+        const [, tagName, label, argName] = match;
+        if (tagName && Object.hasOwn(links, tagName)) {
+          const link = document.createElement('a');
+          link.href = links[tagName];
+          link.textContent = label;
+          fragment.append(link);
+        } else if (argName && Object.hasOwn(values, argName)) {
+          fragment.append(document.createTextNode(String(values[argName])));
+        } else {
+          fragment.append(document.createTextNode(match[0]));
+        }
+
+        lastIndex = match.index + match[0].length;
+      }
+
+      if (lastIndex < template.length) {
+        fragment.append(document.createTextNode(template.slice(lastIndex)));
+      }
+      return fragment;
+    }
+
+    const els = {
+      localeSelect: document.getElementById('locale-select'),
+      pageTitle: document.getElementById('page-title'),
+      localeLabel: document.getElementById('locale-label'),
+      homographHeading: document.getElementById('homograph-heading'),
+      openBtn: document.getElementById('open-btn'),
+      ticketStatus: document.getElementById('ticket-status'),
+      openNotice: document.getElementById('open-notice'),
+      openNoticeText: document.getElementById('open-notice-text'),
+      closeNoticeBtn: document.getElementById('close-notice-btn'),
+      placeholdersHeading: document.getElementById('placeholders-heading'),
+      itemLabel: document.getElementById('item-label'),
+      sourceLabel: document.getElementById('source-label'),
+      destinationLabel: document.getElementById('destination-label'),
+      itemInput: document.getElementById('item-input'),
+      sourceInput: document.getElementById('source-input'),
+      destinationInput: document.getElementById('destination-input'),
+      transferPreview: document.getElementById('transfer-preview'),
+      itemTypeLabel: document.getElementById('item-type-label'),
+      itemTypeSelect: document.getElementById('item-type-select'),
+      typeFolderOpt: document.getElementById('type-folder-opt'),
+      typeFileOpt: document.getElementById('type-file-opt'),
+      deletePrompt: document.getElementById('delete-prompt'),
+      richtextHeading: document.getElementById('richtext-heading'),
+      workspaceLabel: document.getElementById('workspace-label'),
+      workspaceInput: document.getElementById('workspace-input'),
+      termsNotice: document.getElementById('terms-notice'),
+      formHeading: document.getElementById('form-heading'),
+      emailLabel: document.getElementById('email-label'),
+      emailInput: document.getElementById('email-input'),
+      emailError: document.getElementById('email-error'),
+      submitBtn: document.getElementById('submit-btn'),
+      transferForm: document.getElementById('transfer-form'),
+      statusAnnouncement: document.getElementById('status-announcement'),
+    };
+
+    function renderDynamicMessages() {
+      els.transferPreview.textContent = formatMessage(t('transfer.summary'), {
+        item: els.itemInput.value,
+        source: els.sourceInput.value,
+        destination: els.destinationInput.value,
+      });
+
+      const deleteKey = els.itemTypeSelect.value === 'folder' ? 'delete.folder' : 'delete.file';
+      els.deletePrompt.textContent = t(deleteKey);
+
+      els.termsNotice.replaceChildren(
+        renderRichMessage(t('legal.termsNotice'), { workspace: els.workspaceInput.value }, APP_LINKS)
+      );
+    }
+
+    function renderAll() {
+      document.documentElement.lang = currentLocale;
+      els.pageTitle.textContent = t('page.title');
+      els.localeLabel.textContent = t('locale.label');
+      els.homographHeading.textContent = t('section.homographs');
+      els.openBtn.textContent = t('action.openDocument');
+      els.ticketStatus.textContent = t('status.ticketOpen');
+      els.openNoticeText.textContent = t('notice.documentOpened');
+      els.closeNoticeBtn.setAttribute('aria-label', t('dialog.closeLabel'));
+      els.placeholdersHeading.textContent = t('section.placeholders');
+      els.itemLabel.textContent = t('field.item');
+      els.sourceLabel.textContent = t('field.source');
+      els.destinationLabel.textContent = t('field.destination');
+      els.itemTypeLabel.textContent = t('field.itemType');
+      els.typeFolderOpt.textContent = t('itemType.folder');
+      els.typeFileOpt.textContent = t('itemType.file');
+      els.richtextHeading.textContent = t('section.richtext');
+      els.workspaceLabel.textContent = t('field.workspace');
+      els.formHeading.textContent = t('section.form');
+      els.emailLabel.textContent = t('field.email');
+      els.submitBtn.textContent = t('action.sendTransfer');
+      els.emailError.textContent = hasValidationError ? t('form.emailInvalid') : '';
+      els.statusAnnouncement.textContent = hasCompletedTransfer ? t('transfer.completeAnnouncement') : '';
+      renderDynamicMessages();
+    }
+
+    els.localeSelect.addEventListener('change', () => {
+      currentLocale = els.localeSelect.value;
+      renderAll();
+    });
+
+    els.openBtn.addEventListener('click', () => {
+      els.openNotice.hidden = false;
+    });
+
+    els.closeNoticeBtn.addEventListener('click', () => {
+      els.openNotice.hidden = true;
+    });
+
+    for (const input of [els.itemInput, els.sourceInput, els.destinationInput, els.workspaceInput]) {
+      input.addEventListener('input', renderDynamicMessages);
+    }
+    els.itemTypeSelect.addEventListener('change', renderDynamicMessages);
+
+    els.transferForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const email = els.emailInput.value.trim();
+      const isValid = email.length > 0 && els.emailInput.checkValidity();
+
+      if (!isValid) {
+        hasValidationError = true;
+        hasCompletedTransfer = false;
+        els.emailInput.setAttribute('aria-invalid', 'true');
+        els.emailError.textContent = t('form.emailInvalid');
+        els.statusAnnouncement.textContent = '';
+        return;
+      }
+
+      hasValidationError = false;
+      hasCompletedTransfer = true;
+      els.emailInput.removeAttribute('aria-invalid');
+      els.emailError.textContent = '';
+      els.statusAnnouncement.textContent = t('transfer.completeAnnouncement');
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
