@@ -1535,14 +1535,17 @@ async function main() {
     initExplorer(data);
   } catch (err) {
     if (source === 'remote' && isAuthRejection(err)) {
-      const fallbackRes = await fetch('./data.json');
-      if (!fallbackRes.ok) {
-        renderLoadError(new Error(`LegacyScan public fallback failed (${fallbackRes.status})`), source);
-        return;
+      try {
+        const fallbackRes = await fetch('./data.json');
+        if (!fallbackRes.ok) {
+          throw new Error(`LegacyScan public fallback failed (${fallbackRes.status})`);
+        }
+        /** @type {LegacyScanData} */
+        const fallbackData = await fallbackRes.json();
+        initExplorer(fallbackData);
+      } catch (fallbackErr) {
+        renderLoadError(fallbackErr, source);
       }
-      /** @type {LegacyScanData} */
-      const fallbackData = await fallbackRes.json();
-      initExplorer(fallbackData);
       return;
     }
     renderLoadError(err, source);

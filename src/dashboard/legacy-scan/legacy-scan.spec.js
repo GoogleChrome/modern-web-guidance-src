@@ -302,6 +302,19 @@ test.describe('Legacy Code Scan dashboard page (/legacy-scan/)', () => {
     await expect(page.locator('#xp-load-error')).toHaveCount(0);
     await expect(page.locator('#tier-badge')).toHaveText('Public rules');
     await expect(page.locator('#xp-tbody tr[data-id]')).toHaveCount(publicDataJson.rules.length);
+
+    // Fallback network error or malformed JSON after 403 renders #xp-load-error cleanly without unhandled rejection
+    /** @type {string[]} */
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(String(err)));
+    await page.route(/\/legacy-scan\/data\.json\b/, (route) => {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{bad-json' });
+    });
+
+    await page.goto('/legacy-scan/?source=remote');
+    await expect(page.locator('#xp-load-error')).toBeVisible();
+    await expect(page.locator('#xp-load-error')).toContainText('Could not load legacy-scan data');
+    expect(pageErrors).toEqual([]);
   });
 
   test('local mode throws immediately when /api/legacy-scan fails instead of falling through to ./data.json', async ({
