@@ -9,6 +9,7 @@ import {
   resolveMaxFiles,
   scanFiles,
   scanRepoFiles,
+  type MultiRootScanState,
   type RepoScanStats,
 } from './scanners/index.ts';
 import type {
@@ -169,7 +170,7 @@ Options:
   --json                    Output findings as structured JSON for coding agents
   --guide <guideId>         Filter analysis to a specific guide ID
   --include-docs-and-tests  Include documentation, example, demo, and test files in analysis
-  --max-files <count>       Maximum eligible files to scan (default: ${DEFAULT_MAX_FILES}; 0 for unlimited); applies per directory
+  --max-files <count>       Maximum eligible files to scan (default: ${DEFAULT_MAX_FILES}; 0 for unlimited), in total across directories
   -h, --help                Show this help message
 `.trim();
 
@@ -439,28 +440,39 @@ export async function runLegacyScanCli(
   const targetPaths = [...uniqueTargets.values()].map((t) => t.path);
   const isMultiTarget = targetPaths.length > 1;
 
+  /** Directory scans share one `--max-files` budget and count each file once through this state. */
+  const multiRoot: MultiRootScanState = {
+    scanned: new Set(),
+    eligible: new Set(),
+    skippedDocsAndTests: new Set(),
+  };
+  /** Explicitly named files that were scanned; `--max-files` never stops them from being scanned. */
+  const scannedExplicitFiles = new Set<string>();
+
   /**
    * Scans one target. With several targets, finding paths are rewritten relative to cwd
    * (absolute when outside it) so that they stay distinct across targets.
    */
-  const scanTarget = async (resolved: string, isFile: boolean, stats: RepoScanStats): Promise<ScanFinding[]> => {
+  const scanTarget = async (resolved: string, isFile: boolean): Promise<ScanFinding[]> => {
     const absolute = resolved.replace(/\\/g, '/');
     const rel = relative(baseCwd, resolved).replace(/\\/g, '/');
     const isOutsideCwd = rel === '..' || rel.startsWith('../');
     if (isFile) {
       const content = await readFile(resolved, 'utf8');
       const fileKey = rel && !isOutsideCwd ? rel : basename(resolved);
+      const stats: RepoScanStats = {};
       const fileFindings = scanFiles(new Map([[fileKey, content]]), activeRules, {
         includeDocsAndTests: true,
         stats,
       });
+      if (stats.scannedFileCount) scannedExplicitFiles.add(resolved);
       if (!isMultiTarget || !isOutsideCwd) return fileFindings;
       return fileFindings.map((f) => ({ ...f, file: absolute }));
     }
     const dirFindings = await scanRepoFiles(resolved, activeRules, {
       maxFiles: effectiveMaxFiles,
       includeDocsAndTests,
-      stats,
+      multiRoot,
     });
     if (!isMultiTarget) return dirFindings;
     const prefix = isOutsideCwd ? absolute : rel;
@@ -471,13 +483,8 @@ export async function runLegacyScanCli(
   /** Findings already reported by an earlier target; overlapping targets can scan the same file. */
   const seenFindings = new Set<string>();
   const findingKey = (f: ScanFinding): string => `${f.file}\0${f.line}\0${f.ruleId}`;
-  let skippedDocsAndTestsCount = 0;
-  let scannedFileCount = 0;
-  let eligibleFileCount = 0;
-  let truncatedByMaxFiles = false;
   for (const [resolved, { isFile }] of uniqueTargets) {
-    const stats: RepoScanStats = {};
-    const targetFindings = await scanTarget(resolved, isFile, stats);
+    const targetFindings = await scanTarget(resolved, isFile);
     const newKeys: string[] = [];
     for (const f of targetFindings) {
       const key = findingKey(f);
@@ -487,11 +494,13 @@ export async function runLegacyScanCli(
       }
     }
     for (const key of newKeys) seenFindings.add(key);
-    skippedDocsAndTestsCount += stats.skippedDocsAndTestsCount ?? 0;
-    scannedFileCount += stats.scannedFileCount ?? 0;
-    eligibleFileCount += stats.eligibleFileCount ?? stats.scannedFileCount ?? 0;
-    truncatedByMaxFiles ||= Boolean(stats.truncatedByMaxFiles);
   }
+
+  const eligibleFiles = multiRoot.eligible.union(scannedExplicitFiles);
+  const scannedFileCount = multiRoot.scanned.union(scannedExplicitFiles).size;
+  const eligibleFileCount = eligibleFiles.size;
+  const truncatedByMaxFiles = eligibleFileCount > scannedFileCount;
+  const skippedDocsAndTestsCount = multiRoot.skippedDocsAndTests.difference(eligibleFiles).size;
 
   const guides = groupFindingsByGuide(findings, activeRules);
   const totalFindings = findings.length;

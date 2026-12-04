@@ -59,6 +59,7 @@ export {
   DEFAULT_MAX_FILES,
   resolveMaxFiles,
   scanRepoFiles,
+  type MultiRootScanState,
   type RepoScanOptions,
   type RepoScanStats,
 } from './repo-scanner.ts';
