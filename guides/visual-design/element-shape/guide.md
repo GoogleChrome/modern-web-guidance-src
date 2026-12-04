@@ -32,7 +32,8 @@ Text inside `clip-path`, `mask-image`, and `border-shape` is still laid out in a
 
 - Circle: `border-radius: 50%` with `aspect-ratio: 1`, so the computed width equals the height.
 - Pill: `border-radius: calc(infinity * 1px)`, never a large fixed pixel value.
-- Ellipse or organic blob: `border-radius` with slash syntax (`horizontal radii / vertical radii`) so each corner gets separate horizontal and vertical radii.
+- Ellipse: `border-radius: 50%`; on a non-square element, this makes an ellipse.
+- Organic blob: use irregular horizontal and vertical corner radii. Set them with slash syntax (`horizontal radii / vertical radii`) or the `border-*-radius` longhands; make the radii along each side add up to `100%` so the curves meet without straight segments.
 
 ## Corner-based shapes
 

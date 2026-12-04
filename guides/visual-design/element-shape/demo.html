@@ -36,8 +36,6 @@
         --radius-card: 1.25rem;
         --radius-corner-demo: 2rem;
         --radius-tag-slant: 1rem;
-        --radius-elliptical: 1.25rem / 2.5rem;
-        --radius-organic: 62% 38% 46% 54% / 44% 58% 42% 56%;
         --radius-pill: calc(infinity * 1px);
         --radius-polygon-vertex: 14px;
 
@@ -243,11 +241,14 @@
         .elliptical {
           inline-size: clamp(7rem, 30cqi, 8.5rem);
           block-size: 5rem;
-          border-radius: var(--radius-elliptical);
+          border-radius: 50%;
         }
 
         .organic {
-          border-radius: var(--radius-organic);
+          border-top-left-radius: 62% 44%;
+          border-top-right-radius: 38% 58%;
+          border-bottom-right-radius: 46% 42%;
+          border-bottom-left-radius: 54% 56%;
         }
 
         .pill {
@@ -672,7 +673,7 @@
       <section class="panel">
         <header class="panel-header">
           <h2>1. Circles, Ellipses &amp; Pills</h2>
-          <p>Proportional curves with <code>aspect-ratio</code>, elliptical <code>border-radius</code> (<code>x / y</code>), and organic radii without extra elements.</p>
+          <p>Proportional curves with <code>aspect-ratio</code>, ellipses from <code>border-radius: 50%</code>, and organic radii without extra elements.</p>
         </header>
         <div class="stage">
           <figure class="specimen">
@@ -680,12 +681,12 @@
             <figcaption>Circle (<code>aspect-ratio: 1</code>)</figcaption>
           </figure>
           <figure class="specimen">
-            <div class="shape-box elliptical">1.25rem / 2.5rem</div>
-            <figcaption>Elliptical radii</figcaption>
+            <div class="shape-box elliptical">50%</div>
+            <figcaption>Ellipse (<code>border-radius: 50%</code>)</figcaption>
           </figure>
           <figure class="specimen">
             <div class="shape-box organic">Blob</div>
-            <figcaption>8-value radii</figcaption>
+            <figcaption>Irregular longhand radii</figcaption>
           </figure>
           <figure class="specimen">
             <div class="shape-box pill">Pill shape</div>
