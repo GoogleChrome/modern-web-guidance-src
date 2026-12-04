@@ -22,11 +22,7 @@ Adapt a single DOM subtree between presentation patterns based on the available 
 >
 > Instead, keep **one** semantic DOM subtree and adapt its presentation with a CSS conditional.
 
-## Set up the CSS conditional
-
 MANDATORY: Use a CSS conditional — `@container` for component-level adaptation or `@media` for page-wide layouts — to switch between presentations based on available space. Keep the threshold in CSS rather than repeating it in JavaScript.
-
-For JavaScript handoffs, set a custom property on each disclosure's mode indicator and update it inside the CSS conditional to identify the active mode. Register the property with `@property` and `inherits: false` to prevent nested disclosures from inheriting an ancestor's mode. Scope the conditional's selector to the intended indicator so it does not override nested indicators. For a container query, attach a `ResizeObserver` to the query container and read the indicator's computed custom property on initialization and resize. For a viewport-size media query, read it on initialization and window resize. Run the handoff only when the mode changes.
 
 ## Choose how to switch the wrapper
 
@@ -64,6 +60,8 @@ To switch a `[popover]` to static content, scope any narrow `display` override t
 Use `destination.moveBefore(content, null)` to move the connected subtree between wrappers in the same document without resetting its state. Keep controls and labels specific to a wrapper inside that wrapper rather than moving them with the shared content. See {{ GUIDE_REF("move-dom-element-without-losing-state") }} for more on moving stateful content.
 
 ## Coordinate overlay state and focus
+
+For JavaScript handoffs, set a custom property on each disclosure's mode indicator and update it inside the CSS conditional to identify the active mode. Register the property with `@property` and `inherits: false` to prevent nested disclosures from inheriting an ancestor's mode. Scope the conditional's selector to the intended indicator so it does not override nested indicators. For a container query, attach a `ResizeObserver` to the query container and read the indicator's computed custom property on initialization and resize. For a viewport-size media query, read it on initialization and window resize. Run the handoff only when the mode changes.
 
 Close an open overlay before switching using `hidePopover()` or `.close()`; leave a popover closed when switching from static content.
 
