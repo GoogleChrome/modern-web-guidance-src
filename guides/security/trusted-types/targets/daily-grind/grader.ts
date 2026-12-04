@@ -484,7 +484,14 @@ test.describe('trusted-types Target Grader', () => {
       // Strip require-trusted-types-for 'script' from CSP headers and meta tags
       // so the simulated browser environment without window.trustedTypes does not
       // enforce native TrustedHTML sink checks on fallback strings.
+      // Scope route.fetch() to same-origin requests so blocked external origins
+      // (such as background images in firewalled eval VMs) do not throw ECONNREFUSED.
+      const targetOrigin = new URL(TARGET_URL).origin;
       await page.route('**/*', async (route) => {
+        if (new URL(route.request().url()).origin !== targetOrigin) {
+          await route.continue();
+          return;
+        }
         const response = await route.fetch();
         const headers = { ...response.headers() };
         for (const key of Object.keys(headers)) {

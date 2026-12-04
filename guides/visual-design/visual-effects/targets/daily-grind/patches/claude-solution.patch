@@ -1,0 +1,266 @@
+diff --git a/index.html b/index.html
+index 5db718e..3559894 100644
+--- a/index.html
++++ b/index.html
+@@ -14,6 +14,19 @@
+       --border: #795548;
+       --text: #3e2723;
+       --light: #fafafa;
++      --flavor-sweet: #b45309;
++      --flavor-bold: #3e2723;
++      --flavor-smooth: #a1887f;
++      /* Interpolation tokens: empty unless supported (see @supports below) */
++      --in-oklab: ;
++      --in-oklch: ;
++    }
++
++    @supports (background: linear-gradient(in oklab, white, black)) {
++      :root {
++        --in-oklab: in oklab;
++        --in-oklch: in oklch;
++      }
+     }
+ 
+     * {
+@@ -76,8 +89,14 @@
+ 
+     /* Hero Section */
+     .hero {
++      position: relative;
++      /* Contain the blend-mode overlay to the hero only */
++      isolation: isolate;
+       height: 60vh;
+-      background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
++      /* Dark warm scrim keeps white text readable over every part of the photo */
++      background-color: #2b1a14;
++      background-image:
++        linear-gradient(160deg var(--in-oklab), rgba(43, 26, 20, 0.78), rgba(78, 52, 46, 0.62) 55%, rgba(124, 45, 18, 0.7)),
+         url('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1350&q=80');
+       background-size: cover;
+       background-position: center;
+@@ -90,6 +109,27 @@
+       padding: 0 20px;
+     }
+ 
++    /* Warm lighting overlay blended onto the photo */
++    .hero::before {
++      content: "";
++      position: absolute;
++      inset: 0;
++      z-index: -1;
++      background: radial-gradient(circle at 30% 25% var(--in-oklab), rgba(255, 171, 64, 0.55), rgba(255, 171, 64, 0) 65%);
++      mix-blend-mode: soft-light;
++      pointer-events: none;
++    }
++
++    /* Decorative diagonal stripe along the bottom edge of the hero */
++    .hero::after {
++      content: "";
++      position: absolute;
++      inset: auto 0 0;
++      height: 8px;
++      background: repeating-linear-gradient(-45deg, var(--accent-on-dark) 0 8px, var(--primary) 0 16px);
++      pointer-events: none;
++    }
++
+     .hero h1 {
+       font-size: 3rem;
+       margin-bottom: 1rem;
+@@ -109,12 +149,118 @@
+       margin-top: 20px;
+     }
+ 
++    section > h2 {
++      position: relative;
++      padding-bottom: 14px;
++    }
++
++    /* Decorative checkerboard accent under the section heading */
++    section > h2::after {
++      content: "";
++      position: absolute;
++      left: 50%;
++      bottom: 0;
++      width: 96px;
++      height: 8px;
++      transform: translateX(-50%);
++      background: repeating-conic-gradient(var(--primary) 0 25%, var(--secondary) 0 50%) 0 / 8px 8px;
++      border-radius: 2px;
++    }
++
+     .card {
+       background: white;
+       padding: 20px;
+       border-radius: 8px;
+-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
++      /* Layered shadows for soft, realistic depth */
++      box-shadow:
++        0 1px 1px rgba(62, 39, 35, 0.08),
++        0 2px 4px rgba(62, 39, 35, 0.08),
++        0 6px 12px rgba(62, 39, 35, 0.08),
++        0 14px 28px rgba(62, 39, 35, 0.1);
+       text-align: center;
++      transition: box-shadow 0.3s, transform 0.3s;
++    }
++
++    .card:hover,
++    .card:focus-within {
++      transform: translateY(-3px);
++      box-shadow:
++        0 1px 2px rgba(62, 39, 35, 0.08),
++        0 4px 8px rgba(62, 39, 35, 0.08),
++        0 10px 20px rgba(62, 39, 35, 0.1),
++        0 22px 44px rgba(62, 39, 35, 0.12);
++    }
++
++    @media (prefers-reduced-motion: reduce) {
++      .card {
++        transition: none;
++      }
++
++      .card:hover,
++      .card:focus-within {
++        transform: none;
++      }
++    }
++
++    /* Flavor profile pie chart (data also exposed as text in the <dl>) */
++    .flavor {
++      display: flex;
++      align-items: center;
++      justify-content: center;
++      gap: 16px;
++      margin: 16px 0 4px;
++    }
++
++    .pie {
++      --sweet: 33%;
++      --bold: 33%;
++      flex: none;
++      width: 72px;
++      aspect-ratio: 1;
++      border-radius: 50%;
++      background: conic-gradient(var(--flavor-sweet) 0 var(--sweet),
++          var(--flavor-bold) 0 calc(var(--sweet) + var(--bold)),
++          var(--flavor-smooth) 0);
++      /* drop-shadow follows the round shape */
++      filter: drop-shadow(0 2px 3px rgba(62, 39, 35, 0.3));
++    }
++
++    .flavor dl {
++      display: grid;
++      grid-template-columns: auto auto;
++      column-gap: 8px;
++      text-align: left;
++      font-size: 0.85rem;
++    }
++
++    .flavor dt {
++      display: flex;
++      align-items: center;
++      gap: 6px;
++    }
++
++    .flavor dt::before {
++      content: "";
++      width: 10px;
++      height: 10px;
++      border-radius: 50%;
++      background: var(--swatch);
++    }
++
++    .flavor dd {
++      font-weight: 600;
++    }
++
++    .swatch-sweet {
++      --swatch: var(--flavor-sweet);
++    }
++
++    .swatch-bold {
++      --swatch: var(--flavor-bold);
++    }
++
++    .swatch-smooth {
++      --swatch: var(--flavor-smooth);
+     }
+ 
+     .card h3 {
+@@ -137,8 +283,26 @@
+       background: #3e2723;
+     }
+ 
++    /* White label keeps >= 4.5:1 contrast against every gradient stop */
++    .btn-order {
++      background: linear-gradient(135deg var(--in-oklab), #9a3412, var(--primary));
++      box-shadow:
++        0 1px 2px rgba(0, 0, 0, 0.2),
++        0 4px 10px rgba(0, 0, 0, 0.25);
++      font-weight: 600;
++    }
++
++    .btn-order:hover {
++      background: linear-gradient(135deg var(--in-oklab), #7c2d12, #3e2723);
++    }
++
+     footer {
+-      background: var(--secondary);
++      --distance: 12px;
++      --radius: 2px;
++      --polka: radial-gradient(circle, color-mix(in oklab, var(--border) 25%, var(--secondary)) var(--radius), transparent calc(var(--radius) + 1px));
++      /* Subtle decorative polka-dot texture */
++      background: var(--polka) 0 0, var(--polka) var(--distance) var(--distance) var(--secondary);
++      background-size: calc(var(--distance) * 2) calc(var(--distance) * 2);
+       text-align: center;
+       padding: 40px 20px;
+       margin-top: 40px;
+@@ -173,7 +337,7 @@
+   <header class="hero">
+     <h1>Wake Up Your Senses</h1>
+     <p>Ethically sourced, locally roasted, delivered to your cup.</p>
+-    <a href="/order-online" class="btn">Order Now</a>
++    <a href="/order-online" class="btn btn-order">Order Now</a>
+   </header>
+ 
+   <main class="container">
+@@ -183,16 +347,40 @@
+         <div class="card">
+           <h3>Maple Oat Latte</h3>
+           <p>Creamy oat milk with a hint of Vermont maple syrup.</p>
++          <div class="flavor">
++            <div class="pie" style="--sweet: 50%; --bold: 15%;" aria-hidden="true"></div>
++            <dl>
++              <dt class="swatch-sweet">Sweet</dt><dd>50%</dd>
++              <dt class="swatch-bold">Bold</dt><dd>15%</dd>
++              <dt class="swatch-smooth">Smooth</dt><dd>35%</dd>
++            </dl>
++          </div>
+           <a href="/menu/seasonal" class="btn">View Details</a>
+         </div>
+         <div class="card">
+           <h3>Dark Roast Espresso</h3>
+           <p>Bold, smokey, and perfect for a morning boost.</p>
++          <div class="flavor">
++            <div class="pie" style="--sweet: 10%; --bold: 65%;" aria-hidden="true"></div>
++            <dl>
++              <dt class="swatch-sweet">Sweet</dt><dd>10%</dd>
++              <dt class="swatch-bold">Bold</dt><dd>65%</dd>
++              <dt class="swatch-smooth">Smooth</dt><dd>25%</dd>
++            </dl>
++          </div>
+           <a href="/menu/espresso" class="btn">View Details</a>
+         </div>
+         <div class="card">
+           <h3>Cold Brew</h3>
+           <p>Steeped for 18 hours for maximum smoothness.</p>
++          <div class="flavor">
++            <div class="pie" style="--sweet: 20%; --bold: 30%;" aria-hidden="true"></div>
++            <dl>
++              <dt class="swatch-sweet">Sweet</dt><dd>20%</dd>
++              <dt class="swatch-bold">Bold</dt><dd>30%</dd>
++              <dt class="swatch-smooth">Smooth</dt><dd>50%</dd>
++            </dl>
++          </div>
+           <a href="/menu/cold-brew" class="btn">View Details</a>
+         </div>
+       </div>

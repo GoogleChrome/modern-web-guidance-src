@@ -11,12 +11,15 @@ import { PUBLIC_EVALS_DIR } from './builder.ts';
  *
  * Plain `git` plus `fs`, not the `gh-pages` package: that library expands the
  * publish directory into one argument per file and hands all of them to a
- * single `git rm`, which exceeds the kernel's argument limit (`E2BIG`) at the
- * ~35k files a full site holds.
+ * single `git rm`, which exceeds the kernel's argument limit (`E2BIG`) at
+ * about 35k files, a count a site with one file per run artifact can reach.
  */
 
 const BRANCH = 'gh-pages';
 const REMOTE = 'origin';
+
+/** The repository event `.github/workflows/deploy-pages.yml` listens for. */
+export const DEPLOY_EVENT = 'deploy-pages';
 
 export interface PublishOptions {
   /** Commit message on the `gh-pages` branch. */
@@ -82,9 +85,10 @@ function movedError(expectedHead: string | null, head: string | null): Error {
  * Replaces `public-evals/` on the `gh-pages` branch with `<outDir>/public-evals/`.
  * Other files on the branch are untouched. The branch is rewritten as a single
  * commit so its size tracks the live site rather than accumulating history.
- * Does nothing when the published copy already matches.
+ * Does nothing and returns false when the published copy already matches.
+ * Returns true if a commit was created and pushed.
  */
-export async function publishPublicEvals(outDir: string, options: PublishOptions): Promise<void> {
+export async function publishPublicEvals(outDir: string, options: PublishOptions): Promise<boolean> {
   const source = path.join(outDir, PUBLIC_EVALS_DIR);
   if (!fs.existsSync(path.join(source, 'suites.gen.json'))) {
     throw new Error(`${source} has no suites.gen.json; run the builder first`);
@@ -101,11 +105,12 @@ export async function publishPublicEvals(outDir: string, options: PublishOptions
   fs.cpSync(source, published, { recursive: true, filter: src => !path.basename(src).startsWith('.') });
   fs.writeFileSync(path.join(clone, '.nojekyll'), '');
 
-  // `--force`: a stale `.gitignore` (`*.log`) left on the branch by an earlier deploy would otherwise
-  // silently drop every `modern-web.log`; the dot-prefix filter above is the only junk guard this tree needs.
+  // `--force`: a stale `.gitignore` left on the branch by an earlier deploy must not decide what is
+  // published (its `*.log` rule once dropped every `modern-web.log`); the dot-prefix filter above is the
+  // only junk guard this tree needs.
   git(clone, ['add', '-A', '--force', '--', PUBLIC_EVALS_DIR, '.nojekyll']);
   if (!indexDiffersFromHead(clone, head)) {
-    return;
+    return false;
   }
 
   const tree = git(clone, ['write-tree']).trim();
@@ -133,6 +138,38 @@ export async function publishPublicEvals(outDir: string, options: PublishOptions
   }
   // The index and working tree already hold the new site; only HEAD needs to move.
   git(clone, ['reset', '--quiet', '--soft', commit]);
+  return true;
+}
+
+/**
+ * Extracts `{owner}/{repo}` from a GitHub remote URL.
+ * Throws if the URL is not a recognized GitHub URL.
+ */
+export function repoFromRemoteUrl(url: string): string {
+  const match = /github\.com[/:]([^/]+)\/([^/]+?)(?:\.git)?$/.exec(url);
+  if (!match) {
+    throw new Error(`cannot determine GitHub {owner}/{repo} from remote URL: ${url}`);
+  }
+  return `${match[1]}/${match[2]}`;
+}
+
+/**
+ * Asks GitHub to deploy `gh-pages` by sending `repo` the `DEPLOY_EVENT` repository event.
+ * Sent as a repository event rather than by starting the workflow (`gh workflow run`): the
+ * event needs only write access to repository contents, which whoever just pushed has, while
+ * starting a workflow needs a permission a GitHub App may not hold.
+ */
+export function requestPagesDeployment(repo: string): void {
+  const args = ['api', '--method', 'POST', `repos/${repo}/dispatches`, '-f', `event_type=${DEPLOY_EVENT}`];
+  const res = spawnSync('gh', args, { stdio: 'inherit', encoding: 'utf8' });
+  const manualHint = `gh ${args.join(' ')}`;
+  if (res.error) {
+    throw new Error(`failed to request a Pages deployment on ${repo}: ${res.error.message} (retry with: ${manualHint})`, { cause: res.error });
+  }
+  if (res.status !== 0) {
+    const reason = res.status !== null ? `code ${res.status}` : `signal ${res.signal}`;
+    throw new Error(`failed to request a Pages deployment on ${repo}: gh exited with ${reason} (retry with: ${manualHint})`);
+  }
 }
 
 /**
@@ -163,8 +200,8 @@ function syncClone(repoUrl: string, head: string | null): string {
 
 /**
  * Whether the staged tree differs from the published commit. Answered by exit
- * code, not by listing paths: `git status` output for a full site is several
- * megabytes, more than `execFileSync` buffers.
+ * code, not by listing paths: `git status` output for a site of many small
+ * files is several megabytes, more than `execFileSync` buffers.
  */
 function indexDiffersFromHead(clone: string, head: string | null): boolean {
   if (head === null) {

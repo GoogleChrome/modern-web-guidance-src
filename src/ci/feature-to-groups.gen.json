@@ -362,6 +362,9 @@
   "exp-functions": [
     "css"
   ],
+  "field-content": [
+    "css"
+  ],
   "field-sizing": [
     "css"
   ],
@@ -399,6 +402,9 @@
     "css"
   ],
   "float-clear": [
+    "css"
+  ],
+  "flow-start-flow-end": [
     "css"
   ],
   "focus-visible": [
@@ -567,6 +573,9 @@
     "css"
   ],
   "hyphenate-limit-chars": [
+    "css"
+  ],
+  "hyphenate-limit-lines": [
     "css"
   ],
   "hyphens": [
@@ -838,6 +847,9 @@
   "random-function": [
     "css"
   ],
+  "random-item": [
+    "css"
+  ],
   "rcap": [
     "css"
   ],
@@ -945,6 +957,9 @@
     "scrolling"
   ],
   "scroll-snap-events": [
+    "scrolling"
+  ],
+  "scroll-snap-type-pair": [
     "scrolling"
   ],
   "scroll-target-group": [
@@ -1064,6 +1079,9 @@
   "text-decoration": [
     "css"
   ],
+  "text-decoration-inset": [
+    "css"
+  ],
   "text-decoration-line-blink": [
     "animation",
     "css"
@@ -1137,16 +1155,7 @@
   "tmp-email-verification": [
     "security"
   ],
-  "tmp-navigation-source": [
-    "css"
-  ],
   "tmp-path-length": [
-    "css"
-  ],
-  "tmp-polygon-round": [
-    "css"
-  ],
-  "tmp-text-decoration-inset": [
     "css"
   ],
   "tmp-webcrypto-modern-algos": [
@@ -1310,6 +1319,9 @@
   "white-space-collapse": [
     "css"
   ],
+  "white-space-trim": [
+    "css"
+  ],
   "widows-orphans": [
     "css"
   ],
@@ -1332,6 +1344,9 @@
     "css"
   ],
   "word-spacing": [
+    "css"
+  ],
+  "wrap-inside": [
     "css"
   ],
   "writing-mode": [
