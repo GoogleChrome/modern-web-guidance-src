@@ -39,7 +39,8 @@ Critically evaluate the guide's content against the authoring standards in [proj
     *   **`expectations.md` under review**: SHOULD encode the a11y patterns that the guide prescribes as testable expectations, but MUST NOT include prose-only or manual-verification-only requirements that the grader cannot assert.
 *   **Avoid Gating Critical Content**: Verify that the guide does not recommend interactive reveal patterns (e.g., following the cursor) that are inaccessible to non-pointer users. Ensure accessible alternatives are provided if such patterns are discussed.
 *   **Internal Consistency & Spec Rigor**: Verify API/CSS claims against primary specs and [project-guides](../project-guides/SKILL.md) (token economy, `{# ... #}` maintainer comments vs. inline rationale, `BASELINE_STATUS` vs. `FEATURE_FALLBACKS`, upfront `GUIDE_REF` disambiguation, and no hard-coded browser support claims).
-*   **Copy-Paste Safety**: Ensure that code examples are complete, run without throwing in a real browser, and are safe to copy (including code in the fallback section). If the text recommends a fallback or a constraint (like reduced motion), the code example **MUST** implement it.
+*   **Snippet Signal-to-Noise**: Flag code blocks that prose or a smaller fragment would communicate better, and lines within a snippet that are orthogonal to its point (see [project-guides](../project-guides/SKILL.md#3-code-snippets)). When fixing a snippet, apply only the rules relevant to the code shown: DO NOT pad it with boilerplate (doctype, viewport, unrelated styling).
+*   **Copy-Paste Safety**: Agents tend to copy snippets verbatim, so ensure that code examples run without throwing in a real browser and are safe to copy (including code in the fallback section). If the text recommends a fallback or a constraint (like reduced motion), the code example **MUST** implement it.
 
 ## 3. Expectation Alignment
 
