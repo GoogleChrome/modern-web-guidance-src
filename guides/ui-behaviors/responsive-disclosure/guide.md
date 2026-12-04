@@ -63,8 +63,6 @@ To switch a `[popover]` to static content, scope any narrow `display` override t
 
 Use `destination.moveBefore(content, null)` to move the connected subtree between wrappers in the same document without resetting its state. Keep controls and labels specific to a wrapper inside that wrapper rather than moving them with the shared content. See {{ GUIDE_REF("move-dom-element-without-losing-state") }} for more on moving stateful content.
 
-For example, when switching between static content and a modal `<dialog>`, keep the closed dialog hidden when the content is inline. When widening, close an open dialog and move the content to the inline container. When narrowing, move the content into the dialog; if a descendant had focus, open the dialog with `showModal()` and restore that focus. Otherwise leave the dialog closed until the user opens it.
-
 ## Coordinate overlay state and focus
 
 When switching away from an open top-layer presentation, close it before the handoff; for example, use `hidePopover()` for a popover or `.close()` for a modal dialog. Do not run entry or exit transitions for a responsive mode switch, including the overlay's backdrop and any dialog opened to preserve focus.
@@ -72,6 +70,8 @@ When switching away from an open top-layer presentation, close it before the han
 Prevent transitions caused directly by the CSS conditional as well as by the JavaScript handoff: the browser can apply the conditional before the resize callback runs. For example, enable a popover's exit transitions only while it is open or closing from a user action, rather than on every closed narrow popover. Suppress transitions before closing or opening an overlay during the handoff, and restore them after the new state has been rendered. Keep ordinary user-initiated transitions working. When switching from static content to a popover, leave the popover closed.
 
 Capture focus before moving or hiding content. Preserve focus on a descendant that remains visible, including after a move. If the switch hides a focused trigger, close button, summary, or content descendant, move focus to an appropriate visible element in the active pattern; for example, focus the trigger when a closed popover hides its previously inline content.
+
+For example, when switching between static content and a modal `<dialog>`, keep the closed dialog hidden when the content is inline. When widening, close an open dialog and move the content to the inline container. When narrowing, move the content into the dialog; if a descendant had focus, open the dialog with `showModal()` and restore that focus. Otherwise leave the dialog closed until the user opens it.
 
 ## Accessibility and motion
 
