@@ -352,8 +352,36 @@ describe('legacy-scan public leak guard', () => {
       [],
       'fixtures/data.json must not contain forbidden code-snippet keys',
     );
+  });
 
-    // Every 40-char hex SHA in fixtures/data.json must exist on origin/* (reachable on GitHub)
+  test('every 40-char commit SHA in fixtures/data.json is reachable from refs/remotes/origin/', (t) => {
+    let isShallow = '';
+    let originRefList = '';
+    try {
+      isShallow = execFileSync('git', ['rev-parse', '--is-shallow-repository'], {
+        cwd: rootDir,
+        encoding: 'utf8',
+      }).trim();
+      originRefList = execFileSync('git', ['for-each-ref', '--format=%(refname)', 'refs/remotes/origin/'], {
+        cwd: rootDir,
+        encoding: 'utf8',
+      }).trim();
+    } catch {
+      t.skip('Skipping origin/* SHA reachability check: not a git checkout');
+      return;
+    }
+
+    if (isShallow === 'true') {
+      t.skip('Skipping origin/* SHA reachability check in shallow clone');
+      return;
+    }
+    if (!originRefList) {
+      t.skip('Skipping origin/* SHA reachability check: no refs/remotes/origin/ refs present');
+      return;
+    }
+
+    const fixtureDataPath = path.join(legacyScanDir, 'fixtures', 'data.json');
+    const raw = fs.readFileSync(fixtureDataPath, 'utf8');
     const shas = new Set<string>(raw.match(/\b[0-9a-f]{40}\b/g) ?? []);
     assert.ok(shas.size > 0, 'fixtures/data.json should contain at least one 40-char commit SHA');
     for (const sha of shas) {
