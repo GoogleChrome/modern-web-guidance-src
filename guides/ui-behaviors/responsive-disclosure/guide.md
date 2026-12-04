@@ -35,7 +35,7 @@ These approaches can be combined: move the content for one switch and use CSS fo
 
 ## Switch presentation with CSS
 
-Use the CSS conditional to change the presentation and show only the controls appropriate to the active pattern. Hide inactive controls and content with `display: none` so they are not exposed to assistive technology or keyboard navigation. To show content hidden by `content-visibility`, override it on the relevant descendant or exposed part. Use `display: contents` when a wrapper does not need its own layout box.
+Use the CSS conditional to change the presentation and show only the controls appropriate to the active pattern. Hide inactive controls and content with `display: none` so they are not exposed to assistive technology or keyboard navigation. If a switch hides a focused control, move focus to an appropriate visible element. To show content hidden by `content-visibility`, override it on the relevant descendant or exposed part. Use `display: contents` when a wrapper does not need its own layout box.
 
 For example, to switch `<details>` to static content, hide `<summary>` with `display: none` and set `content-visibility: visible` on `details::details-content` in the wide container query. This shows the content without changing `open`, so the narrow open or closed state survives resizing. If the summary content is needed in both presentations, move the shared content between suitable wrappers instead of duplicating it.
 
@@ -75,7 +75,6 @@ For example, when switching between static content and a modal `<dialog>`, keep 
 
 ## Accessibility and motion
 
-- **Focus visibility and preservation:** Style keyboard focus with `:focus-visible` outlines, and preserve or restore focus when a breakpoint transition hides a focused control (`display: none`).
 - **Reduced motion:** Gate overlay entry/exit transitions inside `@media (prefers-reduced-motion: no-preference)`.
 - **Forced colors:** Provide explicit `border` rules inside `@media (forced-colors: active)` wherever `box-shadow` defines the boundary of a popover or drawer.
 

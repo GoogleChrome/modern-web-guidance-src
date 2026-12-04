@@ -18,7 +18,6 @@
 - When focused inline content moves into a closed modal, the modal opens.
 - When shared content includes inputs, their values survive moves between wrappers.
 - When `moveBefore()` is supported and shared content is moved between connected wrappers in the same document, it is moved with `moveBefore()`.
-- Keyboard focus on disclosure controls uses `:focus-visible` outlines.
 - Overlay boundaries that rely on `box-shadow` get explicit borders inside `@media (forced-colors: active)`.
 - Overlay entry/exit animations are gated behind `@media (prefers-reduced-motion: no-preference)`.
 - When `::details-content` is unsupported and a `<details>` disclosure is used, the summary stays visible and toggles the content at all widths.
