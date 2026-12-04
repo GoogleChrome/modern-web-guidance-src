@@ -73,10 +73,6 @@ Capture focus before moving or hiding content. Preserve focus on a descendant th
 
 For example, when switching between static content and a modal `<dialog>`, keep the closed dialog hidden when the content is inline. When widening, close an open dialog and move the content to the inline container. When narrowing, move the content into the dialog; if a descendant had focus, open the dialog with `showModal()` and restore that focus. Otherwise leave the dialog closed until the user opens it.
 
-## Accessibility and motion
-
-- **Forced colors:** Provide explicit `border` rules inside `@media (forced-colors: active)` wherever `box-shadow` defines the boundary of a popover or drawer.
-
 ## Fallback strategies
 
 {{ FEATURE_FALLBACKS("popover") }}
