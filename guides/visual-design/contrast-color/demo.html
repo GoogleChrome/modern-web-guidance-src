@@ -58,6 +58,7 @@
         font-weight: bold;
         box-shadow: 0 4px 6px rgb(0 0 0 / 0.1);
         background-color: var(--badge-bg);
+        color: #fff; /* Static fallback outside @supports for browsers without contrast-color() or RCS */
         text-align: center;
         padding: 10px;
         box-sizing: border-box;
@@ -75,9 +76,6 @@
       }
 
       /* Fallback 1: Native contrast-color() */
-      .fallback-native {
-        color: #fff; /* Static fallback for browsers with neither contrast-color nor RCS */
-      }
       @supports (color: contrast-color(red)) {
         .fallback-native {
           color: contrast-color(var(--badge-bg));
@@ -86,10 +84,7 @@
 
       /* Fallback 2: Relative Color Syntax */
       @supports not (color: contrast-color(red)) {
-        .fallback-rcs {
-          color: #fff;
-        }
-        @supports (color: oklch(from red l c h)) {
+        @supports (color: color(from red xyz x y z)) and (opacity: sign(1)) {
           .fallback-rcs {
             --wcag-y-threshold: 0.17913;
             --y: max(0, sign(var(--wcag-y-threshold) - y));
@@ -101,7 +96,6 @@
       /* Fallback 3: Text Shadow */
       @supports not (color: contrast-color(red)) {
         .fallback-shadow {
-          color: #fff;
           text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
         }
       }
@@ -109,7 +103,6 @@
       /* Fallback 4: Text Stroke */
       @supports not (color: contrast-color(red)) {
         .fallback-stroke {
-          color: #fff;
           -webkit-text-stroke: 4px black;
           paint-order: stroke fill;
         }
@@ -119,7 +112,6 @@
       @supports not (color: contrast-color(red)) {
         .fallback-overlay {
           position: relative;
-          color: #fff;
           overflow: hidden;
         }
         .fallback-overlay::before {
