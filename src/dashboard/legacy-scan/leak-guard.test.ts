@@ -47,14 +47,6 @@ const ALLOWED_SIGNED_IN_CORPUS_KEYS = new Set([
   'ruleWritingFiles',
   'ruleWritingFindings',
 ]);
-const ALLOWED_SPARKLINE_KEYS = new Set([
-  'guidanceCommit',
-  'shortSha',
-  'commitDate',
-  'timestamp',
-  'qualifiedRulesCount',
-  'qualifiedGuidesCount',
-]);
 const ALLOWED_RUBRIC_KEYS = new Set(['keepWhen', 'dropWhen']);
 const ALLOWED_PROVENANCE_KEYS = new Set([
   'ruleHash',
@@ -88,7 +80,6 @@ const ALLOWED_PUBLIC_TOP_KEYS = new Set([
   'headline',
   'corpusSummary',
   'guides',
-  'sparkline',
   'rules',
 ]);
 const ALLOWED_PUBLIC_RULE_KEYS = new Set([
@@ -121,7 +112,6 @@ const ALLOWED_SIGNED_IN_TOP_KEYS = new Set([
   'guides',
   'contradictions',
   'panelCalibrationCaveat',
-  'sparkline',
   'rules',
   'findingsByRule',
 ]);
@@ -323,9 +313,6 @@ describe('legacy-scan public leak guard', () => {
     assertOnlyAllowedKeys(parsed.headline, ALLOWED_HEADLINE_KEYS, 'public fixture $.headline');
     assertOnlyAllowedKeys(parsed.corpusSummary, ALLOWED_PUBLIC_CORPUS_KEYS, 'public fixture $.corpusSummary');
     assert.ok(Array.isArray(parsed.guides), 'public fixture guides must be an array of guide IDs');
-    parsed.sparkline?.forEach((pt, idx) => {
-      assertOnlyAllowedKeys(pt, ALLOWED_SPARKLINE_KEYS, `public fixture $.sparkline[${idx}]`);
-    });
 
     assert.ok(parsed.rules.length > 0 && parsed.rules.length <= 10, 'public fixture should stay a small synthetic fixture');
     for (const [idx, r] of parsed.rules.entries()) {
@@ -432,10 +419,6 @@ describe('legacy-scan public leak guard', () => {
       assertOnlyAllowedKeys(stratum.humanRightWilson95, ALLOWED_WILSON_KEYS, `${key}.humanRightWilson95`);
       assertOnlyAllowedKeys(stratum.humanNonTargetWilson95, ALLOWED_WILSON_KEYS, `${key}.humanNonTargetWilson95`);
     }
-
-    parsed.sparkline?.forEach((pt, idx) => {
-      assertOnlyAllowedKeys(pt, ALLOWED_SPARKLINE_KEYS, `signed-in fixture $.sparkline[${idx}]`);
-    });
 
     assert.ok(parsed.rules.length > 0 && parsed.rules.length <= 12, 'signed-in fixture should stay a small synthetic fixture');
     for (const [idx, r] of parsed.rules.entries()) {

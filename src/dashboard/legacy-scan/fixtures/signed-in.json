@@ -121,24 +121,6 @@
       }
     }
   },
-  "sparkline": [
-    {
-      "guidanceCommit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
-      "shortSha": "24975dc",
-      "commitDate": "2026-11-12 13:52:00 -0800",
-      "timestamp": "2026-11-12T21:52:00.000Z",
-      "qualifiedRulesCount": 3,
-      "qualifiedGuidesCount": 3
-    },
-    {
-      "guidanceCommit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
-      "shortSha": "24975dc",
-      "commitDate": "2026-11-18 16:00:00 -0800",
-      "timestamp": "2026-11-19T00:00:00.000Z",
-      "qualifiedRulesCount": 3,
-      "qualifiedGuidesCount": 3
-    }
-  ],
   "rules": [
     {
       "id": "example-dialog",

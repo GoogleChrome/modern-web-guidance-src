@@ -215,17 +215,6 @@
 
 /**
  * @typedef {{
- *   readonly guidanceCommit: string,
- *   readonly shortSha: string,
- *   readonly commitDate: string,
- *   readonly timestamp: string,
- *   readonly qualifiedRulesCount: number,
- *   readonly qualifiedGuidesCount: number
- * }} SparklinePoint
- */
-
-/**
- * @typedef {{
  *   readonly schemaVersion: 1,
  *   readonly tier: 'public' | 'signed-in',
  *   readonly generatedAt: string,
@@ -250,7 +239,6 @@
  *     readonly qualifiedJudgeNotLegitDrop: CalibrationStratumRate,
  *     readonly qualifiedJudgeLegitDrop: CalibrationStratumRate
  *   } | null,
- *   readonly sparkline?: readonly SparklinePoint[],
  *   readonly localFreshness?: LocalServerFreshness,
  *   readonly rules: readonly LegacyScanRule[],
  *   readonly findingsByRule?: Readonly<Record<string, readonly FindingPointer[]>>
