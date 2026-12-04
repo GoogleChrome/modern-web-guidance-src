@@ -1045,6 +1045,7 @@ function initExplorer(data) {
     for (const b of document.querySelectorAll('[data-unit]')) {
       b.setAttribute('aria-pressed', String(b instanceof HTMLElement && b.dataset.unit === state.unit));
     }
+    byId('xp-guide-filter').hidden = state.unit !== 'rules';
     selectById('xp-guide-select').value = state.guide ?? '';
     renderLenses();
     renderTree();
@@ -1358,6 +1359,12 @@ function initExplorer(data) {
   selectById('xp-guide-select').addEventListener('change', (e) => {
     if (!(e.target instanceof HTMLSelectElement)) return;
     const val = e.target.value.trim();
+    if (val.length > 0 && state.unit !== 'rules') {
+      state.unit = 'rules';
+      state.node = null;
+      state.lens = 'all';
+      state.sort = m.isSignedIn ? 'queue' : 'status';
+    }
     state.guide = val.length > 0 ? val : null;
     state.rulesFilter = [];
     state.selectedDetailHidden = false;

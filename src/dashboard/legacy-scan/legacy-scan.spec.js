@@ -260,8 +260,10 @@ test.describe('Legacy Code Scan dashboard page (/legacy-scan/)', () => {
     await page.locator('#xp-tree button[data-node="rules-all"]').click();
     await expect(page.locator('#xp-url-banner')).toBeHidden();
 
-    // Guides view: clicking a zero-rule retired guide opens the guide detail dialog instead of empty rules table
+    // Guides view: #xp-guide-filter is hidden and clicking a zero-rule retired guide opens the guide detail dialog
+    await expect(page.locator('#xp-guide-filter')).toBeVisible();
     await page.locator('#xp-units button[data-unit="guides"]').click();
+    await expect(page.locator('#xp-guide-filter')).toBeHidden();
     const retiredGuideId = signedInDataJson.guides.retired[0].guideId;
     await page.locator(`#xp-tbody tr[data-guide="${retiredGuideId}"]`).click();
     await expect(dialog).toBeVisible();
@@ -273,6 +275,17 @@ test.describe('Legacy Code Scan dashboard page (/legacy-scan/)', () => {
     await page.keyboard.press('Escape');
     // Still in Guides view, not dumped to an empty Rules table
     await expect(page.locator('#xp-units button[data-unit="guides"]')).toHaveAttribute('aria-pressed', 'true');
+
+    // Selecting a guide via #xp-guide-select while in Guides view switches back to Rules and filters the table
+    await page.locator('#xp-guide-select').evaluate((el) => {
+      const sel = /** @type {HTMLSelectElement} */ (el);
+      sel.value = 'example-toggle';
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await expect(page.locator('#xp-units button[data-unit="rules"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#xp-guide-filter')).toBeVisible();
+    await expect(page.locator('#xp-tbody tr[data-id="example-toggle"]')).toBeVisible();
+    await expect(page.locator('#xp-tbody tr[data-guide]')).toHaveCount(0);
   });
 
   test('remote mode surfaces non-auth 404 visibly instead of silently falling back, while 403 falls back to public', async ({
