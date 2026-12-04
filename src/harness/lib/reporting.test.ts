@@ -260,3 +260,70 @@ test('generateJsonReport includes reasoningEffort when provided', () => {
 
   assert.deepStrictEqual(report.reasoningEffort, { level: 'high', source: 'observed' });
 });
+
+test('generateMarkdownReport renders E2E funnel metrics, buckets, and missed guides', () => {
+  const e2eMetrics: Metrics = {
+    summary: {
+      unguidedMedian: 50,
+      guidedMedian: 100,
+      unguidedPassRate: 50,
+      guidedPassRate: 100,
+      unguidedPassed: 2,
+      unguidedTotal: 4,
+      guidedPassed: 4,
+      guidedTotal: 4,
+      runsPerTest: 1,
+      toolActivationRate: 100,
+      multiGuideRecallRate: 75,
+      unguidedBuckets: {
+        func: { passed: 1, total: 1, rate: 100 },
+        mwg: { passed: 0, total: 2, rate: 0 },
+        reg: { passed: 1, total: 1, rate: 100 },
+      },
+      guidedBuckets: {
+        func: { passed: 1, total: 1, rate: 100 },
+        mwg: { passed: 2, total: 2, rate: 100 },
+        reg: { passed: 1, total: 1, rate: 100 },
+      },
+    },
+    testStats: {
+      'devtools-times - reading-list-modal-refactor - unguided': {
+        medianPassRate: 50,
+        runPassRates: [50],
+        passedChecks: 2,
+        totalChecks: 4,
+      },
+      'devtools-times - reading-list-modal-refactor - guided': {
+        medianPassRate: 100,
+        runPassRates: [100],
+        multiGuideRecallRate: 75,
+        passedChecks: 4,
+        totalChecks: 4,
+      },
+    },
+    sortedKeys: [
+      'devtools-times - reading-list-modal-refactor - unguided',
+      'devtools-times - reading-list-modal-refactor - guided',
+    ],
+  };
+
+  const allResults: Record<string, RunResult[]> = {
+    'devtools-times - reading-list-modal-refactor - unguided': [
+      { runNumber: 1, results: [{ id: '1', passed: true, message: '[func] Works' }] },
+    ],
+    'devtools-times - reading-list-modal-refactor - guided': [
+      {
+        runNumber: 1,
+        expectedGuides: ['dialog', 'light-dismiss-a-dialog', 'prevent-page-scroll-under-modal-dialog', 'animate-to-from-top-layer'],
+        guidesUsed: ['dialog', 'light-dismiss-a-dialog', 'animate-to-from-top-layer'],
+        guidanceToolsUsed: ['modern-web-guidance'],
+        results: [{ id: '1', passed: true, message: '[func] Works' }],
+      },
+    ],
+  };
+
+  const md = generateMarkdownReport(e2eMetrics, allResults);
+  assert.ok(md.includes('**Skill Activation:** 100% | **Multi-Guide Search Recall:** 75%'));
+  assert.ok(md.includes('| Modern Best Practices (`[mwg:*]`) | 0% (0/2) | 100% (2/2) |'));
+  assert.ok(md.includes('**Multi-Guide Search Recall:** 3/4 (75%) — missed: prevent-page-scroll-under-modal-dialog'));
+});

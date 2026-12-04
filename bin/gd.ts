@@ -8,7 +8,7 @@ import omelette from 'omelette';
 import { cRed, cCyan, cBold, cDim } from '../src/core/colors.ts';
 import { resolveSuiteConfig } from '../src/harness/config.ts';
 import { rootDir, guidesDir, baseAppsDir, resultsDir } from '../src/core/paths.ts';
-import { getTaskMap, SUPPORTED_BASE_APPS } from '../src/core/guide-validation.ts';
+import { getE2ETaskMap, getTaskMap, SUPPORTED_BASE_APPS } from '../src/core/guide-validation.ts';
 import { loadAllowedEnvFile } from '../src/harness/lib/secret-guard.ts';
 
 loadAllowedEnvFile(path.join(rootDir, '.env'));
@@ -24,6 +24,7 @@ const ALL_OPTIONS = {
   guided: { type: 'boolean', desc: 'Skip calibration, run guided agent trial only' },
   verbose: { type: 'boolean', desc: 'Show additional output' },
   config: { type: 'string', desc: 'Custom config file (defaults to root config.ts)' },
+  e2e: { type: 'boolean', desc: 'Run the multi-guide E2E task suite (e2e-tasks/)' },
   ui: { type: 'boolean', desc: 'Start the evaluation review UI' },
   'no-test': { type: 'boolean', desc: 'Skip agent trials after calibration' },
   'cross-app': { type: 'boolean', desc: 'Also check grader on an unmodified base app' },
@@ -50,7 +51,7 @@ const COMMAND_METADATA = {
   'legacy-scan': { desc: 'Analyze codebase for legacy web platform patterns', flags: ['json', 'guide', 'include-docs-and-tests', 'max-files'] },
   dev: { desc: 'Auto-generate and calibrate guide artifacts', flags: ['grade', 'test-grader', 'gen-grader', 'guided', 'no-test', 'cross-app', 'targets'] },
   'dev-gap': { desc: 'Run dev + pr for each guide missing evals or PR labeled for rerun', flags: ['dry-run', 'limit', 'targets'] },
-  eval: { desc: 'Run the evaluation dataset, or specific tasks', flags: ['config', 'ui'] },
+  eval: { desc: 'Run the evaluation dataset, or specific tasks', flags: ['config', 'e2e', 'ui'] },
   dashboard: { desc: 'Start the evaluation dashboard', flags: [] },
   run: { desc: 'Run an ad-hoc agent trial against a base app', flags: ['config'] },
   deploy: { desc: 'Deploy the dashboard to GitHub Pages', flags: [] },
@@ -109,7 +110,7 @@ function listResultsRunDirs(): string[] {
 completion.on('arg1', ({ before, line, reply }) => {
   const flags = getFlagsForLine(line);
   if (before === 'eval') {
-    const tasks = Array.from(getTaskMap().keys());
+    const tasks = [...Array.from(getTaskMap().keys()), ...Array.from(getE2ETaskMap().keys())];
     reply(['suite', ...tasks, ...listGuideDirs(), ...flags]);
   } else if (before === 'compare') {
     reply([...listResultsRunDirs(), ...flags]);
@@ -387,7 +388,10 @@ async function main() {
 
       const { runSuite } = await import('../src/harness/run-suite.ts');
 
-      const runOptions: any = { suiteConfig: mergedSuiteConfig }; // Pass the merged config
+      const runOptions: { suiteConfig: typeof mergedSuiteConfig; tasks?: string[]; e2e?: boolean } = {
+        suiteConfig: mergedSuiteConfig,
+        ...(values.e2e ? { e2e: true } : {}),
+      };
       if (tasks.length > 0) runOptions.tasks = tasks;
 
       await runSuite(runOptions);

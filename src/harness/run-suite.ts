@@ -5,7 +5,7 @@ import { spawn, spawnSync } from 'child_process';
 import { Agents, defaultSuiteConfig, mergeSuiteConfig, type SuiteConfig } from './config.ts';
 import { evaluateSuite } from './evaluate.ts';
 import { baseAppsDir, rootDir, suitesDir } from '../core/paths.ts';
-import { getTaskMap, resolveTaskGraderPath, ZERO_PASSRATE_PATCH_FILE, type TaskInfo } from '../core/guide-validation.ts';
+import { getAllTaskMap, getE2ETaskMap, getTaskMap, resolveTaskGraderPath, ZERO_PASSRATE_PATCH_FILE, type TaskInfo } from '../core/guide-validation.ts';
 import { applyPatchSync, initGitRepo } from '../core/patch-utils.ts';
 import { getGraderScriptContent, ISOLATED_HOME_ENV } from './lib/agent-shared.ts';
 import { ensureGuidedEvalDist } from './lib/eval-dist.ts';
@@ -80,6 +80,7 @@ export interface RunSuiteOptions {
   name?: string;
   outputDir?: string;
   tasks?: string[];
+  e2e?: boolean;
   numRuns?: number;
   skipEval?: boolean;
   skipSkillBuild?: boolean;
@@ -143,22 +144,24 @@ export async function runSuite(options: RunSuiteOptions = {}) {
 
       const pnpmWorkspacePackages: string[] = [];
 
-      const taskMap = getTaskMap();
+      const e2eTaskMap = getE2ETaskMap();
+      const taskMap = options.e2e ? e2eTaskMap : getAllTaskMap();
 
-      // Use configured tasks, or discover all `task.md` from the guide folders.
+      // Use configured tasks, or discover all `task.md` from the selected task directory.
       const tasksToRun = options.tasks && options.tasks.length > 0
         ? options.tasks
         : (suiteConfig.tasks.length > 0
           ? suiteConfig.tasks
-          : Array.from(taskMap.keys()));
+          : Array.from((options.e2e ? e2eTaskMap : getTaskMap()).keys()));
 
-      const resolvedTasks = tasksToRun.map(resolveTaskName);
+      const resolvedTasks = tasksToRun.map(t => resolveTaskName(t, e2eTaskMap));
       const resolvedTaskSet = new Set(resolvedTasks);
       const variantUnguidedReuses: Array<{
         baseUnguidedDir: string;
         variantUnguidedDir: string;
         graderPath: string;
         guideName: string;
+        baseApp: string;
         baselineTarget: string;
       }> = [];
 
@@ -196,6 +199,7 @@ export async function runSuite(options: RunSuiteOptions = {}) {
               variantUnguidedDir: targetDir,
               graderPath,
               guideName,
+              baseApp: taskInfo.baseApp,
               baselineTarget: taskInfo.baselineTarget!,
             });
             continue;
@@ -245,8 +249,7 @@ export async function runSuite(options: RunSuiteOptions = {}) {
             }
           }
           // Clean up task workspace base_apps after all workers in run finish
-          for (const task of tasksToRun) {
-            const resolvedTask = resolveTaskName(task);
+          for (const resolvedTask of resolvedTasks) {
             const [guideName, taskName] = resolvedTask.split('/');
             const taskBaseAppDir = path.join(runDir, guideName, taskName, 'base_app');
             if (fs.existsSync(taskBaseAppDir)) {
@@ -367,24 +370,41 @@ async function runCommand(command: string, args: string[] = [], envOverrides?: R
 }
 
 
-function resolveTaskName(task: string): string {
-  // 1. Target task: guides/.../<guideName>/targets/<baseApp>/task.md
-  if (task.includes('/targets/')) {
-    const [beforeTargets, afterTargets] = task.split('/targets/');
+function resolveTaskName(task: string, e2eTaskMap?: Map<string, TaskInfo>): string {
+  const trimmed = task.replace(/\/+$/, '');
+
+  // 1. E2E task path: e2e-tasks/<taskId> or e2e-tasks/<taskId>/task.md
+  if (trimmed.startsWith('e2e-tasks/')) {
+    const taskId = trimmed.split('/')[1];
+    if (taskId && e2eTaskMap) {
+      const match = Array.from(e2eTaskMap.keys()).find(k => k.startsWith(`${taskId}/`));
+      if (match) return match;
+    }
+  }
+
+  // 2. Target task: guides/.../<guideName>/targets/<baseApp>/task.md
+  if (trimmed.includes('/targets/')) {
+    const [beforeTargets, afterTargets] = trimmed.split('/targets/');
     const guideName = beforeTargets.split('/').pop()!;
     const baseApp = afterTargets.split('/')[0];
     return `${guideName}/${baseApp}`;
   }
 
-  // 2. Legacy task: guides/.../<guideName>/tasks/<taskName>.md
-  if (task.includes('/tasks/')) {
-    const [beforeTasks, afterTasks] = task.split('/tasks/');
+  // 3. Legacy task: guides/.../<guideName>/tasks/<taskName>.md
+  if (trimmed.includes('/tasks/')) {
+    const [beforeTasks, afterTasks] = trimmed.split('/tasks/');
     const guideName = beforeTasks.split('/').pop()!;
     const taskName = afterTasks.replace(/\.md$/, '');
     return `${guideName}/${taskName}`;
   }
 
-  return task;
+  // 4. Bare E2E task ID (e.g. `reading-list-modal-refactor`)
+  if (!trimmed.includes('/') && e2eTaskMap) {
+    const match = Array.from(e2eTaskMap.keys()).find(k => k.startsWith(`${trimmed}/`));
+    if (match) return match;
+  }
+
+  return trimmed;
 }
 
 export async function setupWorkspaceBaseApp(taskInfo: TaskInfo, runDir: string, guideName: string, taskName: string): Promise<string | null> {
@@ -441,7 +461,7 @@ export function generateTransientPackage(
   taskName: string,
   guideName: string,
   graderPath: string,
-  _baseApp: string = 'daily-grind',
+  baseApp: string = 'daily-grind',
   baselineTarget?: string
 ) {
   if (!fs.existsSync(targetDir)) {
@@ -449,7 +469,7 @@ export function generateTransientPackage(
   }
 
   // Generate grade.mjs using shared function
-  const gradeScript = getGraderScriptContent(targetDir, graderPath, guideName, baselineTarget);
+  const gradeScript = getGraderScriptContent(targetDir, graderPath, guideName, baselineTarget, baseApp);
   fs.writeFileSync(path.join(targetDir, 'grade.mjs'), gradeScript);
 
   // Generate runner script
@@ -586,9 +606,10 @@ function reuseUnguidedRunForBaselineVariant(opts: {
   variantUnguidedDir: string;
   graderPath: string;
   guideName: string;
+  baseApp: string;
   baselineTarget: string;
 }) {
-  const { baseUnguidedDir, variantUnguidedDir, graderPath, guideName, baselineTarget } = opts;
+  const { baseUnguidedDir, variantUnguidedDir, graderPath, guideName, baseApp, baselineTarget } = opts;
   if (!fs.existsSync(baseUnguidedDir)) return;
   fs.rmSync(variantUnguidedDir, { recursive: true, force: true });
   fs.mkdirSync(variantUnguidedDir, { recursive: true });
@@ -607,7 +628,7 @@ function reuseUnguidedRunForBaselineVariant(opts: {
     fs.cpSync(path.join(baseUnguidedDir, entry), path.join(variantUnguidedDir, entry), { recursive: true });
   }
 
-  const gradeScript = getGraderScriptContent(variantUnguidedDir, graderPath, guideName, baselineTarget);
+  const gradeScript = getGraderScriptContent(variantUnguidedDir, graderPath, guideName, baselineTarget, baseApp);
   fs.writeFileSync(path.join(variantUnguidedDir, 'grade.mjs'), gradeScript);
 
   if (!fs.existsSync(path.join(variantUnguidedDir, 'generation_failed.json'))) {
