@@ -23,7 +23,6 @@
 - Overlay entry/exit animations are gated behind `@media (prefers-reduced-motion: no-preference)`.
 - When `::details-content` is unsupported for a `<details>` disclosure switched to static content with CSS, the summary remains visible and the content remains a disclosure at all container widths.
 - When `moveBefore()` is unsupported and the shared content is moved, focus on a descendant is restored after the move.
-- When container queries are used and unsupported, the content remains in the narrow disclosure presentation or adapts with a media query.
 - When `@property` is unsupported, nested disclosures use their own mode rather than an ancestor's.
 - When a popover is used and `popover` is unsupported, the disclosure can be opened and closed.
 - When `popover` is unsupported and `@oddbird/popover-polyfill` is used, closed popovers remain hidden while the polyfill loads.

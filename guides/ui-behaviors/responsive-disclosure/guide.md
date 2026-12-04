@@ -85,21 +85,13 @@ For example, when switching between static content and a modal `<dialog>`, keep 
 
 {{ FEATURE_FALLBACKS("popover") }}
 
-{{ BASELINE_STATUS("dialog") }}
-
 {{ BASELINE_STATUS("move-before") }}
 
 If your Baseline target does not support `moveBefore()`, detect it with `'moveBefore' in destination` and use `destination.insertBefore(content, null)` when resetting embedded state is acceptable. Restore focus after the move. The fallback can reload iframes or restart media and animations; if those resets are unacceptable, keep the trigger visible and retain the dialog at all widths instead of moving the content.
 
-{{ BASELINE_STATUS("details") }}
-
 {{ BASELINE_STATUS("details-content") }}
 
 If your Baseline target does not support `::details-content`, keep the summary visible and retain the disclosure at all container widths. Use `@supports selector(details::details-content)` to apply the wide static presentation only when the pseudo-element is supported.
-
-{{ BASELINE_STATUS("container-queries") }}
-
-If your Baseline target does not support container queries, keep the collapsed disclosure layout as the safe default and layer `@supports (container-type: inline-size)` around the `@container` rules (optionally pairing with a `@media` query for viewport-level adaptation).
 
 {{ BASELINE_STATUS("registered-custom-properties") }}
 
