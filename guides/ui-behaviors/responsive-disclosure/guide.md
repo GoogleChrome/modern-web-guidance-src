@@ -16,11 +16,10 @@ guides:
 
 Adapt a single DOM subtree between presentation patterns based on the container's available inline space. The patterns can be static content and a disclosure, or two different disclosure patterns. The same considerations apply to built-in elements and custom components.
 
-## Anti-pattern: Do not duplicate markup
-
-MANDATORY: DO NOT render separate narrow-viewport and wide-viewport copies of the same content. Duplicated controls lose state (input values, focus, etc), require managing duplicate event listeners, resolving id collisions, and don't play well with libraries and frameworks.
-
-Instead, keep **one** semantic DOM subtree and adapt its presentation with container queries.
+> [!IMPORTANT]
+> **Do not duplicate markup:** MANDATORY: DO NOT render separate narrow-viewport and wide-viewport copies of the same content. Duplicated controls lose state (input values, focus, etc), require managing duplicate event listeners, resolving id collisions, and don't play well with libraries and frameworks.
+>
+> Instead, keep **one** semantic DOM subtree and adapt its presentation with container queries.
 
 ## Set up the container query and single DOM
 
