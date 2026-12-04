@@ -39,7 +39,7 @@ These approaches can be combined: move the content for one switch and use CSS fo
 
 ## Switch presentation with CSS
 
-Use the CSS conditional to change the presentation and show only the controls appropriate to the active pattern. Ensure the inactive controls and content are not exposed to assistive technology or keyboard navigation. Preserve the disclosure's state when switching presentations where it remains applicable.
+Use the CSS conditional to change the presentation and show only the controls appropriate to the active pattern. Ensure the inactive controls and content are not exposed to assistive technology or keyboard navigation.
 
 For example, to switch `<details>` to static content, hide `<summary>` with `display: none` and set `content-visibility: visible` on `details::details-content` in the wide container query. This shows the content without changing `open`, so the narrow open or closed state survives resizing. If the summary content is needed in both presentations, move the shared content between suitable wrappers instead of duplicating it.
 
