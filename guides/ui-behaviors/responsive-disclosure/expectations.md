@@ -14,7 +14,7 @@
 - When switching away from an open top-layer presentation, it closes before the content is handed off to the new presentation.
 - When switching from static content to an overlay, the overlay remains closed unless it must open to preserve focus.
 - Responsive mode switches do not run overlay or backdrop transitions.
-- Overlay transitions configured for user-initiated opening or closing run when those actions occur.
+- When motion is not reduced, overlay transitions configured for user-initiated opening or closing run when those actions occur.
 - When focused inline content moves into a closed modal, the modal opens.
 - When shared content includes inputs, their values survive moves between wrappers.
 - When `moveBefore()` is supported and shared content is moved between connected wrappers in the same document, it is moved with `moveBefore()`.
@@ -22,5 +22,3 @@
 - When `::details-content` is unsupported and a `<details>` disclosure is used, the summary stays visible and toggles the content at all widths.
 - When `moveBefore()` is unsupported and the shared content is moved, focus on a descendant is restored after the move.
 - When `@property` is unsupported, nested disclosures use their own mode rather than an ancestor's.
-- When a popover is used and `popover` is unsupported, the disclosure can be opened and closed.
-- When `popover` is unsupported and `@oddbird/popover-polyfill` is used, closed popovers remain hidden while the polyfill loads.
