@@ -81,34 +81,23 @@ function movedError(expectedHead: string | null, head: string | null): Error {
   return new Error(`${BRANCH} moved while building (${expectedHead ?? 'none'} → ${head ?? 'none'}); rerun to pick up the other change`);
 }
 
-/**
- * Replaces `public-evals/` on the `gh-pages` branch with `<outDir>/public-evals/`.
- * Other files on the branch are untouched. The branch is rewritten as a single
- * commit so its size tracks the live site rather than accumulating history.
- * Does nothing and returns false when the published copy already matches.
- * Returns true if a commit was created and pushed.
- */
-export async function publishPublicEvals(outDir: string, options: PublishOptions): Promise<boolean> {
-  const source = path.join(outDir, PUBLIC_EVALS_DIR);
-  if (!fs.existsSync(path.join(source, 'suites.gen.json'))) {
-    throw new Error(`${source} has no suites.gen.json; run the builder first`);
-  }
+function publishToGhPages(
+  options: PublishOptions,
+  pathsToStage: readonly string[],
+  stageFiles: (clone: string) => void,
+): boolean {
   const repoUrl = options.repoUrl ?? originRemoteUrl();
   const head = remoteHead(repoUrl);
   if (options.expectedHead !== undefined && head !== options.expectedHead) {
     throw movedError(options.expectedHead, head);
   }
   const clone = syncClone(repoUrl, head);
-  const published = path.join(clone, PUBLIC_EVALS_DIR);
-  fs.rmSync(published, { recursive: true, force: true });
-  // Dot-prefixed entries (editor or OS droppings) are never part of the public contract.
-  fs.cpSync(source, published, { recursive: true, filter: src => !path.basename(src).startsWith('.') });
+  stageFiles(clone);
   fs.writeFileSync(path.join(clone, '.nojekyll'), '');
 
   // `--force`: a stale `.gitignore` left on the branch by an earlier deploy must not decide what is
-  // published (its `*.log` rule once dropped every `modern-web.log`); the dot-prefix filter above is the
-  // only junk guard this tree needs.
-  git(clone, ['add', '-A', '--force', '--', PUBLIC_EVALS_DIR, '.nojekyll']);
+  // published (its `*.log` rule once dropped every `modern-web.log`); callers filter junk when staging.
+  git(clone, ['add', '-A', '--force', '--', ...pathsToStage, '.nojekyll']);
   if (!indexDiffersFromHead(clone, head)) {
     return false;
   }
@@ -129,7 +118,10 @@ export async function publishPublicEvals(outDir: string, options: PublishOptions
   const force = options.expectedHead === undefined
     ? '--force'
     : `--force-with-lease=refs/heads/${BRANCH}:${options.expectedHead ?? ''}`;
-  const push = spawnSync('git', ['push', '--quiet', force, REMOTE, `${commit}:refs/heads/${BRANCH}`], { cwd: clone, encoding: 'utf8' });
+  const push = spawnSync('git', ['push', '--quiet', force, REMOTE, `${commit}:refs/heads/${BRANCH}`], {
+    cwd: clone,
+    encoding: 'utf8',
+  });
   if (push.status !== 0) {
     if (/stale info|rejected/.test(push.stderr) && options.expectedHead !== undefined) {
       throw movedError(options.expectedHead, remoteHead(repoUrl));
@@ -139,6 +131,26 @@ export async function publishPublicEvals(outDir: string, options: PublishOptions
   // The index and working tree already hold the new site; only HEAD needs to move.
   git(clone, ['reset', '--quiet', '--soft', commit]);
   return true;
+}
+
+/**
+ * Replaces `public-evals/` on the `gh-pages` branch with `<outDir>/public-evals/`.
+ * Other files on the branch are untouched. The branch is rewritten as a single
+ * commit so its size tracks the live site rather than accumulating history.
+ * Does nothing and returns false when the published copy already matches.
+ * Returns true if a commit was created and pushed.
+ */
+export async function publishPublicEvals(outDir: string, options: PublishOptions): Promise<boolean> {
+  const source = path.join(outDir, PUBLIC_EVALS_DIR);
+  if (!fs.existsSync(path.join(source, 'suites.gen.json'))) {
+    throw new Error(`${source} has no suites.gen.json; run the builder first`);
+  }
+  return publishToGhPages(options, [PUBLIC_EVALS_DIR], (clone) => {
+    const published = path.join(clone, PUBLIC_EVALS_DIR);
+    fs.rmSync(published, { recursive: true, force: true });
+    // Dot-prefixed entries (editor or OS droppings) are never part of the public contract.
+    fs.cpSync(source, published, { recursive: true, filter: src => !path.basename(src).startsWith('.') });
+  });
 }
 
 export const LEGACY_SCAN_DATA_REL_PATH = path.join('legacy-scan', 'data.json');
@@ -169,48 +181,11 @@ export async function publishLegacyScanData(
     throw new Error(`${publicDataJsonPath} is not a valid tier="public" legacy-scan export`);
   }
 
-  const repoUrl = options.repoUrl ?? originRemoteUrl();
-  const head = remoteHead(repoUrl);
-  if (options.expectedHead !== undefined && head !== options.expectedHead) {
-    throw movedError(options.expectedHead, head);
-  }
-  const clone = syncClone(repoUrl, head);
-  const dest = path.join(clone, LEGACY_SCAN_DATA_REL_PATH);
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.copyFileSync(publicDataJsonPath, dest);
-  fs.writeFileSync(path.join(clone, '.nojekyll'), '');
-
-  git(clone, ['add', '-A', '--force', '--', LEGACY_SCAN_DATA_REL_PATH, '.nojekyll']);
-  if (!indexDiffersFromHead(clone, head)) {
-    return false;
-  }
-
-  const tree = git(clone, ['write-tree']).trim();
-  const authorEnv: Record<string, string> = options.user
-    ? {
-        GIT_AUTHOR_NAME: options.user.name,
-        GIT_AUTHOR_EMAIL: options.user.email,
-        GIT_COMMITTER_NAME: options.user.name,
-        GIT_COMMITTER_EMAIL: options.user.email,
-      }
-    : {};
-  const commit = git(clone, ['commit-tree', tree, '-m', options.message], authorEnv).trim();
-  const force =
-    options.expectedHead === undefined
-      ? '--force'
-      : `--force-with-lease=refs/heads/${BRANCH}:${options.expectedHead ?? ''}`;
-  const push = spawnSync('git', ['push', '--quiet', force, REMOTE, `${commit}:refs/heads/${BRANCH}`], {
-    cwd: clone,
-    encoding: 'utf8',
+  return publishToGhPages(options, [LEGACY_SCAN_DATA_REL_PATH], (clone) => {
+    const dest = path.join(clone, LEGACY_SCAN_DATA_REL_PATH);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(publicDataJsonPath, dest);
   });
-  if (push.status !== 0) {
-    if (/stale info|rejected/.test(push.stderr) && options.expectedHead !== undefined) {
-      throw movedError(options.expectedHead, remoteHead(repoUrl));
-    }
-    throw new Error(`git push to ${BRANCH} failed: ${push.stderr.trim() || push.status}`);
-  }
-  git(clone, ['reset', '--quiet', '--soft', commit]);
-  return true;
 }
 
 /**

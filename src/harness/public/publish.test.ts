@@ -283,5 +283,15 @@ describe('publishPublicEvals + checkoutPublished', () => {
     assert.equal(fs.readFileSync(path.join(inspect, 'index.html'), 'utf8'), '<html>dashboard</html>\n');
     assert.equal(fs.readFileSync(path.join(inspect, 'public-evals', 'suite-1', 'evals.json'), 'utf8'), '{"n":1}\n');
     assert.equal(fs.readFileSync(path.join(inspect, 'legacy-scan', 'data.json'), 'utf8'), payload);
+
+    await assert.rejects(
+      publishLegacyScanData(dataFile, {
+        repoUrl: bare,
+        message: 'legacy-scan: stale expectedHead',
+        expectedHead: beforeScanHead,
+        user: TEST_USER,
+      }),
+      /gh-pages moved while building/,
+    );
   });
 });
