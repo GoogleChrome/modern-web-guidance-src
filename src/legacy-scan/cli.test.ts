@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -1196,6 +1196,347 @@ describe('runLegacyScanCli', () => {
           findingFiles(res.data),
           [`${outsideDir}/SignIn.html`, outsideFile, 'inside.html'].map((p) => p.replace(/\\/g, '/')).sort(),
         );
+      });
+    });
+  });
+
+  describe('symlink and scan-root containment', () => {
+    const CSS_TEST_RULES: readonly ScanRule[] = [
+      {
+        id: 'test-symlink/css',
+        guideId: 'animate-to-intrinsic-sizes',
+        guideHash: '1234567890ab',
+        summary: 'Test CSS rule',
+        matcher: {
+          kind: 'css',
+          fastTokens: ['.legacy-hit'],
+          matchRule: (rule) =>
+            rule.selectorText.includes('.legacy-hit') ? { message: 'Legacy hit' } : null,
+        },
+        verifierRubric: {
+          keepWhen: ['Always'],
+          dropWhen: ['Never'],
+        },
+      },
+    ];
+
+    it('rejects symlinks pointing outside the scan root in human and --json modes without reading target', async () => {
+      await withTempDir(async (workspace) => {
+        const repoDir = join(workspace, 'repo');
+        const outsideDir = join(workspace, 'outside');
+        await mkdir(repoDir, { recursive: true });
+        await mkdir(outsideDir, { recursive: true });
+
+        const secretFile = join(outsideDir, 'secret.css');
+        await writeFile(secretFile, '.legacy-hit { color: red; }\n', 'utf8');
+        await symlink(secretFile, join(repoDir, 'escape.css'));
+        await symlink(outsideDir, join(repoDir, 'escape-dir'));
+
+        // Relative symlink inside cwd escaping scan root
+        const resHuman = await runLegacyScanCli(['escape.css'], { cwd: repoDir, rules: CSS_TEST_RULES });
+        assert.equal(resHuman.exitCode, 1);
+        assert.equal(resHuman.stdout, '');
+        assert.match(resHuman.stderr ?? resHuman.output, /Error: .*symlink.*scan root/);
+
+        const resJson = await runLegacyScanCli(['escape.css', '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resJson.exitCode, 1);
+        const parsed = JSON.parse(resJson.output) as ScanJsonOutput;
+        assert.deepEqual(parsed.targets, ['escape.css']);
+        assert.equal(parsed.totalFindings, 0);
+        assert.deepEqual(parsed.guides, []);
+        assert.match(parsed.error ?? '', /symlink.*scan root/);
+
+        // Directory symlink escaping cwd
+        const resDirEscape = await runLegacyScanCli(['escape-dir', '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resDirEscape.exitCode, 1);
+        assert.match(resDirEscape.data?.error ?? '', /symlink.*scan root/);
+
+        // Explicit external symlink path whose target escapes its parent directory
+        const externalHolder = join(workspace, 'external-holder');
+        await mkdir(externalHolder, { recursive: true });
+        const externalEscapeLink = join(externalHolder, 'ext-escape.css');
+        await symlink(secretFile, externalEscapeLink);
+        const resExternalEscape = await runLegacyScanCli([externalEscapeLink, '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resExternalEscape.exitCode, 1);
+        assert.match(resExternalEscape.data?.error ?? '', /symlink.*scan root/);
+      });
+    });
+
+    it('rejects files accessed via a relative symlinked parent directory escaping cwd', async () => {
+      await withTempDir(async (workspace) => {
+        const repoDir = join(workspace, 'repo');
+        const outsideDir = join(workspace, 'outside');
+        await mkdir(repoDir, { recursive: true });
+        await mkdir(outsideDir, { recursive: true });
+
+        await writeFile(join(outsideDir, 'secret.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await symlink(outsideDir, join(repoDir, 'linked-dir'));
+
+        const resHuman = await runLegacyScanCli(['linked-dir/secret.css'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resHuman.exitCode, 1);
+        assert.match(resHuman.stderr ?? resHuman.output, /Error: .*escapes scan root via symlink/);
+
+        const resJson = await runLegacyScanCli(['linked-dir/secret.css', '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resJson.exitCode, 1);
+        assert.equal(resJson.data?.totalFindings, 0);
+        assert.match(resJson.data?.error ?? '', /escapes scan root via symlink/);
+      });
+    });
+
+    it('rejects multi-target invocation cleanly when a later target is an escaping symlink', async () => {
+      await withTempDir(async (workspace) => {
+        const repoDir = join(workspace, 'repo');
+        const outsideDir = join(workspace, 'outside');
+        await mkdir(repoDir, { recursive: true });
+        await mkdir(outsideDir, { recursive: true });
+
+        await writeFile(join(repoDir, 'valid.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        const secretFile = join(outsideDir, 'secret.css');
+        await writeFile(secretFile, '.legacy-hit { color: blue; }\n', 'utf8');
+        await symlink(secretFile, join(repoDir, 'escape.css'));
+
+        const resJson = await runLegacyScanCli(['valid.css', 'escape.css', '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resJson.exitCode, 1);
+        assert.deepEqual(resJson.data?.targets, ['valid.css', 'escape.css']);
+        assert.equal(resJson.data?.totalFindings, 0);
+        assert.deepEqual(resJson.data?.guides, []);
+        assert.match(resJson.data?.error ?? '', /Target symlink escapes scan root: escape\.css/);
+
+        const resHuman = await runLegacyScanCli(['valid.css', 'escape.css'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resHuman.exitCode, 1);
+        assert.equal(resHuman.stdout, '');
+        assert.match(resHuman.stderr ?? resHuman.output, /Error: Target symlink escapes scan root: escape\.css/);
+      });
+    });
+
+    it('scans symlinks resolving inside the scan root, rejects broken symlinks, and allows external regular files', async () => {
+      await withTempDir(async (workspace) => {
+        const repoDir = join(workspace, 'repo');
+        const subDir = join(repoDir, 'src');
+        const externalDir = join(workspace, 'external');
+        await mkdir(subDir, { recursive: true });
+        await mkdir(externalDir, { recursive: true });
+
+        await writeFile(join(subDir, 'app.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await symlink(join(subDir, 'app.css'), join(repoDir, 'alias.css'));
+        await symlink(subDir, join(repoDir, 'src-alias'));
+        await symlink(join(subDir, 'missing.css'), join(repoDir, 'broken.css'));
+
+        // Symlink pointing to a file inside scan root
+        const resInRootFile = await runLegacyScanCli(['alias.css', '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resInRootFile.exitCode, 0);
+        assert.equal(resInRootFile.data?.totalFindings, 1);
+        assert.equal(resInRootFile.data?.guides[0]?.rules[0]?.findings[0]?.file, 'alias.css');
+
+        // Symlink pointing to a directory inside scan root
+        const resInRootDir = await runLegacyScanCli(['src-alias', '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resInRootDir.exitCode, 0);
+        assert.equal(resInRootDir.data?.totalFindings, 1);
+        assert.equal(resInRootDir.data?.guides[0]?.rules[0]?.findings[0]?.file, 'app.css');
+
+        // Broken symlink
+        const resBrokenHuman = await runLegacyScanCli(['broken.css'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resBrokenHuman.exitCode, 1);
+        assert.match(resBrokenHuman.output, /Error: Target path not found: broken\.css/);
+
+        const resBrokenJson = await runLegacyScanCli(['broken.css', '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resBrokenJson.exitCode, 1);
+        assert.match(resBrokenJson.data?.error ?? '', /Target path not found: broken\.css/);
+
+        // Regular file at an external absolute path still scans normally
+        const externalRegular = join(externalDir, 'external.css');
+        await writeFile(externalRegular, '.legacy-hit { color: red; }\n', 'utf8');
+        const resExternalRegular = await runLegacyScanCli([externalRegular, '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resExternalRegular.exitCode, 0);
+        assert.equal(resExternalRegular.data?.totalFindings, 1);
+        assert.equal(resExternalRegular.data?.guides[0]?.rules[0]?.findings[0]?.file, 'external.css');
+
+        // External symlink resolving inside its own parent directory scans normally
+        const externalSub = join(externalDir, 'nested');
+        await mkdir(externalSub, { recursive: true });
+        await writeFile(join(externalSub, 'inner.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        const externalSafeLink = join(externalDir, 'safe-link.css');
+        await symlink(join(externalSub, 'inner.css'), externalSafeLink);
+        const resExternalSafeLink = await runLegacyScanCli([externalSafeLink, '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resExternalSafeLink.exitCode, 0);
+        assert.equal(resExternalSafeLink.data?.totalFindings, 1);
+      });
+    });
+
+    it('resolves symlinked options.cwd so in-root files scan and out-of-root symlinks are rejected', async () => {
+      await withTempDir(async (workspace) => {
+        const realRepoDir = join(workspace, 'real-repo');
+        const outsideDir = join(workspace, 'outside');
+        const cwdLink = join(workspace, 'cwd-link');
+        await mkdir(realRepoDir, { recursive: true });
+        await mkdir(outsideDir, { recursive: true });
+
+        await writeFile(join(realRepoDir, 'app.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await writeFile(join(outsideDir, 'secret.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await symlink(join(outsideDir, 'secret.css'), join(realRepoDir, 'escape.css'));
+        await symlink(realRepoDir, cwdLink);
+
+        const resInRoot = await runLegacyScanCli(['app.css', '--json'], {
+          cwd: cwdLink,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resInRoot.exitCode, 0);
+        assert.equal(resInRoot.data?.totalFindings, 1);
+        assert.equal(resInRoot.data?.guides[0]?.rules[0]?.findings[0]?.file, 'app.css');
+
+        const resEscape = await runLegacyScanCli(['escape.css', '--json'], {
+          cwd: cwdLink,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resEscape.exitCode, 1);
+        assert.match(resEscape.data?.error ?? '', /Target symlink escapes scan root/);
+      });
+    });
+
+    it('anchors external directory and git-repo targets while blocking symlink escapes and symlinked cwd parent aliases', async () => {
+      await withTempDir(async (workspace) => {
+        const unrelatedCwd = join(workspace, 'unrelated-cwd');
+        const outsideDir = join(workspace, 'outside');
+        const repoDir = join(workspace, 'shop');
+        const repoLink = join(workspace, 'shop-link');
+        await mkdir(unrelatedCwd, { recursive: true });
+        await mkdir(outsideDir, { recursive: true });
+        await mkdir(join(repoDir, '.git'), { recursive: true });
+        await mkdir(join(repoDir, 'src'), { recursive: true });
+        await mkdir(join(repoDir, 'shared'), { recursive: true });
+
+        await writeFile(join(outsideDir, 'secret.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await writeFile(join(repoDir, 'shared', 'base.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await symlink(join(repoDir, 'shared', 'base.css'), join(repoDir, 'src', 'alias.css'));
+        await symlink(join(outsideDir, 'secret.css'), join(repoDir, 'evil.css'));
+        await symlink(outsideDir, join(repoDir, 'linked-dir'));
+        await symlink(repoDir, repoLink);
+
+        // 1. Symlink to external directory becomes its own scan root while skipping symlinks inside it
+        const resExternalDirLink = await runLegacyScanCli([repoLink, '--json'], {
+          cwd: unrelatedCwd,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resExternalDirLink.exitCode, 0);
+        assert.equal(resExternalDirLink.data?.totalFindings, 1);
+        assert.equal(resExternalDirLink.data?.guides[0]?.rules[0]?.findings[0]?.file, 'shared/base.css');
+
+        // 2. Intra-repo file symlink resolving within enclosing .git root succeeds
+        const resIntraRepoAlias = await runLegacyScanCli([join(repoDir, 'src', 'alias.css'), '--json'], {
+          cwd: unrelatedCwd,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resIntraRepoAlias.exitCode, 0);
+        assert.equal(resIntraRepoAlias.data?.totalFindings, 1);
+
+        // 3. External file symlink escaping enclosing .git root is blocked
+        const resEvilFile = await runLegacyScanCli([join(repoDir, 'evil.css'), '--json'], {
+          cwd: unrelatedCwd,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resEvilFile.exitCode, 1);
+        assert.match(resEvilFile.data?.error ?? '', /Target symlink escapes scan root/);
+
+        // 4. External file accessed via symlinked directory inside repo is blocked
+        const resLinkedDirFile = await runLegacyScanCli([join(repoDir, 'linked-dir', 'secret.css'), '--json'], {
+          cwd: unrelatedCwd,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resLinkedDirFile.exitCode, 1);
+        assert.match(resLinkedDirFile.data?.error ?? '', /Target path escapes scan root via symlink/);
+
+        // 4b. External file accessed via symlinked directory whose target subdir has its own .git is also blocked
+        await mkdir(join(outsideDir, 'sub', '.git'), { recursive: true });
+        await writeFile(join(outsideDir, 'sub', 'secret.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        const resLinkedNestedGitFile = await runLegacyScanCli(
+          [join(repoDir, 'linked-dir', 'sub', 'secret.css'), '--json'],
+          {
+            cwd: unrelatedCwd,
+            rules: CSS_TEST_RULES,
+          },
+        );
+        assert.equal(resLinkedNestedGitFile.exitCode, 1);
+        assert.match(resLinkedNestedGitFile.data?.error ?? '', /Target path escapes scan root via symlink/);
+
+        // 5. Symlinked parent alias for cwd is blocked even without .git
+        const plainRepo = join(workspace, 'plain-repo');
+        const plainRepoLink = join(workspace, 'plain-repo-link');
+        await mkdir(plainRepo, { recursive: true });
+        await writeFile(join(plainRepo, 'local.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await symlink(outsideDir, join(plainRepo, 'linked-dir'));
+        await symlink(plainRepo, plainRepoLink);
+
+        const resAliasEscape = await runLegacyScanCli([join(plainRepoLink, 'linked-dir', 'secret.css'), '--json'], {
+          cwd: plainRepo,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resAliasEscape.exitCode, 1);
+        assert.match(resAliasEscape.data?.error ?? '', /Target path escapes scan root via symlink/);
+
+        const resAliasSafe = await runLegacyScanCli([join(plainRepoLink, 'local.css'), '--json'], {
+          cwd: plainRepo,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resAliasSafe.exitCode, 0);
+        assert.equal(resAliasSafe.data?.totalFindings, 1);
+        assert.equal(resAliasSafe.data?.guides[0]?.rules[0]?.findings[0]?.file, 'local.css');
+      });
+    });
+
+    it('deduplicates multi-target findings when a directory target is a symlink alias of cwd', async () => {
+      await withTempDir(async (workspace) => {
+        const realRepo = join(workspace, 'real-repo');
+        const cwdLink = join(workspace, 'cwd-link');
+        await mkdir(realRepo, { recursive: true });
+        await writeFile(join(realRepo, 'app.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await symlink(realRepo, cwdLink);
+
+        const res = await runLegacyScanCli([cwdLink, 'app.css', '--json'], {
+          cwd: realRepo,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(res.exitCode, 0);
+        assert.equal(res.data?.totalFindings, 1);
+        assert.equal(res.data?.guides[0]?.rules[0]?.findings[0]?.file, 'app.css');
       });
     });
   });
