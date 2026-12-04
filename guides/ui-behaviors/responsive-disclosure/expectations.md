@@ -21,7 +21,7 @@
 - Keyboard focus on disclosure controls uses `:focus-visible` outlines.
 - Overlay boundaries that rely on `box-shadow` get explicit borders inside `@media (forced-colors: active)`.
 - Overlay entry/exit animations are gated behind `@media (prefers-reduced-motion: no-preference)`.
-- When `::details-content` is unsupported for a `<details>` disclosure switched to static content with CSS, the summary remains visible and the content remains a disclosure at all container widths.
+- When `::details-content` is unsupported and a `<details>` disclosure is used, the summary stays visible and toggles the content at all widths.
 - When `moveBefore()` is unsupported and the shared content is moved, focus on a descendant is restored after the move.
 - When `@property` is unsupported, nested disclosures use their own mode rather than an ancestor's.
 - When a popover is used and `popover` is unsupported, the disclosure can be opened and closed.
