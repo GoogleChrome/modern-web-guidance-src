@@ -91,7 +91,7 @@ Ensure session and application cookies are configured securely by default, wheth
 - **DO**: Set `HttpOnly` (`httpOnly: true`) on session and authentication cookies so they cannot be read by injected client-side scripts, and explicitly set `SameSite=Lax` (`sameSite: 'lax'`) for standard first-party cookies.
 - **DO**: If your application will be embedded as an iframe in third-party contexts, use `SameSite=None; Secure; Partitioned`.
 - **DO NOT**: Rely on unpartitioned `SameSite=None` — these are being systematically blocked for tracking prevention.
-- **DO**: For tamper-proof session cookies, use opaque random session IDs or server-side symmetric authentication/encryption (`HMAC-SHA256` or `AES-GCM`)—which are already post-quantum safe and compact—rather than asymmetric signatures or JWTs (which rely on legacy 256-bit curves or exceed RFC 6265's 4,096-byte cookie limit with post-quantum signatures).
+- **DO**: For tamper-proof session cookies, use opaque random session IDs or server-side symmetric authentication/encryption (`HMAC-SHA256` or `AES-GCM`)—which are already post-quantum safe and compact—rather than asymmetric signatures or JWTs (which rely on legacy 256-bit curves or approach/exceed RFC 6265's 4,096-byte cookie limit with Base64url-encoded post-quantum signatures).
 
 ```http
 Set-Cookie: __Host-session_id=value; SameSite=Lax; HttpOnly; Secure; Path=/

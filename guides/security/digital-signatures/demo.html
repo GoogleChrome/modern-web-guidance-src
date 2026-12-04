@@ -112,10 +112,10 @@
       }
 
       export async function verifyPayload(trustedKeys, envelope, payloadBytes, domainContext = '') {
-        const { header, signatureBytes } = envelope;
+        const { header, signatureBytes } = envelope ?? {};
         const trusted = header?.version === 1 ? trustedKeys.get(header.keyId) : undefined;
         const cfg = trusted && trusted.suite === header.suite ? SIGNATURE_SUITES.get(trusted.suite) : undefined;
-        if (!cfg) return false;
+        if (!cfg || !signatureBytes) return false;
 
         const contextBytes = encodeSignatureContext(header, domainContext);
         const publicKey = trusted.publicKey ?? await crypto.subtle.importKey(

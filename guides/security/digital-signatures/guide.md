@@ -8,7 +8,7 @@ web-feature-ids:
 
 # Sign and verify data with WebCrypto
 
-Use the Web Cryptography API (`crypto.subtle`) to sign and verify messages, tokens, or artifacts in the browser using quantum-resistant (ML-DSA) or classical (`'ECDSA'`, `'Ed25519'`) asymmetric keys when verifiers must validate authenticity without holding a shared secret. For same-party tokens or signed session cookies, use opaque random session IDs or server-side symmetric `'HMAC'` (`'SHA-256'`) instead—symmetric MACs are already quantum-resistant and compact, whereas ML-DSA signatures (2.4–4.6 KB raw) exceed RFC 6265's 4,096-byte cookie limit. For establishing shared secrets and encrypting confidential payloads, see {{ GUIDE_REF("client-side-encryption") }}.
+Use the Web Cryptography API (`crypto.subtle`) to sign and verify messages, tokens, or artifacts in the browser using quantum-resistant (ML-DSA) or classical (`'ECDSA'`, `'Ed25519'`) asymmetric keys when verifiers must validate authenticity without holding a shared secret. For same-party tokens or signed session cookies, use opaque random session IDs or server-side symmetric `'HMAC'` (`'SHA-256'`) instead—symmetric MACs are already quantum-resistant and compact, whereas ML-DSA signatures (2.4–4.6 KB raw; ~3.2–6.2 KB Base64url-encoded—4.4 KB for `'ML-DSA-65'` alone) approach or exceed RFC 6265's 4,096-byte cookie limit. For establishing shared secrets and encrypting confidential payloads, see {{ GUIDE_REF("client-side-encryption") }}.
 
 ## 1. Choose an algorithm and generate a key pair
 
@@ -23,7 +23,7 @@ Use **`'ML-DSA-65'`** by default for general-purpose signing. Choose `'ML-DSA-44
 | `'ML-DSA-87'` | NIST Category 5 (~256-bit security); highest security margin | 2592 bytes | 4627 bytes |
 
 - Pass `'ML-DSA-44'`, `'ML-DSA-65'`, or `'ML-DSA-87'` as the algorithm name (pre-standardization names such as `'Dilithium'` or `'CRYSTALS-Dilithium'` throw `NotSupportedError`). SLH-DSA (FIPS 205) and composite hybrid signatures are not shipped in WebCrypto—deploy standalone ML-DSA directly rather than blocking on composite hybrid signatures.
-- ML-DSA takes no `hash` parameter (unlike `'ECDSA'`, which requires `{ name: 'ECDSA', hash: 'SHA-384' }` on `sign()` and `verify()`).
+- ML-DSA takes no `hash` parameter (unlike `'ECDSA'`, which requires a `hash` parameter, such as `{ name: 'ECDSA', hash: 'SHA-384' }` for `'P-384'`, on `sign()` and `verify()`).
 - Pass `['sign', 'verify']` when generating a key pair with `generateKey()`:
 
 ```javascript
@@ -124,6 +124,7 @@ const isValid = await crypto.subtle.verify(
 
 - **255-byte limit**: `context` accepts `0` to `255` bytes (omitting `context` is equivalent to passing an empty `new Uint8Array(0)`). Passing more than `255` bytes rejects with `OperationError`.
 - **Exact match required**: `crypto.subtle.verify()` returns `true` only when the verifier passes the exact same `context` bytes used during `crypto.subtle.sign()`.
+- **Authenticate envelope metadata**: Carry an explicit allowlisted `{ version, suite, keyId }` header with each signature (rather than inferring the algorithm from public-key byte length), pin verification on the verifier to the trusted key's expected suite, and bind that header alongside any application context into `context` (within the 255-byte limit) so mismatched suites or tampered metadata fail verification.
 
 ## Upgrading existing implementations
 
@@ -149,6 +150,7 @@ If your Baseline target does not yet support `SubtleCrypto.supports()` or ML-DSA
 
 ```javascript
 // Allowlisted suites; add policy-specific suites (e.g. ML-DSA-87 for CNSA 2.0) here.
+// Interim classical stopgap (non-PQ): ECDSA P-384 + SHA-384
 const ECDSA_P384 = { name: 'ECDSA', namedCurve: 'P-384' };
 const SIGNATURE_SUITES = new Map([
   ['ml-dsa-65', { mlDsa: 'ML-DSA-65', fmt: 'raw-public' }],
@@ -179,7 +181,6 @@ export function supportsPostQuantumSignatures() {
 export async function generateSigningKeyPair(keyId = 'signer-1') {
   const suite = supportsPostQuantumSignatures() ? 'ml-dsa-65' : 'ecdsa-p384-sha384';
   const { mlDsa, fmt } = SIGNATURE_SUITES.get(suite);
-  // Interim classical stopgap (non-PQ): ECDSA P-384 + SHA-384
   const keyPair = await crypto.subtle.generateKey(mlDsa ?? ECDSA_P384, false, ['sign', 'verify']);
   const publicKeyBytes = new Uint8Array(await crypto.subtle.exportKey(fmt, keyPair.publicKey));
   return { version: 1, suite, keyId, keyFormat: fmt, keyPair, publicKeyBytes };
@@ -206,11 +207,11 @@ export async function verifyPayload(
   payloadBytes,
   domainContext = '',
 ) {
-  const { header, signatureBytes } = envelope;
+  const { header, signatureBytes } = envelope ?? {};
   // Pin verification to the trust store's expected suite for keyId; never trust an unpinned wire suite.
   const trusted = header?.version === 1 ? trustedKeys.get(header.keyId) : undefined;
   const cfg = trusted && trusted.suite === header.suite ? SIGNATURE_SUITES.get(trusted.suite) : undefined;
-  if (!cfg) return false;
+  if (!cfg || !signatureBytes) return false;
 
   const contextBytes = encodeSignatureContext(header, domainContext);
   const publicKey = trusted.publicKey ?? await crypto.subtle.importKey(

@@ -207,6 +207,7 @@ If your Baseline target does not yet support `SubtleCrypto.supports()`, `encapsu
 
 ```javascript
 // Allowlisted suites; add policy-specific suites (e.g. ML-KEM-1024 + AES-GCM for CNSA 2.0) here.
+// Interim classical stopgap (non-PQ): ECDH P-384 + HKDF-SHA384 + AES-256-GCM
 const ECDH_P384 = { name: 'ECDH', namedCurve: 'P-384' };
 const ENVELOPE_SUITES = new Map([
   ['mlkem768-x25519-chacha20poly1305', { kem: 'MLKEM768-X25519', aead: 'ChaCha20-Poly1305', fmt: 'raw-public' }],
@@ -239,7 +240,6 @@ export async function generateRecipientKeys(keyId = 'recipient-1') {
     ? 'mlkem768-x25519-chacha20poly1305'
     : 'ecdh-p384-hkdf-sha384-aes256gcm';
   const { kem, fmt } = ENVELOPE_SUITES.get(suite);
-  // Interim classical stopgap (non-PQ): ECDH P-384 + HKDF-SHA384 + AES-256-GCM
   const keyPair = await crypto.subtle.generateKey(
     kem ?? ECDH_P384,
     false,
