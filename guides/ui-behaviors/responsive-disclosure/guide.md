@@ -65,9 +65,11 @@ Use `destination.moveBefore(content, null)` to move the connected subtree betwee
 
 ## Coordinate overlay state and focus
 
-When switching away from an open top-layer presentation, close it before the handoff; for example, use `hidePopover()` for a popover or `.close()` for a modal dialog. Do not run entry or exit transitions for a responsive mode switch, including the overlay's backdrop and any dialog opened to preserve focus.
+Close an open top-layer presentation before the handoff using `hidePopover()` or `.close()`. When switching from static content to a popover, leave it closed. Do not animate responsive switches; optional animations for user-initiated opening and closing within a mode can remain.
 
-Prevent transitions caused directly by the CSS conditional as well as by the JavaScript handoff: the browser can apply the conditional before the resize callback runs. For example, enable a popover's exit transitions only while it is open or closing from a user action, rather than on every closed narrow popover. Suppress transitions before closing or opening an overlay during the handoff, and restore them after the new state has been rendered. Keep ordinary user-initiated transitions working. When switching from static content to a popover, leave the popover closed.
+To prevent the CSS conditional from starting a transition before the resize callback runs, disable transitions on the overlay and its backdrop in the wide presentation. In the narrow presentation, enable popover transitions only for `:popover-open` or a flag set on user-initiated close; clear the flag when the exit finishes or is canceled.
+
+For the JavaScript handoff, set a temporary attribute that applies `transition: none` to the overlay and its `::backdrop` before closing or opening it. Remove the attribute after rendering, for example after two `requestAnimationFrame()` callbacks; cancel any pending removal when another switch occurs.
 
 Capture focus before moving or hiding content. Preserve focus on a descendant that remains visible, including after a move. If the switch hides a focused trigger, close button, summary, or content descendant, move focus to an appropriate visible element in the active pattern; for example, focus the trigger when a closed popover hides its previously inline content.
 
