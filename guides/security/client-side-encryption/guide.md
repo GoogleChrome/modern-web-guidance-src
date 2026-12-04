@@ -206,164 +206,100 @@ If your Baseline target does not yet support `SubtleCrypto.supports()`, `encapsu
 - **Key format in the fallback (`'raw'`)**: While runtimes supporting Modern WebCrypto also accept `'raw-public'` on `'ECDH'`, use `'raw'` on classical fallback paths for broader compatibility.
 
 ```javascript
-// Explicit suite allowlist; add policy-specific suites (e.g. ML-KEM-1024 + AES-GCM for CNSA 2.0) here.
+// Allowlisted suites; add policy-specific suites (e.g. ML-KEM-1024 + AES-GCM for CNSA 2.0) here.
+const ECDH_P384 = { name: 'ECDH', namedCurve: 'P-384' };
 const ENVELOPE_SUITES = new Map([
-  [
-    'mlkem768-x25519-chacha20poly1305',
-    { kind: 'kem', kem: 'MLKEM768-X25519', aead: 'ChaCha20-Poly1305', keyFormat: 'raw-public' },
-  ],
-  [
-    'ecdh-p384-hkdf-sha384-aes256gcm',
-    { kind: 'ecdh', namedCurve: 'P-384', aead: { name: 'AES-GCM', length: 256 }, keyFormat: 'raw' },
-  ],
+  ['mlkem768-x25519-chacha20poly1305', { kem: 'MLKEM768-X25519', aead: 'ChaCha20-Poly1305', fmt: 'raw-public' }],
+  ['ecdh-p384-hkdf-sha384-aes256gcm', { aead: { name: 'AES-GCM', length: 256 }, fmt: 'raw' }],
 ]);
-
-function getSuite(suite) {
-  const config = ENVELOPE_SUITES.get(suite);
-  if (!config) {
-    throw new DOMException(`Unsupported suite: ${suite}`, 'NotSupportedError');
-  }
-  return config;
-}
 
 export function encodeEnvelopeAad(header, extraAad = new Uint8Array(0)) {
   // Length-prefixed canonical header authenticates version, suite, and keyId alongside caller AAD.
-  const headerBytes = new TextEncoder().encode(
+  const hdr = new TextEncoder().encode(
     JSON.stringify({ version: header.version, suite: header.suite, keyId: header.keyId }),
   );
-  const aad = new Uint8Array(4 + headerBytes.byteLength + extraAad.byteLength);
-  new DataView(aad.buffer).setUint32(0, headerBytes.byteLength, false);
-  aad.set(headerBytes, 4);
-  aad.set(extraAad, 4 + headerBytes.byteLength);
+  const aad = new Uint8Array(4 + hdr.byteLength + extraAad.byteLength);
+  new DataView(aad.buffer).setUint32(0, hdr.byteLength, false);
+  aad.set(hdr, 4);
+  aad.set(extraAad, 4 + hdr.byteLength);
   return aad;
 }
 
 export function supportsPostQuantumEnvelope() {
+  const hkdf = { name: 'HKDF', hash: 'SHA-384', salt: new Uint8Array(48), info: new Uint8Array(0) };
   return (
     typeof globalThis.SubtleCrypto?.supports === 'function' &&
     SubtleCrypto.supports('encapsulateKey', 'MLKEM768-X25519', 'HKDF') &&
-    SubtleCrypto.supports(
-      'deriveKey',
-      { name: 'HKDF', hash: 'SHA-384', salt: new Uint8Array(48), info: new Uint8Array(0) },
-      'ChaCha20-Poly1305',
-    )
+    SubtleCrypto.supports('deriveKey', hkdf, 'ChaCha20-Poly1305')
   );
 }
 
 export async function generateRecipientKeys(keyId = 'recipient-1') {
-  if (supportsPostQuantumEnvelope()) {
-    const keyPair = await crypto.subtle.generateKey(
-      'MLKEM768-X25519',
-      false,
-      ['encapsulateKey', 'decapsulateKey'],
-    );
-    const publicKeyBytes = new Uint8Array(
-      await crypto.subtle.exportKey('raw-public', keyPair.publicKey),
-    );
-    return {
-      version: 1,
-      suite: 'mlkem768-x25519-chacha20poly1305',
-      keyId,
-      keyFormat: 'raw-public',
-      keyPair,
-      publicKeyBytes,
-    };
-  }
-
+  const suite = supportsPostQuantumEnvelope()
+    ? 'mlkem768-x25519-chacha20poly1305'
+    : 'ecdh-p384-hkdf-sha384-aes256gcm';
+  const { kem, fmt } = ENVELOPE_SUITES.get(suite);
   // Interim classical stopgap (non-PQ): ECDH P-384 + HKDF-SHA384 + AES-256-GCM
   const keyPair = await crypto.subtle.generateKey(
-    { name: 'ECDH', namedCurve: 'P-384' },
+    kem ?? ECDH_P384,
     false,
-    ['deriveBits'],
+    kem ? ['encapsulateKey', 'decapsulateKey'] : ['deriveBits'],
   );
-  const publicKeyBytes = new Uint8Array(
-    await crypto.subtle.exportKey('raw', keyPair.publicKey),
-  );
-  return {
-    version: 1,
-    suite: 'ecdh-p384-hkdf-sha384-aes256gcm',
-    keyId,
-    keyFormat: 'raw',
-    keyPair,
-    publicKeyBytes,
-  };
+  const publicKeyBytes = new Uint8Array(await crypto.subtle.exportKey(fmt, keyPair.publicKey));
+  return { version: 1, suite, keyId, keyFormat: fmt, keyPair, publicKeyBytes };
 }
 
-async function deriveAeadKey(hkdfBaseKey, aead, infoBytes) {
+async function deriveAeadKey(hkdfKey, aead, info) {
+  // 48-byte zero salt matches SHA-384 output size for high-entropy KEM/ECDH secrets (RFC 5869).
   return crypto.subtle.deriveKey(
-    {
-      name: 'HKDF',
-      hash: 'SHA-384',
-      // 48-byte zero salt matches SHA-384 output size for high-entropy KEM/ECDH secrets (RFC 5869).
-      salt: new Uint8Array(48),
-      info: infoBytes,
-    },
-    hkdfBaseKey,
+    { name: 'HKDF', hash: 'SHA-384', salt: new Uint8Array(48), info },
+    hkdfKey,
     aead,
     false,
     ['encrypt', 'decrypt'],
   );
 }
 
-async function deriveEcdhAeadKey(privateKey, peerPublicKey, aead, infoBytes) {
-  const sharedSecret = await crypto.subtle.deriveBits(
-    { name: 'ECDH', public: peerPublicKey },
-    privateKey,
-    384,
-  );
-  const hkdfKey = await crypto.subtle.importKey('raw', sharedSecret, 'HKDF', false, ['deriveKey']);
-  return deriveAeadKey(hkdfKey, aead, infoBytes);
+async function deriveEcdhAeadKey(privateKey, peerPublicKey, aead, info) {
+  const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: peerPublicKey }, privateKey, 384);
+  const hkdfKey = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+  return deriveAeadKey(hkdfKey, aead, info);
 }
 
 export async function encapsulateEnvelopeKey(recipientPublic, extraAad = new Uint8Array(0)) {
-  const config = getSuite(recipientPublic.suite);
+  const cfg = ENVELOPE_SUITES.get(recipientPublic.suite);
+  if (!cfg) throw new DOMException(`Unsupported suite: ${recipientPublic.suite}`, 'NotSupportedError');
   const header = {
     version: recipientPublic.version ?? 1,
     suite: recipientPublic.suite,
     keyId: recipientPublic.keyId,
   };
   const aadBytes = encodeEnvelopeAad(header, extraAad);
+  const pubKey = recipientPublic.publicKey ?? await crypto.subtle.importKey(
+    cfg.fmt, recipientPublic.publicKeyBytes, cfg.kem ?? ECDH_P384, true, cfg.kem ? ['encapsulateKey'] : [],
+  );
 
-  if (config.kind === 'kem') {
-    const pubKey =
-      recipientPublic.publicKey ??
-      (await crypto.subtle.importKey(
-        config.keyFormat,
-        recipientPublic.publicKeyBytes,
-        config.kem,
-        true,
-        ['encapsulateKey'],
-      ));
+  if (cfg.kem) {
     // Route native KEM output through HKDF so both paths bind aadBytes consistently.
     const { sharedKey: hkdfKey, ciphertext } = await crypto.subtle.encapsulateKey(
-      config.kem,
-      pubKey,
-      'HKDF',
-      false,
-      ['deriveKey'],
+      cfg.kem, pubKey, 'HKDF', false, ['deriveKey'],
     );
-    const sharedKey = await deriveAeadKey(hkdfKey, config.aead, aadBytes);
-    return { header, aadBytes, sharedKey, capsuleBytes: new Uint8Array(ciphertext) };
+    return {
+      header,
+      aadBytes,
+      sharedKey: await deriveAeadKey(hkdfKey, cfg.aead, aadBytes),
+      capsuleBytes: new Uint8Array(ciphertext),
+    };
   }
-
-  // Classical fallback: generate ephemeral ECDH P-384 key pair; send 97-byte raw public key as capsule
-  const pubKey =
-    recipientPublic.publicKey ??
-    (await crypto.subtle.importKey(
-      config.keyFormat,
-      recipientPublic.publicKeyBytes,
-      { name: 'ECDH', namedCurve: config.namedCurve },
-      true,
-      [],
-    ));
-  const ephemeral = await crypto.subtle.generateKey(
-    { name: 'ECDH', namedCurve: config.namedCurve },
-    false,
-    ['deriveBits'],
-  );
-  const capsuleBytes = new Uint8Array(await crypto.subtle.exportKey('raw', ephemeral.publicKey));
-  const sharedKey = await deriveEcdhAeadKey(ephemeral.privateKey, pubKey, config.aead, aadBytes);
-  return { header, aadBytes, sharedKey, capsuleBytes };
+  // Classical fallback: ephemeral ECDH P-384 key pair; send 97-byte raw public key as capsule
+  const eph = await crypto.subtle.generateKey(ECDH_P384, false, ['deriveBits']);
+  const capsuleBytes = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
+  return {
+    header,
+    aadBytes,
+    sharedKey: await deriveEcdhAeadKey(eph.privateKey, pubKey, cfg.aead, aadBytes),
+    capsuleBytes,
+  };
 }
 
 export async function decapsulateEnvelopeKey(
@@ -373,42 +309,22 @@ export async function decapsulateEnvelopeKey(
   extraAad = new Uint8Array(0),
 ) {
   // Enforce version and pinned recipient suite/keyId before touching key material.
-  if (
-    header?.version !== 1 ||
-    header.suite !== recipientRecord.suite ||
-    header.keyId !== recipientRecord.keyId
-  ) {
+  if (header?.version !== 1 || header.suite !== recipientRecord.suite || header.keyId !== recipientRecord.keyId) {
     throw new DOMException('Envelope header does not match pinned recipient key', 'OperationError');
   }
-  const config = getSuite(recipientRecord.suite);
+  const cfg = ENVELOPE_SUITES.get(recipientRecord.suite);
+  if (!cfg) throw new DOMException(`Unsupported suite: ${recipientRecord.suite}`, 'NotSupportedError');
   const aadBytes = encodeEnvelopeAad(header, extraAad);
 
-  if (config.kind === 'kem') {
+  if (cfg.kem) {
     const hkdfKey = await crypto.subtle.decapsulateKey(
-      config.kem,
-      recipientRecord.keyPair.privateKey,
-      capsuleBytes,
-      'HKDF',
-      false,
-      ['deriveKey'],
+      cfg.kem, recipientRecord.keyPair.privateKey, capsuleBytes, 'HKDF', false, ['deriveKey'],
     );
-    return { sharedKey: await deriveAeadKey(hkdfKey, config.aead, aadBytes), aadBytes };
+    return { sharedKey: await deriveAeadKey(hkdfKey, cfg.aead, aadBytes), aadBytes };
   }
-
-  const ephemeralPubKey = await crypto.subtle.importKey(
-    'raw',
-    capsuleBytes,
-    { name: 'ECDH', namedCurve: config.namedCurve },
-    true,
-    [],
-  );
+  const ephPub = await crypto.subtle.importKey('raw', capsuleBytes, ECDH_P384, true, []);
   return {
-    sharedKey: await deriveEcdhAeadKey(
-      recipientRecord.keyPair.privateKey,
-      ephemeralPubKey,
-      config.aead,
-      aadBytes,
-    ),
+    sharedKey: await deriveEcdhAeadKey(recipientRecord.keyPair.privateKey, ephPub, cfg.aead, aadBytes),
     aadBytes,
   };
 }

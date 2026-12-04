@@ -148,33 +148,19 @@ If your Baseline target does not yet support `SubtleCrypto.supports()` or ML-DSA
 - **Key format in the fallback (`'raw'`)**: While runtimes supporting Modern WebCrypto also accept `'raw-public'` on `'ECDSA'`, use `'raw'` on classical fallback paths for broader compatibility.
 
 ```javascript
-// Explicit suite allowlist; add policy-specific suites (e.g. ML-DSA-87 for CNSA 2.0) here.
+// Allowlisted suites; add policy-specific suites (e.g. ML-DSA-87 for CNSA 2.0) here.
+const ECDSA_P384 = { name: 'ECDSA', namedCurve: 'P-384' };
 const SIGNATURE_SUITES = new Map([
-  ['ml-dsa-65', { kind: 'ml-dsa', algorithm: 'ML-DSA-65', keyFormat: 'raw-public' }],
-  ['ecdsa-p384-sha384', { kind: 'ecdsa', namedCurve: 'P-384', hash: 'SHA-384', keyFormat: 'raw' }],
+  ['ml-dsa-65', { mlDsa: 'ML-DSA-65', fmt: 'raw-public' }],
+  ['ecdsa-p384-sha384', { hash: 'SHA-384', fmt: 'raw' }],
 ]);
-
-function getSuite(suite) {
-  const config = SIGNATURE_SUITES.get(suite);
-  if (!config) {
-    throw new DOMException(`Unsupported suite: ${suite}`, 'NotSupportedError');
-  }
-  return config;
-}
 
 export function encodeSignatureContext(header, domainContext = '') {
   // Bind version, suite, keyId, and application context within FIPS 204's 255-byte limit.
   const bytes = new TextEncoder().encode(
-    JSON.stringify({
-      version: header.version,
-      suite: header.suite,
-      keyId: header.keyId,
-      context: domainContext,
-    }),
+    JSON.stringify({ version: header.version, suite: header.suite, keyId: header.keyId, context: domainContext }),
   );
-  if (bytes.byteLength > 255) {
-    throw new DOMException('Signature context exceeds 255 bytes', 'OperationError');
-  }
+  if (bytes.byteLength > 255) throw new DOMException('Signature context exceeds 255 bytes', 'OperationError');
   return bytes;
 }
 
@@ -187,69 +173,30 @@ function frameFallbackInput(payloadBytes, contextBytes) {
 }
 
 export function supportsPostQuantumSignatures() {
-  return (
-    typeof globalThis.SubtleCrypto?.supports === 'function' &&
-    SubtleCrypto.supports('sign', 'ML-DSA-65')
-  );
+  return typeof globalThis.SubtleCrypto?.supports === 'function' && SubtleCrypto.supports('sign', 'ML-DSA-65');
 }
 
 export async function generateSigningKeyPair(keyId = 'signer-1') {
-  if (supportsPostQuantumSignatures()) {
-    const keyPair = await crypto.subtle.generateKey('ML-DSA-65', false, ['sign', 'verify']);
-    const publicKeyBytes = new Uint8Array(
-      await crypto.subtle.exportKey('raw-public', keyPair.publicKey),
-    );
-    return {
-      version: 1,
-      suite: 'ml-dsa-65',
-      keyId,
-      keyFormat: 'raw-public',
-      keyPair,
-      publicKeyBytes,
-    };
-  }
-
+  const suite = supportsPostQuantumSignatures() ? 'ml-dsa-65' : 'ecdsa-p384-sha384';
+  const { mlDsa, fmt } = SIGNATURE_SUITES.get(suite);
   // Interim classical stopgap (non-PQ): ECDSA P-384 + SHA-384
-  const keyPair = await crypto.subtle.generateKey(
-    { name: 'ECDSA', namedCurve: 'P-384' },
-    false,
-    ['sign', 'verify'],
-  );
-  const publicKeyBytes = new Uint8Array(await crypto.subtle.exportKey('raw', keyPair.publicKey));
-  return {
-    version: 1,
-    suite: 'ecdsa-p384-sha384',
-    keyId,
-    keyFormat: 'raw',
-    keyPair,
-    publicKeyBytes,
-  };
+  const keyPair = await crypto.subtle.generateKey(mlDsa ?? ECDSA_P384, false, ['sign', 'verify']);
+  const publicKeyBytes = new Uint8Array(await crypto.subtle.exportKey(fmt, keyPair.publicKey));
+  return { version: 1, suite, keyId, keyFormat: fmt, keyPair, publicKeyBytes };
 }
 
 export async function signPayload(signerRecord, payloadBytes, domainContext = '') {
-  const config = getSuite(signerRecord.suite);
-  const header = {
-    version: signerRecord.version ?? 1,
-    suite: signerRecord.suite,
-    keyId: signerRecord.keyId,
-  };
+  const cfg = SIGNATURE_SUITES.get(signerRecord.suite);
+  if (!cfg) throw new DOMException(`Unsupported suite: ${signerRecord.suite}`, 'NotSupportedError');
+  const header = { version: signerRecord.version ?? 1, suite: signerRecord.suite, keyId: signerRecord.keyId };
   const contextBytes = encodeSignatureContext(header, domainContext);
-
-  if (config.kind === 'ml-dsa') {
-    const sig = await crypto.subtle.sign(
-      { name: config.algorithm, context: contextBytes },
-      signerRecord.keyPair.privateKey,
-      payloadBytes,
-    );
-    return { header, contextBytes, signatureBytes: new Uint8Array(sig) };
-  }
-
-  const framed = frameFallbackInput(payloadBytes, contextBytes);
-  const sig = await crypto.subtle.sign(
-    { name: 'ECDSA', hash: config.hash },
-    signerRecord.keyPair.privateKey,
-    framed,
-  );
+  const sig = cfg.mlDsa
+    ? await crypto.subtle.sign({ name: cfg.mlDsa, context: contextBytes }, signerRecord.keyPair.privateKey, payloadBytes)
+    : await crypto.subtle.sign(
+        { name: 'ECDSA', hash: cfg.hash },
+        signerRecord.keyPair.privateKey,
+        frameFallbackInput(payloadBytes, contextBytes),
+      );
   return { header, contextBytes, signatureBytes: new Uint8Array(sig) };
 }
 
@@ -260,43 +207,22 @@ export async function verifyPayload(
   domainContext = '',
 ) {
   const { header, signatureBytes } = envelope;
-  if (header?.version !== 1) return false;
-
   // Pin verification to the trust store's expected suite for keyId; never trust an unpinned wire suite.
-  const trusted = trustedKeys.get(header.keyId);
-  if (!trusted || trusted.suite !== header.suite) return false;
-
-  const config = SIGNATURE_SUITES.get(trusted.suite);
-  if (!config) return false;
+  const trusted = header?.version === 1 ? trustedKeys.get(header.keyId) : undefined;
+  const cfg = trusted && trusted.suite === header.suite ? SIGNATURE_SUITES.get(trusted.suite) : undefined;
+  if (!cfg) return false;
 
   const contextBytes = encodeSignatureContext(header, domainContext);
-  const publicKey =
-    trusted.publicKey ??
-    (await crypto.subtle.importKey(
-      config.keyFormat,
-      trusted.publicKeyBytes,
-      config.kind === 'ml-dsa'
-        ? config.algorithm
-        : { name: 'ECDSA', namedCurve: config.namedCurve },
-      true,
-      ['verify'],
-    ));
-
-  if (config.kind === 'ml-dsa') {
-    return crypto.subtle.verify(
-      { name: config.algorithm, context: contextBytes },
-      publicKey,
-      signatureBytes,
-      payloadBytes,
-    );
-  }
-
-  const framed = frameFallbackInput(payloadBytes, contextBytes);
-  return crypto.subtle.verify(
-    { name: 'ECDSA', hash: config.hash },
-    publicKey,
-    signatureBytes,
-    framed,
+  const publicKey = trusted.publicKey ?? await crypto.subtle.importKey(
+    cfg.fmt, trusted.publicKeyBytes, cfg.mlDsa ?? ECDSA_P384, true, ['verify'],
   );
+  return cfg.mlDsa
+    ? crypto.subtle.verify({ name: cfg.mlDsa, context: contextBytes }, publicKey, signatureBytes, payloadBytes)
+    : crypto.subtle.verify(
+        { name: 'ECDSA', hash: cfg.hash },
+        publicKey,
+        signatureBytes,
+        frameFallbackInput(payloadBytes, contextBytes),
+      );
 }
 ```
