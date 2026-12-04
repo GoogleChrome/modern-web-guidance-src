@@ -54,7 +54,7 @@
     <main class="page" id="main-content" tabindex="-1">
       <header class="masthead">
         <h1 class="hero-heading">MWG CLI: <span class="hero-accent">Legacy code scan</span> rule precision</h1>
-        <p class="hero-lede"><code>npx modern-web-guidance legacy-scan &lt;path&gt;</code> flags legacy web patterns and points to the Modern Web Guidance guide that replaces each one. Rules ship by default only after clearing a two-stage precision bar on a held-out sample of ~30,000 open-source files that rule authors never see.</p>
+        <p class="hero-lede"><code>npx modern-web-guidance legacy-scan &lt;path&gt;</code> flags legacy web patterns and points to the Modern Web Guidance guide that replaces each one. Rules ship by default only after clearing a two-stage precision bar on a held-out sample of open-source files that rule authors never see.</p>
         <div class="masthead-pills">
           <p class="cadence-note">
             <span class="cadence-badge" id="tier-badge">Public rules</span>
@@ -66,18 +66,18 @@
       <section class="takeaways" aria-label="Headline summary">
         <div class="takeaway">
           <span class="takeaway-kicker">Default-shipping rules</span>
-          <span class="takeaway-stat" id="stat-qualified">49 clear the bar · 52 ship by default</span>
-          <span class="takeaway-sub" id="stat-qualified-sub">Out of 177 authored rules · 3 shipping rules below the bar</span>
+          <span class="takeaway-stat" id="stat-qualified">–</span>
+          <span class="takeaway-sub" id="stat-qualified-sub">–</span>
         </div>
         <div class="takeaway">
           <span class="takeaway-kicker">Catalog coverage</span>
-          <span class="takeaway-stat" id="stat-guides">38 of 199 feature guides</span>
-          <span class="takeaway-sub" id="stat-guides-sub">~19% ship a default static rule (37 guides clear the bar)</span>
+          <span class="takeaway-stat" id="stat-guides">–</span>
+          <span class="takeaway-sub" id="stat-guides-sub">–</span>
         </div>
         <div class="takeaway">
           <span class="takeaway-kicker">Held-out measurement split</span>
-          <span class="takeaway-stat" id="stat-corpus">~30,000 files · ~22,500 repos</span>
-          <span class="takeaway-sub" id="stat-corpus-sub">~1.4 GB of open-source JS, TS, HTML, CSS, and SFCs</span>
+          <span class="takeaway-stat" id="stat-corpus">–</span>
+          <span class="takeaway-sub" id="stat-corpus-sub">–</span>
         </div>
       </section>
 
@@ -92,7 +92,7 @@
             <dd>A <strong>static matcher</strong> (AST, CSS, or markup rule that runs locally in the CLI with no LLM) paired with a <strong>keep/drop rubric</strong> (<code>keepWhen</code> / <code>dropWhen</code> checklist) that a coding agent applies before modifying code.</dd>
 
             <dt>The code we measure on</dt>
-            <dd>About <strong id="method-ho-files">30,000</strong> held-out files (~1.4 GB of JavaScript, TypeScript, HTML, CSS, and single-file components) from about <strong id="method-ho-repos">22,500</strong> permissively licensed open-source repositories. Rule authors never see this held-out set; they develop and tune matchers exclusively on a separate rule-writing split.</dd>
+            <dd><strong id="method-ho-files">–</strong> held-out files (~1.4 GB of JavaScript, TypeScript, HTML, CSS, and single-file components) from <strong id="method-ho-repos">–</strong> permissively licensed open-source repositories. Rule authors never see this held-out set; they develop and tune matchers exclusively on a separate rule-writing split.</dd>
 
             <dt>Who decides a finding is correct</dt>
             <dd>Two LLM judges that see the finding location, up to 20 lines of surrounding code, and the public guide, but never the rule name, matcher code, or author's notes. One model votes three times and takes the majority; the second votes once. A finding counts as a true modernization target only if <strong>both models agree</strong>. Any disagreement counts against the rule in the precision denominator. At most <strong>two findings per repository</strong> are sampled so no single codebase dominates a rule's score.</dd>
@@ -107,10 +107,10 @@
             <dd>Post-verifier precision of at least <strong>90%</strong>, plus static precision of at least <strong>80%</strong> on <strong>10 or more</strong> judged findings (standard bar), or at least <strong>90%</strong> static precision on <strong>5 to 9</strong> judged findings (rare-pattern bar, badged as a <em>small sample</em>). The gate uses the plain point percentage; 95% Wilson confidence intervals are shown for context. A shipping rule can fall below the bar on re-measurement, and such rules stay shipping and are marked <em>Below the bar</em> on this page.</dd>
 
             <dt>How many made it</dt>
-            <dd><strong id="method-qualified-summary">49 of 177 authored rules</strong> currently clear the bar (<strong id="method-qualified-guides">37 guides</strong>), and <span id="method-shipping-summary">52 rules across 38 guides ship by default on main (including 3 below the bar on re-measurement)</span>.</dd>
+            <dd><strong id="method-qualified-summary">–</strong> currently clear the bar (<strong id="method-qualified-guides">–</strong>), and <span id="method-shipping-summary">–</span>.</dd>
 
             <dt>A clean scan is not a clean bill</dt>
-            <dd>Default-shipping rules cover about a fifth of the <span id="method-total-guides">199</span> published feature guides. Over 80% of web platform modernization opportunities have no static rule and require semantic discovery via <code>modern-web-guidance search</code>.</dd>
+            <dd>Default-shipping rules cover <span id="method-coverage-pct">–</span> of the <span id="method-total-guides">–</span> published feature guides. Most web platform modernization opportunities have no static rule and require semantic discovery via <code>modern-web-guidance search</code>.</dd>
 
             <dt>Not measured yet</dt>
             <dd>

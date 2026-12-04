@@ -57,9 +57,12 @@ test.describe('Legacy Code Scan dashboard page (/legacy-scan/)', () => {
     await expect(page.locator('#tier-badge')).toHaveText('Public rules');
     await expect(page.locator('#auth-btn')).toBeHidden();
 
-    // Headline distinguishes rules clearing the bar from rules shipping by default
+    // Headline distinguishes rules clearing the bar from rules shipping by default, and populates corpus counts from data
     await expect(page.locator('#stat-qualified')).toHaveText(
       `${publicDataJson.headline.shippingClearingBarRules} clear the bar · ${publicDataJson.headline.shippingRules} ship by default`,
+    );
+    await expect(page.locator('#stat-corpus')).toHaveText(
+      `${publicDataJson.corpusSummary.heldOutFiles.toLocaleString()} files · ${publicDataJson.corpusSummary.heldOutRepos.toLocaleString()} repos`,
     );
 
     // All default-shipping rules render in the table and on the precision map
@@ -90,8 +93,12 @@ test.describe('Legacy Code Scan dashboard page (/legacy-scan/)', () => {
     );
     await methodDetails.locator('summary').click();
     await expect(methodDetails).toHaveAttribute('open', '');
-    await expect(methodDetails).toContainText('30,000');
-    await expect(methodDetails).toContainText('22,500');
+    await expect(page.locator('#method-ho-files')).toHaveText(
+      publicDataJson.corpusSummary.heldOutFiles.toLocaleString(),
+    );
+    await expect(page.locator('#method-ho-repos')).toHaveText(
+      publicDataJson.corpusSummary.heldOutRepos.toLocaleString(),
+    );
     await expect(methodDetails).toContainText(
       `${publicDataJson.headline.publishedFeatureGuides} published feature guides`,
     );
@@ -303,6 +310,7 @@ test.describe('Legacy Code Scan dashboard page (/legacy-scan/)', () => {
     await expect(errBanner).toBeVisible();
     await expect(errBanner).toContainText('Could not load legacy-scan data');
     await expect(errBanner).toContainText('404');
+    await expect(page.locator('#stat-qualified')).toHaveText('–');
     await expect(page.locator('#explorer')).toBeHidden();
 
     // Auth rejection (403) falls back cleanly to public ./data.json

@@ -221,16 +221,19 @@ function initExplorer(data) {
       .filter((r) => r.isShippingOnMain && m.clearsBar(r))
       .reduce((acc, r) => acc + r.heldOutYield, 0);
 
-    byId('stat-corpus').textContent = `~30,000 files · ~22,500 repos`;
+    byId('stat-corpus').textContent = `${c.heldOutFiles.toLocaleString()} files · ${c.heldOutRepos.toLocaleString()} repos`;
     byId('stat-corpus-sub').textContent = m.isSignedIn
       ? `~1.4 GB held-out split (${c.heldOutFindings.toLocaleString()} findings across all ${h.totalActiveRules} rules · ${shippingYieldSum.toLocaleString()} across ${h.shippingRules} shipping)`
       : `~1.4 GB held-out split (${shippingYieldSum.toLocaleString()} findings across ${h.shippingRules} shipping rules · ${clearingShippingYieldSum.toLocaleString()} across ${shippingClearingBar} clearing bar)`;
 
+    byId('method-ho-files').textContent = c.heldOutFiles.toLocaleString();
+    byId('method-ho-repos').textContent = c.heldOutRepos.toLocaleString();
     byId('method-qualified-summary').textContent = `${h.qualifiedRules} of ${h.totalActiveRules} authored rules`;
     byId('method-qualified-guides').textContent = `${plural(h.qualifiedGuides, 'guide')}`;
     byId('method-shipping-summary').textContent = h.candidateRules > 0
       ? `${h.shippingRules} rules across ${h.shippingGuides} guides ship by default on main (${shippingBelowBar} below the bar on re-measurement), plus ${plural(h.candidateRules, 'promotion candidate')}`
       : `${h.shippingRules} rules across ${h.shippingGuides} guides ship by default on main (including ${shippingBelowBar} below the bar on re-measurement)`;
+    byId('method-coverage-pct').textContent = `~${coveragePct}%`;
     byId('method-total-guides').textContent = String(totalFeatureGuides);
 
     const tierBadge = byId('tier-badge');
