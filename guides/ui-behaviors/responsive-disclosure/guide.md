@@ -87,7 +87,7 @@ For example, when switching between static content and a modal `<dialog>`, keep 
 
 {{ BASELINE_STATUS("move-before") }}
 
-If your Baseline target does not support `moveBefore()`, detect it with `'moveBefore' in destination` and use `destination.insertBefore(content, null)` when resetting embedded state is acceptable. Restore focus after the move. The fallback can reload iframes or restart media and animations; if those resets are unacceptable, keep the trigger visible and retain the dialog at all widths instead of moving the content.
+If your Baseline target does not support `moveBefore()`, detect it with `'moveBefore' in destination` and use `destination.append(content)` when resetting embedded state is acceptable. Restore focus after the move. The fallback can reload iframes or restart media and animations; if those resets are unacceptable, keep the trigger visible and retain the dialog at all widths instead of moving the content.
 
 {{ BASELINE_STATUS("details-content") }}
 
