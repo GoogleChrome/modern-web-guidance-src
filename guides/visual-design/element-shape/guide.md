@@ -35,10 +35,11 @@ Text inside `clip-path`, `mask-image`, and `border-shape` is still laid out in a
 - Ellipse: `border-radius: 50%`; on a non-square element, this makes an ellipse.
 - Organic blob: use irregular horizontal and vertical corner radii. Set them with slash syntax (`horizontal radii / vertical radii`) or the `border-*-radius` longhands; make the radii along each side add up to `100%` so the curves meet without straight segments.
 
-## Corner-based shapes
+## Triangles, diamonds, slanted rectangles, and polygons
 
-Set a non-zero `border-radius` and add `corner-shape` (`squircle`, `bevel`, `scoop`, `notch`, or `superellipse(<number>)`) to reshape the corners. Borders, shadows, and outlines follow the corners.
+Use `corner-shape` when its corner geometry matches the intended outline; use `border-shape` with `polygon()` when you need to place polygon vertices directly. Borders, shadows, and outlines follow `corner-shape`.
 
+- Triangle: use `corner-shape: bevel` when its geometry fits, or define the three vertices with `border-shape: polygon(50% 0, 0 100%, 100% 100%)`.
 - Slanted tag or slanted rectangle: asymmetric radii on opposite corners (via `border-radius` shorthand or corner properties such as `border-start-start-radius` and `border-end-end-radius`) with `corner-shape: bevel`.
 - Diamond: `border-radius: 50%` with `corner-shape: bevel`.
 - Parallelogram or arrow/chevron point: `corner-shape: bevel` with a horizontal radius of the slant or point and a vertical radius of `100%` (slant) or `50%` (arrow), using logical corner properties so RTL mirrors. This keeps per-side border widths, colors, and styles.
@@ -46,9 +47,9 @@ Set a non-zero `border-radius` and add `corner-shape` (`squircle`, `bevel`, `sco
 - Ticket or coupon edges: `corner-shape: scoop` or `notch` with a fixed `border-radius`.
 - Soft, iOS-style rounded corners: `corner-shape: squircle`.
 
-## Shape the box with border-shape
+## Speech bubbles and custom outlines
 
-Use `border-shape` with `polygon()` or `shape()` only for outlines `corner-shape` can't make, such as speech bubbles with tails and notched ribbons. It shapes the border and `box-shadow` (an outer shadow is cast from the outer path) and clips overflow content to the inner shape, so keep a visible `border` or `box-shadow` on the element rather than relying on `clip-path`. For diamonds, `corner-shape` is simpler.
+Use `border-shape` with `polygon()` or `shape()` for outlines `corner-shape` can't make, such as speech bubbles with tails and notched ribbons. It shapes the border and `box-shadow` (an outer shadow is cast from the outer path) and clips overflow content to the inner shape, so keep a visible `border` or `box-shadow` on the element rather than relying on `clip-path`.
 
 - Straight edges only (notched ribbons): `polygon()`. Any curves (speech bubbles with rounded corners, waves): `shape()`.
 - Use percentages for proportional geometry and fixed lengths (such as tail height or notch depth) for parts that shouldn't scale with the element.
