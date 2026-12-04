@@ -80,19 +80,41 @@
         ['ecdh-p384-hkdf-sha384-aes256gcm', { aead: { name: 'AES-GCM', length: 256 }, fmt: 'raw' }],
       ]);
 
-      export function encodeEnvelopeAad(header, extraAad = new Uint8Array(0)) {
-        const hdr = new TextEncoder().encode(
+      export function encodeProtectedHeader(header) {
+        return new TextEncoder().encode(
           JSON.stringify({ version: header.version, suite: header.suite, keyId: header.keyId }),
         );
-        const aad = new Uint8Array(4 + hdr.byteLength + extraAad.byteLength);
-        new DataView(aad.buffer).setUint32(0, hdr.byteLength, false);
-        aad.set(hdr, 4);
-        aad.set(extraAad, 4 + hdr.byteLength);
+      }
+
+      export function encodeEnvelopeAad(protectedHeaderBytes, capsuleBytes, extraAad = new Uint8Array(0)) {
+        const aad = new Uint8Array(8 + protectedHeaderBytes.byteLength + capsuleBytes.byteLength + extraAad.byteLength);
+        const view = new DataView(aad.buffer);
+        view.setUint32(0, protectedHeaderBytes.byteLength, false);
+        aad.set(protectedHeaderBytes, 4);
+        const capOffset = 4 + protectedHeaderBytes.byteLength;
+        view.setUint32(capOffset, capsuleBytes.byteLength, false);
+        aad.set(capsuleBytes, capOffset + 4);
+        aad.set(extraAad, capOffset + 4 + capsuleBytes.byteLength);
         return aad;
       }
 
+      export function parseAndVerifyHeader(protectedHeaderBytes, recipientRecord) {
+        let header;
+        try {
+          header = JSON.parse(new TextDecoder().decode(protectedHeaderBytes));
+        } catch {
+          throw new DOMException('Malformed envelope header', 'OperationError');
+        }
+        if (header?.version !== 1 || header.suite !== recipientRecord.suite || header.keyId !== recipientRecord.keyId) {
+          throw new DOMException('Envelope header does not match pinned recipient key', 'OperationError');
+        }
+        const cfg = ENVELOPE_SUITES.get(recipientRecord.suite);
+        if (!cfg) throw new DOMException(`Unsupported suite: ${recipientRecord.suite}`, 'NotSupportedError');
+        return { header, cfg };
+      }
+
       export function supportsPostQuantumEnvelope() {
-        const hkdf = { name: 'HKDF', hash: 'SHA-384', salt: new Uint8Array(48), info: new Uint8Array(0) };
+        const hkdf = { name: 'HKDF', hash: 'SHA-384', salt: new Uint8Array(0), info: new Uint8Array(0) };
         return (
           typeof globalThis.SubtleCrypto?.supports === 'function' &&
           SubtleCrypto.supports('encapsulateKey', 'MLKEM768-X25519', 'HKDF') &&
@@ -114,7 +136,7 @@
 
       async function deriveAeadKey(hkdfKey, aead, info) {
         return crypto.subtle.deriveKey(
-          { name: 'HKDF', hash: 'SHA-384', salt: new Uint8Array(48), info },
+          { name: 'HKDF', hash: 'SHA-384', salt: new Uint8Array(0), info },
           hkdfKey, aead, false, ['encrypt', 'decrypt'],
         );
       }
@@ -129,27 +151,26 @@
         const cfg = ENVELOPE_SUITES.get(recipientPublic.suite);
         if (!cfg) throw new DOMException(`Unsupported suite: ${recipientPublic.suite}`, 'NotSupportedError');
         const header = { version: recipientPublic.version ?? 1, suite: recipientPublic.suite, keyId: recipientPublic.keyId };
-        const aadBytes = encodeEnvelopeAad(header, extraAad);
+        const protectedHeaderBytes = encodeProtectedHeader(header);
         const pubKey = recipientPublic.publicKey ?? await crypto.subtle.importKey(
           cfg.fmt, recipientPublic.publicKeyBytes, cfg.kem ?? ECDH_P384, true, cfg.kem ? ['encapsulateKey'] : [],
         );
 
         if (cfg.kem) {
           const { sharedKey: hkdfKey, ciphertext } = await crypto.subtle.encapsulateKey(cfg.kem, pubKey, 'HKDF', false, ['deriveKey']);
-          return { header, aadBytes, sharedKey: await deriveAeadKey(hkdfKey, cfg.aead, aadBytes), capsuleBytes: new Uint8Array(ciphertext) };
+          const capsuleBytes = new Uint8Array(ciphertext);
+          const aadBytes = encodeEnvelopeAad(protectedHeaderBytes, capsuleBytes, extraAad);
+          return { header, protectedHeaderBytes, aadBytes, sharedKey: await deriveAeadKey(hkdfKey, cfg.aead, aadBytes), capsuleBytes };
         }
         const eph = await crypto.subtle.generateKey(ECDH_P384, false, ['deriveBits']);
         const capsuleBytes = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
-        return { header, aadBytes, sharedKey: await deriveEcdhAeadKey(eph.privateKey, pubKey, cfg.aead, aadBytes), capsuleBytes };
+        const aadBytes = encodeEnvelopeAad(protectedHeaderBytes, capsuleBytes, extraAad);
+        return { header, protectedHeaderBytes, aadBytes, sharedKey: await deriveEcdhAeadKey(eph.privateKey, pubKey, cfg.aead, aadBytes), capsuleBytes };
       }
 
-      export async function decapsulateEnvelopeKey(recipientRecord, header, capsuleBytes, extraAad = new Uint8Array(0)) {
-        if (header?.version !== 1 || header.suite !== recipientRecord.suite || header.keyId !== recipientRecord.keyId) {
-          throw new DOMException('Envelope header does not match pinned recipient key', 'OperationError');
-        }
-        const cfg = ENVELOPE_SUITES.get(recipientRecord.suite);
-        if (!cfg) throw new DOMException(`Unsupported suite: ${recipientRecord.suite}`, 'NotSupportedError');
-        const aadBytes = encodeEnvelopeAad(header, extraAad);
+      export async function decapsulateEnvelopeKey(recipientRecord, protectedHeaderBytes, capsuleBytes, extraAad = new Uint8Array(0)) {
+        const { cfg } = parseAndVerifyHeader(protectedHeaderBytes, recipientRecord);
+        const aadBytes = encodeEnvelopeAad(protectedHeaderBytes, capsuleBytes, extraAad);
 
         if (cfg.kem) {
           const hkdfKey = await crypto.subtle.decapsulateKey(cfg.kem, recipientRecord.keyPair.privateKey, capsuleBytes, 'HKDF', false, ['deriveKey']);
@@ -204,20 +225,20 @@
         const extraAadBytes = new TextEncoder().encode(aadInput.value);
         const recipient = await generateRecipientKeys();
         const { keyPair: _omit, ...recipientPublic } = recipient;
-        const { header, aadBytes, sharedKey: senderKey, capsuleBytes } =
+        const { header, protectedHeaderBytes, aadBytes, sharedKey: senderKey, capsuleBytes } =
           await encapsulateEnvelopeKey(recipientPublic, extraAadBytes);
         const { iv, ciphertext } = await encryptMessage(senderKey, plaintextInput.value, aadBytes);
         const { sharedKey: recipientKey, aadBytes: recipientAad } = await decapsulateEnvelopeKey(
-          recipient, header, capsuleBytes, extraAadBytes,
+          recipient, protectedHeaderBytes, capsuleBytes, extraAadBytes,
         );
         const recovered = await decryptMessage(recipientKey, iv, ciphertext, recipientAad);
 
-        lastState = { recipient, header, capsuleBytes, recipientKey, iv, ciphertext, extraAadText: aadInput.value, extraAadBytes, aadBytes: recipientAad };
+        lastState = { recipient, header, protectedHeaderBytes, capsuleBytes, recipientKey, iv, ciphertext, extraAadText: aadInput.value, extraAadBytes, aadBytes: recipientAad };
 
         suiteOutput.textContent = recipient.suite === 'mlkem768-x25519-hkdf-sha384-chacha20poly1305'
           ? `${recipient.suite} (Native PQ)`
           : `${recipient.suite} (P-384 Fallback)`;
-        headerOutput.textContent = JSON.stringify(header);
+        headerOutput.textContent = new TextDecoder().decode(protectedHeaderBytes);
         pubkeyOutput.textContent = `${recipient.keyFormat}, ${recipient.publicKeyBytes.byteLength} bytes (${toHex(recipient.publicKeyBytes.slice(0, 16))}...)`;
         capsuleOutput.textContent = `${capsuleBytes.byteLength} bytes (${toHex(capsuleBytes.slice(0, 16))}...)`;
         ivOutput.textContent = toHex(iv);
@@ -244,13 +265,15 @@
 
       document.getElementById('btn-tamper-header').addEventListener('click', async () => {
         if (!lastState) await runEnvelopeFlow();
+        ciphertextOutput.textContent = `${lastState.ciphertext.byteLength} bytes (${toHex(lastState.ciphertext.slice(0, 16))}...)`;
         const altSuite = lastState.header.suite === 'mlkem768-x25519-hkdf-sha384-chacha20poly1305'
           ? 'ecdh-p384-hkdf-sha384-aes256gcm'
           : 'mlkem768-x25519-hkdf-sha384-chacha20poly1305';
+        const tamperedHeaderBytes = encodeProtectedHeader({ ...lastState.header, suite: altSuite });
         const checks = await Promise.all([
-          decapsulateEnvelopeKey(lastState.recipient, { ...lastState.header, suite: altSuite }, lastState.capsuleBytes, lastState.extraAadBytes)
+          decapsulateEnvelopeKey(lastState.recipient, tamperedHeaderBytes, lastState.capsuleBytes, lastState.extraAadBytes)
             .then(() => 'Unexpected suite-downgrade acceptance', (e) => `Tampered suite rejected (${e.name})`),
-          decapsulateEnvelopeKey(lastState.recipient, lastState.header, lastState.capsuleBytes, new TextEncoder().encode(`${lastState.extraAadText}|TAMPERED`))
+          decapsulateEnvelopeKey(lastState.recipient, lastState.protectedHeaderBytes, lastState.capsuleBytes, new TextEncoder().encode(`${lastState.extraAadText}|TAMPERED`))
             .then(({ sharedKey, aadBytes }) => decryptMessage(sharedKey, lastState.iv, lastState.ciphertext, aadBytes))
             .then(() => 'Unexpected AAD-tamper acceptance', (e) => `Tampered AAD rejected (${e.name})`),
         ]);
