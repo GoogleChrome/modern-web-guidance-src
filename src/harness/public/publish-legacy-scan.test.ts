@@ -7,12 +7,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cloneDir, remoteHead } from './publish.ts';
 import {
+  FORBIDDEN_CODE_KEYS,
   LEGACY_SCAN_GCS_BUCKET,
   LEGACY_SCAN_GCS_PROJECT_ID,
   LEGACY_SCAN_SIGNED_IN_OBJECT,
   publishLegacyScan,
   resolveLegacyScanPublishPaths,
   uploadLegacyScanSignedIn,
+  validateLegacyScanExportFile,
   type SignedInGcsUploadRequest,
 } from './publish-legacy-scan.ts';
 
@@ -154,21 +156,41 @@ describe('publish-legacy-scan', () => {
       /not a valid schemaVersion=1 tier="signed-in"/,
     );
 
-    const leakySignedIn = path.join(dir, 'leaky-signed-in.json');
+    for (const forbiddenKey of FORBIDDEN_CODE_KEYS) {
+      const leakySignedIn = path.join(dir, `leaky-${forbiddenKey}.json`);
+      fs.writeFileSync(
+        leakySignedIn,
+        JSON.stringify({
+          schemaVersion: 1,
+          tier: 'signed-in',
+          rules: [{ id: 'switch' }],
+          findingsByRule: {
+            switch: [{ cardId: 'c1', [forbiddenKey]: '<input type="checkbox">' }],
+          },
+        }),
+      );
+      assert.throws(
+        () => validateLegacyScanExportFile(leakySignedIn, 'signed-in'),
+        new RegExp(`forbidden code-snippet key\\(s\\): .*\\.${forbiddenKey}`),
+        `expected validateLegacyScanExportFile to reject "${forbiddenKey}"`,
+      );
+    }
+
+    const leakyUpload = path.join(dir, 'leaky-upload.json');
     fs.writeFileSync(
-      leakySignedIn,
+      leakyUpload,
       JSON.stringify({
         schemaVersion: 1,
         tier: 'signed-in',
         rules: [{ id: 'switch' }],
         findingsByRule: {
-          switch: [{ cardId: 'c1', lineContent: '<input type="checkbox">' }],
+          switch: [{ cardId: 'c1', sourceCode: '<input type="checkbox">' }],
         },
       }),
     );
     await assert.rejects(
       () =>
-        uploadLegacyScanSignedIn(leakySignedIn, {
+        uploadLegacyScanSignedIn(leakyUpload, {
           uploader: async () => {
             throw new Error('uploader must not be called');
           },

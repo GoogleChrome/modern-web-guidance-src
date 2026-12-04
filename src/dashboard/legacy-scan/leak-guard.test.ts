@@ -5,6 +5,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 import { dashboardDir, rootDir } from '../../core/paths.ts';
+import { findForbiddenCodeKeys } from '../../harness/public/publish-legacy-scan.ts';
 import type { LegacyScanData } from './explorer-model.js';
 
 const legacyScanDir = path.join(dashboardDir, 'legacy-scan');
@@ -17,15 +18,6 @@ const FORBIDDEN_GENERIC_PATTERNS: ReadonlyArray<{ readonly label: string; readon
   { label: 'corporate domain', regex: /\.corp\.[a-z0-9-]+\.[a-z]{2,}\b/i },
   { label: 'internal shortlink', regex: /\b(?:go|b|cl)\/[a-z0-9_-]{3,}/i },
 ];
-
-const FORBIDDEN_CODE_KEYS = new Set([
-  'lineContent',
-  'codeSnippet',
-  'surroundingSlice',
-  'sourceCode',
-  'snippet',
-  'code',
-]);
 
 // Mirror the real exporter allowlists so synthetic fixtures cannot drift from PublicLegacyScanExport
 // or SignedInLegacyScanExport.
@@ -245,20 +237,6 @@ function assertOnlyAllowedKeys(value: unknown, allowed: ReadonlySet<string>, lab
   assert.deepEqual(extra, [], `${label} contains unallowlisted key(s): ${extra.join(', ')}`);
 }
 
-function collectObjectKeys(value: unknown, out = new Set<string>()): Set<string> {
-  if (Array.isArray(value)) {
-    for (const item of value) collectObjectKeys(item, out);
-    return out;
-  }
-  if (isRecord(value)) {
-    for (const [k, v] of Object.entries(value)) {
-      out.add(k);
-      collectObjectKeys(v, out);
-    }
-  }
-  return out;
-}
-
 async function getFreePort(): Promise<number> {
   return await new Promise((resolve, reject) => {
     const srv = net.createServer();
@@ -368,6 +346,12 @@ describe('legacy-scan public leak guard', () => {
         assertOnlyAllowedKeys(r.judged.postVerifier, ALLOWED_PRECISION_KEYS, `${p}.judged.postVerifier`);
       }
     }
+
+    assert.deepEqual(
+      findForbiddenCodeKeys(parsed),
+      [],
+      'fixtures/data.json must not contain forbidden code-snippet keys',
+    );
 
     // Every 40-char hex SHA in fixtures/data.json must exist on origin/* (reachable on GitHub)
     const shas = new Set<string>(raw.match(/\b[0-9a-f]{40}\b/g) ?? []);
@@ -497,14 +481,11 @@ describe('legacy-scan public leak guard', () => {
     }
     assert.ok(pointerCount > 0, 'signed-in fixture should include synthetic finding pointers');
 
-    const allKeys = collectObjectKeys(parsed);
-    for (const forbidden of FORBIDDEN_CODE_KEYS) {
-      assert.equal(
-        allKeys.has(forbidden),
-        false,
-        `fixtures/signed-in.json must not contain code-snippet key "${forbidden}"`,
-      );
-    }
+    assert.deepEqual(
+      findForbiddenCodeKeys(parsed),
+      [],
+      'fixtures/signed-in.json must not contain forbidden code-snippet keys',
+    );
   });
 
   test('local dev server fails with a clear 404 config message when LEGACY_SCAN_DATA_PATH is not configured', async () => {

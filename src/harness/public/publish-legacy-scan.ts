@@ -13,12 +13,15 @@ export const LEGACY_SCAN_GCS_PROJECT_ID = 'chrome-kiwi-air-force-dev';
 export const LEGACY_SCAN_GCS_BUCKET = 'guidance-evals';
 export const LEGACY_SCAN_SIGNED_IN_OBJECT = 'legacy-scan/signed-in.json';
 
-const FORBIDDEN_CODE_KEYS: ReadonlySet<string> = new Set([
+export const FORBIDDEN_CODE_KEYS: ReadonlySet<string> = new Set([
   'snippet',
   'codeSnippet',
   'lineContent',
   'contextSlice',
+  'surroundingSlice',
   'SurroundingSlice',
+  'sourceCode',
+  'code',
   'before',
   'after',
   'target',
@@ -29,11 +32,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function findForbiddenKeys(value: unknown, prefix = '$'): string[] {
+export function findForbiddenCodeKeys(value: unknown, prefix = '$'): string[] {
   const hits: string[] = [];
   if (Array.isArray(value)) {
     for (let i = 0; i < value.length; i++) {
-      hits.push(...findForbiddenKeys(value[i], `${prefix}[${i}]`));
+      hits.push(...findForbiddenCodeKeys(value[i], `${prefix}[${i}]`));
     }
     return hits;
   }
@@ -42,7 +45,7 @@ function findForbiddenKeys(value: unknown, prefix = '$'): string[] {
       if (FORBIDDEN_CODE_KEYS.has(key)) {
         hits.push(`${prefix}.${key}`);
       }
-      hits.push(...findForbiddenKeys(val, `${prefix}.${key}`));
+      hits.push(...findForbiddenCodeKeys(val, `${prefix}.${key}`));
     }
   }
   return hits;
@@ -88,7 +91,7 @@ export function validateLegacyScanExportFile(
       `${resolved} is not a valid schemaVersion=1 tier="${expectedTier}" legacy-scan export`,
     );
   }
-  const codeHits = findForbiddenKeys(parsed);
+  const codeHits = findForbiddenCodeKeys(parsed);
   if (codeHits.length > 0) {
     throw new Error(
       `${resolved} contains forbidden code-snippet key(s): ${codeHits.slice(0, 8).join(', ')}`,
