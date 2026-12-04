@@ -304,6 +304,31 @@ test.describe('Legacy Code Scan dashboard page (/legacy-scan/)', () => {
     await expect(page.locator('#xp-tbody tr[data-id]')).toHaveCount(publicDataJson.rules.length);
   });
 
+  test('local mode throws immediately when /api/legacy-scan fails instead of falling through to ./data.json', async ({
+    page,
+  }) => {
+    await setupGoogleGuard(page);
+    let dataJsonRequested = false;
+    await page.route(/\/api\/legacy-scan\b/, (route) => {
+      return route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'local signed-in endpoint failed' }),
+      });
+    });
+    await page.route(/\/legacy-scan\/data\.json\b/, (route) => {
+      dataJsonRequested = true;
+      return route.fulfill({ json: publicDataJson });
+    });
+
+    await page.goto('/legacy-scan/?source=local');
+    const errBanner = page.locator('#xp-load-error');
+    await expect(errBanner).toBeVisible();
+    await expect(errBanner).toContainText('local signed-in endpoint failed');
+    await expect(page.locator('#explorer')).toBeHidden();
+    expect(dataJsonRequested).toBe(false);
+  });
+
   test('renders cleanly in both light and dark color schemes without horizontal overflow, and serves pipeline-overview.html', async ({
     page,
   }) => {

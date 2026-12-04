@@ -537,17 +537,17 @@ export class ApiClient {
             }
             return await res.json();
         }
-        let localErrorDetail = '';
         if (this.source === 'local') {
             const res = await fetch(`/api/legacy-scan?source=local&t=${buster}`);
-            if (res.ok) {
-                return await res.json();
+            if (!res.ok) {
+                const detail = await readErrorMessage(res);
+                throw new HttpError(detail || `Failed to fetch local legacy-scan data (${res.status})`, res.status);
             }
-            localErrorDetail = await readErrorMessage(res);
+            return await res.json();
         }
         const res = await fetch(`./data.json?t=${buster}`);
         if (!res.ok) {
-            const detail = (await readErrorMessage(res)) || localErrorDetail;
+            const detail = await readErrorMessage(res);
             const message = detail || `Failed to fetch public legacy-scan data (${res.status})`;
             throw new HttpError(message, res.status);
         }
