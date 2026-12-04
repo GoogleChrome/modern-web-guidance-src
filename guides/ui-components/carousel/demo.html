@@ -102,6 +102,11 @@
         margin: 0;
       }
 
+      /* Forced colors mode drops the artwork, so outline the slide instead */
+      @media (forced-colors: active) {
+        border: 1px solid CanvasText;
+      }
+
       /* Narrow slides have no room for the sphere beside the text; wider ones keep the text clear of it */
       @container (inline-size < 30rem) {
         &::after {
@@ -223,6 +228,11 @@
       &:disabled {
         opacity: 0.4;
         cursor: not-allowed;
+      }
+
+      /* Forced colors mode drops the fill, so outline the circle instead */
+      @media (forced-colors: active) {
+        border: 1px solid ButtonText;
       }
 
       svg {
