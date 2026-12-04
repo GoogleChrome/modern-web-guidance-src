@@ -309,7 +309,7 @@ describe('legacy-scan public leak guard', () => {
     }
   });
 
-  test('synthetic public fixture matches PublicLegacyScanExport schema, uses synthetic example-* rules, and has valid origin/* SHAs', () => {
+  test('synthetic public fixture matches PublicLegacyScanExport schema and uses synthetic example-* rules', () => {
     const fixtureDataPath = path.join(legacyScanDir, 'fixtures', 'data.json');
     const raw = fs.readFileSync(fixtureDataPath, 'utf8');
     const parsed: LegacyScanData = JSON.parse(raw);
