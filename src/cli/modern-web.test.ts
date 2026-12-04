@@ -448,6 +448,23 @@ describe('modern-web CLI', () => {
     }
   });
 
+  it('gd rejects legacy-scan options placed before the command', () => {
+    const gdPath = path.resolve(import.meta.dirname, '../../bin/gd.ts');
+    for (const args of [
+      ['--guide', 'autofill-sign-in-form', 'legacy-scan', '.'],
+      ['--max-files=1', 'analyze', '.'],
+    ]) {
+      const res = spawnSync('node', [gdPath, ...args], {
+        cwd: os.tmpdir(),
+        encoding: 'utf8',
+        env: { ...process.env, NO_COLOR: '1' },
+      });
+      assert.strictEqual(res.status, 1);
+      assert.match(res.stderr, new RegExp(`Put ${args[0]} after the command: gd ${args.at(-2)} \\[paths\\.\\.\\.\\] \\[options\\]`));
+      assert.strictEqual(res.stdout, '');
+    }
+  });
+
   it('only logs to modern-web.log when analyze or legacy-scan exits with code 0 and result.data is present', () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-analyze-log-test-'));
     const logDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-analyze-logdir-'));
