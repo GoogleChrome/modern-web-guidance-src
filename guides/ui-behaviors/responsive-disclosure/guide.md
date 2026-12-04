@@ -39,11 +39,11 @@ These approaches can be combined: move the content for one switch and use CSS fo
 
 ## Switch presentation with CSS
 
-Use the CSS conditional to change the presentation and show only the controls appropriate to the active pattern. Ensure the inactive controls and content are not exposed to assistive technology or keyboard navigation.
+Use the CSS conditional to change the presentation and show only the controls appropriate to the active pattern. Hide inactive controls and content with `display: none` so they are not exposed to assistive technology or keyboard navigation. To show content hidden by `content-visibility`, override it on the relevant descendant or exposed part. Use `display: contents` when a wrapper does not need its own layout box.
 
 For example, to switch `<details>` to static content, hide `<summary>` with `display: none` and set `content-visibility: visible` on `details::details-content` in the wide container query. This shows the content without changing `open`, so the narrow open or closed state survives resizing. If the summary content is needed in both presentations, move the shared content between suitable wrappers instead of duplicating it.
 
-To switch a `[popover]` to static content, scope any narrow `display` override to `:popover-open` so the closed popover stays hidden. In the wide container query, hide the disclosure controls, undo the UA `[popover]` chrome, and set the wide layout `display`. Ensure it overrides conflicting author styles, including polyfill rules if used. Use `display: contents` if the panel does not need its own layout box:
+To switch a `[popover]` to static content, scope any narrow `display` override to `:popover-open` so the closed popover stays hidden. In the wide container query, hide the disclosure controls, undo the UA `[popover]` chrome, and set the wide layout `display`. Ensure it overrides conflicting author styles, including polyfill rules if used:
 
 ```css
 @container (inline-size >= 500px) { /* Example threshold */
