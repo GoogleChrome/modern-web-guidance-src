@@ -43,7 +43,7 @@ Use the CSS conditional to change the presentation and show only the controls ap
 
 For example, to switch `<details>` to static content, hide `<summary>` with `display: none` and set `content-visibility: visible` on `details::details-content` in the wide container query. This shows the content without changing `open`, so the narrow open or closed state survives resizing. If the summary content is needed in both presentations, move the shared content between suitable wrappers instead of duplicating it.
 
-To switch a `[popover]` to static content, scope any narrow `display` override to `:popover-open` so the closed popover stays hidden. In the wide container query, hide the disclosure controls, undo the UA `[popover]` chrome, and set the wide layout `display` using at least `(0, 2, 0)` specificity (such as `.panel[popover]`) so it overrides the UA `[popover]:not(:popover-open)` `display: none` rule. Use `display: contents` if the panel does not need its own layout box:
+To switch a `[popover]` to static content, scope any narrow `display` override to `:popover-open` so the closed popover stays hidden. In the wide container query, hide the disclosure controls, undo the UA `[popover]` chrome, and set the wide layout `display`. Ensure it overrides conflicting author styles, including polyfill rules if used. Use `display: contents` if the panel does not need its own layout box:
 
 ```css
 @container (inline-size >= 500px) { /* Example threshold */
