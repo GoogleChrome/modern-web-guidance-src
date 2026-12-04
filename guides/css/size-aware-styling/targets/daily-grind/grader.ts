@@ -183,16 +183,47 @@ test.describe('Size-Aware Styling Target Grader', () => {
   });
 
   test('HTML markup contains wrapper elements for the size-aware components', () => {
+    const stylesheet: CSSStyleSheet = getCssStyleSheet(targetFiles);
     const docs = getHtmlDocuments(targetFiles);
-    const hasContainerWrapper = docs.some((d) =>
+    const allRules = getAllCssRules(stylesheet.cssRules);
+
+    const containerSelectors = allRules
+      .map((r) => {
+        const style = getStyle(r);
+        if (!style) return null;
+        const ct = style.getPropertyValue('container-type');
+        const c = style.getPropertyValue('container');
+        if (!/\b(inline-size|size)\b/i.test(ct) && !/\b(inline-size|size)\b/i.test(c)) {
+          return null;
+        }
+        return resolveSelector(r);
+      })
+      .filter((sel): sel is string => Boolean(sel));
+
+    const hasMatchedCssContainer = docs.some((d) =>
+      containerSelectors.some((sel) => {
+        try {
+          return Boolean(d.document.querySelector(sel));
+        } catch {
+          const baseSel = sel.replace(/::?[a-zA-Z-]+(\([^)]*\))?/g, '').trim();
+          try {
+            return Boolean(baseSel && d.document.querySelector(baseSel));
+          } catch {
+            return false;
+          }
+        }
+      })
+    );
+
+    const hasUtilityContainer = docs.some((d) =>
       Boolean(
         d.document.querySelector(
-          '.card-container, [class*="card-container"], [class*="@container"], [data-container]'
+          '.card-container, [class*="card-container"], [class*="@container"], [class*="container-type"], [data-container]'
         )
       )
     );
 
-    expect(hasContainerWrapper).toBe(true);
+    expect(hasMatchedCssContainer || hasUtilityContainer).toBe(true);
   });
 
   test('Stylesheet applies @container queries conditioned on container width', () => {
@@ -241,20 +272,30 @@ test.describe('Size-Aware Styling Target Grader', () => {
     const allRules = getAllCssRules(stylesheet.cssRules);
 
     const containerRules = allRules.filter((r): r is CSSContainerRule => r instanceof CSSContainerRule);
-    const containerLayoutRules = containerRules.flatMap((cr) =>
-      getAllCssRules(cr.cssRules).filter((r): r is CSSStyleRule => r instanceof CSSStyleRule)
+    const containerLayoutStyles = containerRules.flatMap((cr) =>
+      getAllCssRules(cr.cssRules)
+        .map(getStyle)
+        .filter((s): s is NonNullable<typeof s> => s !== null)
     );
 
     const hasLayoutAdaptation =
-      containerLayoutRules.some((r) => {
-        const flexDir = r.style.getPropertyValue('flex-direction');
-        const gridCols = r.style.getPropertyValue('grid-template-columns');
-        const display = r.style.getPropertyValue('display');
-        const gridAuto = r.style.getPropertyValue('grid-auto-flow');
+      containerLayoutStyles.some((style) => {
+        const flexDir = style.getPropertyValue('flex-direction');
+        const gridCols = style.getPropertyValue('grid-template-columns');
+        const display = style.getPropertyValue('display');
+        const gridAuto = style.getPropertyValue('grid-auto-flow');
+        const gridCol = style.getPropertyValue('grid-column');
+        const gridRow = style.getPropertyValue('grid-row');
+        const gridAreas = style.getPropertyValue('grid-template-areas');
+        const gridArea = style.getPropertyValue('grid-area');
         return (
           /\b(row|row-reverse|column)\b/i.test(flexDir) ||
           gridCols !== '' ||
           gridAuto !== '' ||
+          gridCol !== '' ||
+          gridRow !== '' ||
+          gridAreas !== '' ||
+          gridArea !== '' ||
           /\b(flex|grid)\b/i.test(display)
         );
       }) ||

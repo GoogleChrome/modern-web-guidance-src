@@ -5,7 +5,7 @@ web-feature-ids:
   - text-decoration
   - text-decoration-skip-ink
   - text-decoration-skip-ink-all
-  - tmp-text-decoration-inset
+  - text-decoration-inset
   - text-decoration-skip-spaces
   - background-clip-border-area
   - border-shape
@@ -244,7 +244,7 @@ If your Baseline target does not support `text-decoration-skip-spaces`, the brow
 
 ### Inset
 
-{# {{ BASELINE_STATUS("tmp-text-decoration-inset") }} #}
+{# {{ BASELINE_STATUS("text-decoration-inset") }} #}
 
 If your Baseline target does not support `text-decoration-inset`, the
 declaration is ignored, so the link keeps its normal, fully visible underline

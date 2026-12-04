@@ -8,6 +8,7 @@ import {
   scanAllGuides,
   type GuideInventory,
   getGuideMarkdownPath,
+  isBundledGuide,
   stripLeadingH1,
 } from "../core/guide-validation.ts";
 import {
@@ -15,13 +16,14 @@ import {
   getGuideVolatileFeatures,
 } from "../core/feature-gates.ts";
 import { isTmpFeature } from "../core/feature-parser.ts";
-import { config } from "../core/skills-config.ts";
 import { getFeatureName } from "../core/baseline.ts";
 import { rootDir, outDir } from "../core/paths.ts";
 import { CATEGORIES } from "../core/categories.ts";
+import { getPublishedGuideSlugs, loadRedirects, validateRedirects } from "../core/redirects.ts";
 import {
   escapeHtml,
   formatDevsiteGateNotices,
+  formatDevsiteRedirectsYaml,
   toDevsiteMarkdown,
 } from "./devsite-markdown.ts";
 import type { UseCase } from "../rag/guides.ts";
@@ -117,6 +119,8 @@ export async function computePipelineHash(
     path.join(rootDir, "src/core/feature-gates.ts"),
     path.join(rootDir, "features/origin-trials.json"),
     path.join(rootDir, "features/volatile-features.json"),
+    path.join(rootDir, "src/core/redirects.ts"),
+    path.join(rootDir, "guides/redirects.json"),
     path.join(rootDir, "src/build/devsite-markdown.ts"),
     path.join(rootDir, "src/core/categories.ts"),
     path.join(rootDir, "src/core/headings.ts"),
@@ -383,10 +387,18 @@ export async function processGuides(opts: BuildOptions): Promise<boolean> {
   const buildGuidesDir = cachePaths.cachedGuides;
 
   // 2. Scan & Hash
-  let readyGuides = guidesOpt ?? scanAllGuides().filter(inv => {
-    const excluded = config.monoskill.excludeFromBundling || [];
-    return inv.isPublished && !excluded.includes(inv.category) && !excluded.includes(inv.name);
-  });
+  let readyGuides = guidesOpt ?? scanAllGuides().filter(isBundledGuide);
+
+  const devsiteRedirects = target === 'devsite' ? loadRedirects() : {};
+  if (target === 'devsite') {
+    const publishedSlugs = !guidesOpt && !targetGuidePath
+      ? new Set(readyGuides.map(inv => `${inv.category}/${inv.name}`))
+      : getPublishedGuideSlugs();
+    const redirectErrors = validateRedirects(devsiteRedirects, publishedSlugs);
+    if (redirectErrors.length > 0) {
+      throw new Error(`Invalid guides/redirects.json:\n${redirectErrors.map((e) => `  - ${e}`).join('\n')}`);
+    }
+  }
   const currentHash = await computePipelineHash(
     readyGuides,
     target,
@@ -524,6 +536,11 @@ export async function processGuides(opts: BuildOptions): Promise<boolean> {
     const tocContent = generateGuidesTocYaml(devsiteGuides);
     fs.writeFileSync(path.join(buildGuidesDir, '_toc.yaml'), tocContent);
 
+    const redirectsContent = formatDevsiteRedirectsYaml(devsiteRedirects);
+    if (redirectsContent) {
+      fs.writeFileSync(path.join(buildGuidesDir, '_redirects.yaml'), redirectsContent);
+    }
+
     const manifestPath = path.join(cachePaths.cacheDir, 'manifest.json');
     const manifest = {
       generatedAt: new Date().toISOString(),
@@ -603,7 +620,9 @@ export async function processDevsiteGuide(
   const devsiteFrontmatter = [
     'project_path: /docs/modern-web-guidance/_project.yaml',
     'book_path: /docs/modern-web-guidance/_book.yaml',
-    `description: ${JSON.stringify(cleanDesc)}`,
+    // DevSite Markdown headers are plain `key: value` lines (not YAML), so do
+    // not wrap the value in JSON quotes or they become literal text in `<meta>`.
+    ...(cleanDesc ? [`description: ${cleanDesc}`] : []),
     'author: Chrome DevRel',
     `refresh_date: ${refreshDate}`,
   ].join('\n');
