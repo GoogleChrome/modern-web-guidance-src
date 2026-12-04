@@ -50,6 +50,8 @@ describe('determineAgent', () => {
       [{ GROK_PLUGIN_DATA: '/tmp/grok-data' }, KNOWN_AGENTS.GROK],
       [{ AMP_CURRENT_THREAD_ID: 't-1' }, KNOWN_AGENTS.AMP],
       [{ AGENT: 'amp', CLAUDECODE: '1' }, KNOWN_AGENTS.AMP],
+      [{ QWEN_CODE: '1' }, KNOWN_AGENTS.QWEN_CODE],
+      [{ QWEN_CODE: '1', GEMINI_CLI: '1' }, KNOWN_AGENTS.QWEN_CODE],
       [{ GEMINI_CLI: '1' }, KNOWN_AGENTS.GEMINI],
       [{ CLINE_ACTIVE: 'true' }, KNOWN_AGENTS.CLINE],
       [{ CODEX_SANDBOX: 'seatbelt' }, KNOWN_AGENTS.CODEX],
@@ -129,6 +131,14 @@ describe('determineAgent', () => {
       ['copilot-cli', KNOWN_AGENTS.GITHUB_COPILOT],
       ['open_code', KNOWN_AGENTS.OPENCODE],
       ['auggie', KNOWN_AGENTS.AUGMENT_CLI],
+      ['qwen-code', KNOWN_AGENTS.QWEN_CODE],
+      ['qwen_code', KNOWN_AGENTS.QWEN_CODE],
+      ['qwen-cli', KNOWN_AGENTS.QWEN_CODE],
+      ['qoder', KNOWN_AGENTS.QODER],
+      ['qodercli', KNOWN_AGENTS.QODER],
+      ['qoder-cli', KNOWN_AGENTS.QODER],
+      ['qoder-cn', KNOWN_AGENTS.QODER],
+      ['qodercn', KNOWN_AGENTS.QODER],
       ['v0-agent', KNOWN_AGENTS.V0],
       ['fx-runner', KNOWN_AGENTS.FX],
       ['eve', KNOWN_AGENTS.EVE],
@@ -156,7 +166,6 @@ describe('determineAgent', () => {
       { HERMES_SESSION_ID: 'sess-1' },
       { CRUSH: '1' },
       { AGENT: 'crush' },
-      { QWEN_CODE: '1' },
       { KILO: '1' },
       { KILOCODE_FEATURE: '1' },
     ]) {
@@ -167,5 +176,6 @@ describe('determineAgent', () => {
       );
     }
     assert.ok(DETECTED_AGENT_ENV_VARS.has('CLAUDECODE'));
+    assert.ok(DETECTED_AGENT_ENV_VARS.has('QWEN_CODE'));
   });
 });
