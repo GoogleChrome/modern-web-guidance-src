@@ -65,7 +65,7 @@ For JavaScript handoffs, set a custom property on each disclosure's mode indicat
 
 Close an open overlay before switching using `hidePopover()` or `.close()`; leave a popover closed when switching from static content.
 
-If using transitions, disable them for responsive switches, including the backdrop. Disable them in wide CSS; in narrow CSS, enable popover transitions only for `:popover-open` or a flag set on user-initiated close. Clear the flag when the exit finishes or is canceled. This prevents a CSS-triggered transition before the resize callback.
+If using transitions, disable them for responsive switches, including the backdrop. Disable them in wide CSS; in narrow CSS, enable popover transitions only for `:popover-open` or a flag set on user-initiated close. Clear the flag when the exit finishes or is canceled. This prevents a CSS-triggered transition before the resize callback. Gate overlay entry/exit transitions inside `@media (prefers-reduced-motion: no-preference)`.
 
 For a JavaScript handoff, set an attribute applying `transition: none` to the overlay and `::backdrop` before closing or opening it. Remove it after rendering, for example after two `requestAnimationFrame()` callbacks; cancel any pending removal on another switch.
 
@@ -75,7 +75,6 @@ For example, when switching between static content and a modal `<dialog>`, keep 
 
 ## Accessibility and motion
 
-- **Reduced motion:** Gate overlay entry/exit transitions inside `@media (prefers-reduced-motion: no-preference)`.
 - **Forced colors:** Provide explicit `border` rules inside `@media (forced-colors: active)` wherever `box-shadow` defines the boundary of a popover or drawer.
 
 ## Fallback strategies
