@@ -2378,28 +2378,6 @@
       ]
     },
     {
-      "id": "interest-triggered-tooltips",
-      "category": "ui-behaviors",
-      "title": "Show a tooltip when hovering",
-      "description": "Show a tooltip or supplemental information when a user hovers over, focuses on, or long-presses an interactive element, without requiring a click.",
-      "features": [
-        "interest-invokers",
-        "popover",
-        "popover-hint",
-        "anchor-positioning"
-      ],
-      "demos": [
-        {
-          "id": "demo",
-          "path": "guides/ui-behaviors/interest-triggered-tooltips/demo.html"
-        },
-        {
-          "id": "negative-demo",
-          "path": "guides/ui-behaviors/interest-triggered-tooltips/negative-demo.html"
-        }
-      ]
-    },
-    {
       "id": "light-dismiss-a-dialog",
       "category": "ui-behaviors",
       "title": "Light-Dismiss a Dialog",
@@ -3303,6 +3281,28 @@
         {
           "id": "demo",
           "path": "guides/ui-components/toolbar/demo.html"
+        }
+      ]
+    },
+    {
+      "id": "tooltip",
+      "category": "ui-components",
+      "title": "Show a tooltip when hovering",
+      "description": "Show a tooltip or supplemental information when a user hovers over, focuses on, or long-presses an interactive element, without requiring a click.",
+      "features": [
+        "interest-invokers",
+        "popover",
+        "popover-hint",
+        "anchor-positioning"
+      ],
+      "demos": [
+        {
+          "id": "demo",
+          "path": "guides/ui-components/tooltip/demo.html"
+        },
+        {
+          "id": "negative-demo",
+          "path": "guides/ui-components/tooltip/negative-demo.html"
         }
       ]
     },

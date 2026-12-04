@@ -445,9 +445,6 @@
       "interest-triggered-action-previews": [
         "task"
       ],
-      "interest-triggered-tooltips": [
-        "task"
-      ],
       "light-dismiss-a-dialog": [
         "task"
       ],
@@ -580,6 +577,9 @@
       ],
       "toolbar": [
         "daily-grind"
+      ],
+      "tooltip": [
+        "task"
       ]
     },
     "user-experience": {

@@ -700,12 +700,6 @@ window.__featuresMapping = {
   "interest-triggered-action-previews": [
     "interest-invokers"
   ],
-  "interest-triggered-tooltips": [
-    "interest-invokers",
-    "popover",
-    "popover-hint",
-    "anchor-positioning"
-  ],
   "light-dismiss-a-dialog": [
     "dialog-closedby"
   ],
@@ -1036,6 +1030,12 @@ window.__featuresMapping = {
     "prefers-reduced-motion",
     "logical-properties",
     "focusgroup"
+  ],
+  "tooltip": [
+    "interest-invokers",
+    "popover",
+    "popover-hint",
+    "anchor-positioning"
   ],
   "content-first-noise-reduction": [
     "popover",
