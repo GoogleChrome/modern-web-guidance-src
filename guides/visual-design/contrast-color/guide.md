@@ -62,7 +62,7 @@ DO NOT: Hard-code a separate text color for each interaction state when the back
 
 To support browsers without `contrast-color()`, you must provide a fallback. If the background color is known and fixed, use a hard-coded contrasting color. For variable background colors (such as theme custom properties where the runtime color is unknown), choose one of the five fallback strategies from the table below based on your UI requirements and browser support targets.
 
-Always declare a static fallback `color` property outside any `@supports` block, and wrap **both** Relative Color Syntax (`color(from ...)`) and `contrast-color()` rules in `@supports` blocks tested with literal color values (never `var()`). 
+Always declare a static fallback `color` property outside any `@supports` block, and wrap **both** Relative Color Syntax (`color(from ...)`) and `contrast-color()` rules in `@supports` blocks, unless no arbitrary substitution function (`var()`, `if()`, etc.) is used in the declaration value. 
 
 | Strategy | Best For... | Considerations |
 | :--- | :--- | :--- |
@@ -92,7 +92,7 @@ In order to adhere to WCAG's 1.4.3 Contrast (Minimum) guideline, calculate the c
 
 ### Alternative CSS Fallbacks
 
-DO: Select the fallback that best matches your design constraints if RCS is not sufficient or supported. Keep a base fallback `color` outside `@supports`, wrap the fallback decoration in `@supports not (color: contrast-color(red))`, and apply `contrast-color(var(--badge-bg))` inside `@supports (color: contrast-color(red))`.
+DO: Select the fallback that best matches your design constraints if RCS is not sufficient or supported. Keep a base fallback `color` outside `@supports`, wrap the fallback decoration in `@supports not (color: contrast-color(red))`, and apply `contrast-color(var(--badge-bg))` inside `@supports (color: contrast-color(red))` unless no arbitrary substitution function (`var()`, `if()`, etc.) is used in the declaration value.
 
 #### Option 1: Text Stroke
 
