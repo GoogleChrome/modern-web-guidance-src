@@ -1,6 +1,7 @@
 - A circular element uses `border-radius: 50%` together with `aspect-ratio: 1`, and its computed width equals its computed height.
 - A pill-shaped element uses `calc(infinity * 1px)` as its `border-radius`, not a large fixed pixel value.
-- An elliptical or organic element uses `border-radius` with slash syntax to give separate horizontal and vertical radii.
+- An elliptical element uses `border-radius: 50%`.
+- An organic blob uses irregular horizontal and vertical corner radii that total `100%` along each side, set with slash syntax or `border-*-radius` longhands.
 - Any element that sets `corner-shape` to a non-default value (such as `squircle`, `bevel`, `scoop`, `notch`, or `superellipse()`) also has a non-zero `border-radius`.
 - Any element that uses `border-shape` defines its outline with `polygon()` or `shape()`.
 - An element using `border-shape` keeps a visible `border` or `box-shadow` instead of relying on `clip-path`.

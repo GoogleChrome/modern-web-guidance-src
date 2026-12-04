@@ -292,7 +292,7 @@
           }
         }
 
-        /* 3. border-shape: geometry defines background, border, shadow, outline, and hit-testing */
+        /* 3. border-shape: geometry shapes the border and box-shadow and clips overflow content */
         .tooltip-bubble {
           position: relative;
           inline-size: min(16rem, 100%);
@@ -723,7 +723,7 @@
       <section class="panel">
         <header class="panel-header">
           <h2>3. Box Geometry (<code>border-shape</code>)</h2>
-          <p><code>border-shape</code> reshapes the border, shadow, and focus ring directly using <code>shape()</code> or <code>polygon()</code>, falling back to <code>clip-path</code>.</p>
+          <p><code>border-shape</code> reshapes the border and <code>box-shadow</code> using <code>shape()</code> or <code>polygon()</code>, falling back to <code>clip-path</code>.</p>
         </header>
         <div class="stage">
           <figure class="specimen">

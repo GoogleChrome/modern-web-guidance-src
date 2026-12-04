@@ -1,6 +1,6 @@
 ---
 name: element-shape
-description: Use CSS to create shapes for elements, including circles, ellipses, polygons, and complex shapes, as well as controlling the shape of elements for clipping, masking, and hit-testing.
+description: Use CSS to shape elements with border radius, corner geometry, and custom outlines, or to clip and mask content.
 web-feature-ids:
   - border-shape
   - corner-shape
@@ -9,7 +9,7 @@ web-feature-ids:
   - clip-path
   - shape-function
 guides:
-  - complex-shapes
+  - clipping-and-masking
   - shaped-cutouts
 ---
 
@@ -17,14 +17,7 @@ guides:
 
 Shape the element itself with CSS instead of nesting extra elements, using images, or drawing SVG backgrounds. Pick the simplest tool that produces the outline, because only some tools also reshape the border and shadow.
 
-## Choose the tool (simplest to most complex)
-
-- Circles, ellipses, pills, and blobs: `border-radius`.
-- Use `corner-shape` to change the element's corners (for example, squircle, bevel, scoop, or notch) on top of `border-radius`.
-- Use `border-shape` when the outline needs geometry along an edge or away from a corner, such as speech-bubble tails or notched ribbons. It supports `polygon()` (including `polygon(round ...)`) and `shape()`, and shapes the border and `box-shadow` with the element.
-- Clipping an image, media, or inner children to a shape without affecting the element's outer box, border, or shadow (or animated reveal wipes): `clip-path`.
-- Soft, feathered, or free-form textured edges: masking with `mask-image`, which does not reshape borders, `box-shadow`, or pointer hit-testing (see {{ GUIDE_REF("complex-shapes") }}).
-- Masked notches or knockout cutouts using SVG or CSS gradient masks: see {{ GUIDE_REF("shaped-cutouts") }}.
+For clipping or masking content without shaping the element's outline, including animated reveals and soft or textured edges, see {{ GUIDE_REF("complex-shapes") }}. For masked notches or knockout cutouts, see {{ GUIDE_REF("shaped-cutouts") }}.
 
 Text inside `clip-path`, `mask-image`, and `border-shape` is still laid out in a rectangular box and does not wrap to the shape—give the shape enough padding to clear cutouts/tapered corners, or apply `clip-path`/`mask-image` to a pseudo-element or adjacent decorative element (see {{ GUIDE_REF("shaped-cutouts") }}) while keeping readable text in an unclipped container.
 
