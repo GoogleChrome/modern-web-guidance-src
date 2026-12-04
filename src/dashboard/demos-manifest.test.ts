@@ -4,7 +4,11 @@ import path from 'node:path';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { generateDemosManifest, generateGroupedTasksManifest, stagePages } from './generate-manifests.js';
+import {
+    generateDemosManifest,
+    generateGroupedTasksManifest,
+    stagePages,
+} from './generate-manifests.js';
 import { DISCIPLINE_GUIDES } from '../core/guide-validation.ts';
 import { dashboardDir, rootDir } from '../core/paths.ts';
 
@@ -52,6 +56,11 @@ test('stagePages copies demo assets but not eval sources', () => {
         'search/index.html',
         'search/search.js',
         'search/search.css',
+        'legacy-scan/index.html',
+        'legacy-scan/pipeline-overview.html',
+        'legacy-scan/legacy-scan.js',
+        'legacy-scan/explorer-model.js',
+        'legacy-scan/legacy-scan.css',
         'demos.gen.json',
         'guides/css/animate-to-intrinsic-sizes/demo.html',
     ];
@@ -90,6 +99,8 @@ test('public dashboard entry points declare Open Graph and Twitter social card m
         ['guide.html', undefined],
         ['search/index.html', 'https://googlechrome.github.io/modern-web-guidance-src/search/'],
         ['demos/index.html', 'https://googlechrome.github.io/modern-web-guidance-src/demos/'],
+        ['legacy-scan/index.html', 'https://googlechrome.github.io/modern-web-guidance-src/legacy-scan/'],
+        ['legacy-scan/pipeline-overview.html', 'https://googlechrome.github.io/modern-web-guidance-src/legacy-scan/pipeline-overview.html'],
     ];
 
     for (const [relPath, expectedUrl] of pages) {
@@ -113,4 +124,19 @@ test('public dashboard entry points declare Open Graph and Twitter social card m
         assert.equal(getMeta('name', 'twitter:image'), expectedOgImageUrl, `${relPath} twitter:image`);
         assert.ok((getMeta('name', 'twitter:image:alt') ?? '').length > 0, `${relPath} twitter:image:alt`);
     }
+});
+
+test('stagePages excludes legacy-scan/data.json and fixtures so dashboard deploys do not overwrite published data', () => {
+    const stageDir = path.join(tempDir, 'staged-no-data');
+    stagePages(stageDir, manifestDir);
+    assert.equal(
+        fs.existsSync(path.join(stageDir, 'legacy-scan', 'data.json')),
+        false,
+        'staged dashboard pages must never contain legacy-scan/data.json',
+    );
+    assert.equal(
+        fs.existsSync(path.join(stageDir, 'legacy-scan', 'fixtures')),
+        false,
+        'staged dashboard pages must never contain legacy-scan/fixtures',
+    );
 });

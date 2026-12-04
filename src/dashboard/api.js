@@ -169,7 +169,7 @@ export class ApiClient {
             const prefixes = /** @type {string[]} */ (data.prefixes || []);
             const jobs = prefixes
                 .map(prefix => prefix.replace(/\/$/, ''))
-                .filter(name => name !== 'single_task')
+                .filter(name => name !== 'single_task' && name !== 'legacy-scan')
                 .map(id => ({ id, source: 'remote' }));
             return { jobs };
         } else if (this.source === 'public') {
@@ -507,5 +507,50 @@ export class ApiClient {
             return `${this.gcsPrefix}${encodeURIComponent(fixedPath)}?alt=media`;
         }
         return this._formatUrl(path);
+    }
+
+    /**
+     * Fetches the Legacy Code Scan payload (`legacy-scan/signed-in.json` from the private GCS
+     * bucket in `'remote'` mode, `/api/legacy-scan` in `'local'` mode, or `./data.json` in
+     * `'public'`/`'static'` mode).
+     * @returns {Promise<import('./legacy-scan/explorer-model.js').LegacyScanData>}
+     */
+    async getLegacyScanData() {
+        /** @param {Response} response */
+        const readErrorMessage = async (response) => {
+            try {
+                const body = await response.json();
+                if (body && typeof body === 'object' && typeof body.error === 'string' && body.error.trim()) {
+                    return body.error.trim();
+                }
+            } catch {
+                // Non-JSON error body
+            }
+            return '';
+        };
+        const buster = cacheBuster(this.source);
+        if (this.source === 'remote') {
+            const path = `legacy-scan/signed-in.json?t=${buster}`;
+            const res = await this._fetch(path);
+            if (!res.ok) {
+                throw new HttpError(`Failed to fetch signed-in legacy-scan data (${res.status})`, res.status);
+            }
+            return await res.json();
+        }
+        if (this.source === 'local') {
+            const res = await fetch(`/api/legacy-scan?source=local&t=${buster}`);
+            if (!res.ok) {
+                const detail = await readErrorMessage(res);
+                throw new HttpError(detail || `Failed to fetch local legacy-scan data (${res.status})`, res.status);
+            }
+            return await res.json();
+        }
+        const res = await fetch(`./data.json?t=${buster}`);
+        if (!res.ok) {
+            const detail = await readErrorMessage(res);
+            const message = detail || `Failed to fetch public legacy-scan data (${res.status})`;
+            throw new HttpError(message, res.status);
+        }
+        return await res.json();
     }
 }
