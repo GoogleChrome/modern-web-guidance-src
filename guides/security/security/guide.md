@@ -62,6 +62,8 @@ Before attempting to deploy global security policies, focus on code-level hygien
 - **DO**: Deliver resources over HTTPS to protect against both passive and active network attackers.
 - **DO**: Serve a header like `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload` to force HTTPS whenever possible.
 - **TIP**: In production rollout, start with a short `max-age` (e.g., 300 seconds) and incrementally increase to 1 year. A misconfigured HSTS with a long max-age can render the site permanently inaccessible until the cache expires in every browser that saw it.
+- **DO**: Enable TLS 1.3 with hybrid post-quantum key exchange (`X25519MLKEM768`, with `P-384` fallback where needed) across both edge/CDN and origin (including edge-to-origin links), and remove hardcoded legacy curve pins (such as `ssl_ecdh_curve` or `CurvePreferences` restricted to `P-256`/`X25519`) that override modern defaults.
+- **DO**: Automate TLS certificate renewal (for example, via ACME) so certificates can rotate rapidly as Web PKI transitions to post-quantum certificates.
 
 ### 1.2 Avoid Dangerous DOM Sinks
 - **DO**: Prefer `textContent` or `innerText` over `innerHTML` when setting text content.
@@ -89,6 +91,7 @@ Ensure session and application cookies are configured securely by default, wheth
 - **DO**: Set `HttpOnly` (`httpOnly: true`) on session and authentication cookies so they cannot be read by injected client-side scripts, and explicitly set `SameSite=Lax` (`sameSite: 'lax'`) for standard first-party cookies.
 - **DO**: If your application will be embedded as an iframe in third-party contexts, use `SameSite=None; Secure; Partitioned`.
 - **DO NOT**: Rely on unpartitioned `SameSite=None` — these are being systematically blocked for tracking prevention.
+- **DO**: For tamper-proof session cookies, use opaque random session IDs or server-side symmetric authentication/encryption (`HMAC-SHA256` or `AES-GCM`)—which are already post-quantum safe and compact—rather than asymmetric signatures or JWTs (which rely on legacy 256-bit curves or exceed RFC 6265's 4,096-byte cookie limit with post-quantum signatures).
 
 ```http
 Set-Cookie: __Host-session_id=value; SameSite=Lax; HttpOnly; Secure; Path=/
