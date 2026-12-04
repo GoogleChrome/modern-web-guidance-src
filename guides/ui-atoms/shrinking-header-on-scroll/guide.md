@@ -78,7 +78,7 @@ header {
 }
 ```
 
-## Best Practices
+## Best practices
 
 When using scroll-driven animations, it's important to follow a few best practices to ensure a smooth and accessible experience:
 

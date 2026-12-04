@@ -10,20 +10,20 @@ web-feature-ids:
 
 The **Translator API** allows developers to perform client-side text translation using built-in AI models in Chrome and Edge. This approach eliminates the need for cloud-based translation services for ephemeral content, reducing costs and improving privacy by keeping data on the user's device.
 
-## Prerequisites & Requirements
+## Prerequisites & requirements
 
-### API Surface & Global Scope
+### API surface & global scope
 
 - **MANDATORY:** Access the Translator API exclusively via the global `Translator` interface (`window.Translator` / `self.Translator`).
 - **DO NOT** use or check the deprecated `window.ai.translator` namespace.
 
-### Browser Support
+### Browser support
 
 - **Chrome:** Version 138+ (Desktop only).
 - **Edge:** Version 148+ (Desktop only).
 - **Not Supported:** Mobile (Android/iOS), Firefox, Safari.
 
-### Hardware Requirements
+### Hardware requirements
 
 To run Gemini Nano and associated models, the system needs:
 
@@ -34,9 +34,9 @@ To run Gemini Nano and associated models, the system needs:
 - **GPU:** 4 GB+ VRAM (Mandatory for Prompt API with audio).
 - **Network:** Required only for the initial download of language packs/models.
 
-## Implementation & Code Samples
+## Implementation & code samples
 
-### 1. Checking Availability & Model Management
+### 1. Checking availability & model management
 
 **Mandatory Options Passing:** You must pass the identical configuration options object containing `sourceLanguage` and `targetLanguage` to both `Translator.availability(options)` and `Translator.create(options)`.
 
@@ -82,7 +82,7 @@ if (availability === 'available') {
 }
 ```
 
-### 2. Executing Translations
+### 2. Executing translations
 
 The API supports both static and streaming responses. Always include download progress monitoring when instantiating the translator.
 
@@ -116,7 +116,7 @@ for await (const chunk of stream) {
 }
 ```
 
-## Supported Languages
+## Supported languages
 
 The API supports a wide range of BCP 47 language codes: Here are the languages supported by Chrome's implementation of the Translator API:
 
@@ -164,7 +164,7 @@ The API supports a wide range of BCP 47 language codes: Here are the languages s
 
 **MANDATORY:** Apply the `lang` attribute to the container element for the translated content, and make sure that its value matches the BCP 47 language code for the target language, for example `lang="es"` for Spanish.
 
-## Security & Performance
+## Security & performance
 
 - **Permissions Policy:** Cross-origin iframes require explicit permission.
 
@@ -177,7 +177,7 @@ The API supports a wide range of BCP 47 language codes: Here are the languages s
 - **Privacy:** No data is sent to Google servers during the translation process
   once the model is downloaded.
 
-## Fallback Strategy
+## Fallback strategy
 
 {{ BASELINE_STATUS("translator") }}
 

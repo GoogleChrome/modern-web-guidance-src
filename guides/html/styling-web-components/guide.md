@@ -53,7 +53,7 @@ To keep the fallback declared once rather than repeated at every `var()`, define
 
 Consumers still override `--card-bg` from outside; the leading underscore signals the alias is internal, and the fallback lives in exactly one place.
 
-## `::slotted()`: styling projected Light DOM
+## `::slotted()`: Styling projected light DOM
 
 `::slotted(selector)` targets the **top-level** nodes assigned to a slot. It cannot reach their descendants, and it loses to any Light DOM rule (the consumer owns their own content), so use it for light touch-ups, not control. `::slotted(...) !important` can beat consumer rules, but doing so overrides styling the consumer is entitled to own — reserve it for structural fixes, not aesthetic overrides.
 
@@ -62,7 +62,7 @@ Consumers still override `--card-bg` from outside; the leading underscore signal
 ::slotted(p) { margin: 0; }
 ```
 
-## `::part()` and `exportparts`: expose internals for theming
+## `::part()` and `exportparts`: Expose internals for theming
 
 Mark an internal element with `part="name"` to let consumers style it with any property, without learning your internal structure.
 
@@ -92,7 +92,7 @@ When a custom element wraps a native control (`<my-button>` around a real `<butt
 - **`:host` styles don't reach the inner element.** Setting `background`/`border`/`padding` on `:host` styles the host box, not the control inside it. Forward deliberately: expose the control as a `::part` for open-ended styling, or pipe a fixed set of values through custom properties — a `:host` rule does not cascade into the wrapped element.
 - **`display: contents` + `all: inherit` is a real tradeoff, not a shortcut.** Collapsing the host with `display: contents` and resetting the inner control with `all: inherit` is currently the only generic way to pass arbitrary styles through to a wrapped native element without consumers learning per-component parts or custom properties — and removing the host's own box is usually *the point* of the pattern (composition compensating for a missing built-in inheritance). Two real caveats: `all: inherit` wipes UA defaults, so scope to specific properties or use `revert` when you want defaults back; and the concrete blocker — `getBoundingClientRect()` and `getClientRects()` return zero for `display: contents` elements, so anchor positioning against the host is broken. Reach for `::part` or custom properties when those tradeoffs don't fit.
 
-## `:state()`: style the component's own states
+## `:state()`: Style the component's own states
 
 A custom element can expose internal boolean states through `ElementInternals` via `this.#internals.states.add('busy')` and `.delete('busy')` (see {{ GUIDE_REF("custom-elements") }} for lifecycle usage), and those states become a styling channel across the boundary — like `::part` and custom properties, but for *state* rather than structure or values. Match them inside the shadow tree with `:host(:state(name))`, and from a consumer's stylesheet with `tag-name:state(name)`:
 

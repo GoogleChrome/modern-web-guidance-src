@@ -103,7 +103,7 @@ describe('generateGuidesIndex', () => {
     assert.ok(md.includes('{% include "/docs/modern-web-guidance/_guide-promo.html" %}'));
 
     // Category headings in canonical order (visual-design before css)
-    const visualDesignIdx = md.indexOf('## Visual Design');
+    const visualDesignIdx = md.indexOf('## Visual design');
     const cssIdx = md.indexOf('## CSS');
     assert.ok(visualDesignIdx !== -1);
     assert.ok(cssIdx !== -1);

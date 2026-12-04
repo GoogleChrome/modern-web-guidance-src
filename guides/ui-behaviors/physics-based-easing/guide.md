@@ -5,11 +5,11 @@ web-feature-ids:
   - linear-easing
 ---
 
-# Physics Based Easing
+# Physics based easing
 
 Traditional CSS easing functions like `ease-in` or `cubic-bezier()` are limited to simple curves, making it impossible to create complex physics-based effects like bounces or springs. The `linear()` timing function solves this by allowing you to provide a series of stops that can approximate complex curves. Transitions and animations are interpolated based on straight lines between the stops, but within enough stops, it can appear smooth.
 
-### Implementation Steps
+### Implementation steps
 
 1.  **Generate the curve stops:**
     Manually plotting dozens of points for a spring or bounce is impractical. Use a timing function from an external library, or use a  tool to convert an existing JavaScript easing function or an SVG path into the `linear()` syntax. Optional: store these timing functions as CSS custom properties for reuse throughout your site.
@@ -18,7 +18,7 @@ Traditional CSS easing functions like `ease-in` or `cubic-bezier()` are limited 
 3.  **Adjust the duration:**
     Unlike JavaScript physics engines where duration is derived from physical properties (mass, stiffness), CSS still requires a fixed `duration`. You may need to adjust the duration to get the intended effect.
 
-### Example: Spring Easing
+### Example: Spring easing
 
 This example shows how to use a custom `linear()` function to create a spring effect that overshoots the target value before settling.
 
@@ -37,7 +37,7 @@ This example shows how to use a custom `linear()` function to create a spring ef
   scale: 1.2;
 }
 ```
-### Example: Bounce Easing
+### Example: Bounce easing
 
 This example shows how to use a custom `linear()` function to create a bounce effect.
 
@@ -57,7 +57,7 @@ This example shows how to use a custom `linear()` function to create a bounce ef
 }
 ```
 
-### Key Considerations
+### Key considerations
 
 *   **Performance:** For the smoothest physics-based animations, apply `linear()` to properties that run on a separate thread, such as `transform` and `opacity`.
 *   **Precision vs. Payload:** While more stops result in a smoother curve, they also increase the size of your CSS. Most generators allow you to "simplify" the curve to find the optimal balance between smoothness and code size.
@@ -76,7 +76,7 @@ This example shows how to use a custom `linear()` function to create a bounce ef
 
 {{ BASELINE_STATUS("linear-easing") }}
 
-#### CSS Fallback
+#### CSS fallback
 For browsers that do not support `linear()`, provide a standard easing function as a fallback. The browser will ignore the `linear()` value if it doesn't recognize it, falling back to the previous valid declaration.
 
 ```css
@@ -89,7 +89,7 @@ For browsers that do not support `linear()`, provide a standard easing function 
 }
 ```
 
-#### JavaScript Library Fallback (Motion/GSAP)
+#### JavaScript library fallback (Motion/GSAP)
 
 Optional: If a high-fidelity physics animation is critical even in older browsers, use a JavaScript library like **Motion** (motion.dev) or **GSAP** (greensock.com) to handle the animation when `linear()` is unsupported.
 

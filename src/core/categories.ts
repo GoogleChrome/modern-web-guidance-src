@@ -5,11 +5,11 @@ export interface CategoryEntry {
 
 export const CATEGORIES: readonly CategoryEntry[] = [
   // 1. UI & Design
-  { slug: 'visual-design', title: 'Visual Design' },
-  { slug: 'ui-atoms', title: 'UI Atoms' },
-  { slug: 'ui-components', title: 'UI Components' },
-  { slug: 'ui-behaviors', title: 'UI Behaviors' },
-  { slug: 'user-experience', title: 'User Experience' },
+  { slug: 'visual-design', title: 'Visual design' },
+  { slug: 'ui-atoms', title: 'UI atoms' },
+  { slug: 'ui-components', title: 'UI components' },
+  { slug: 'ui-behaviors', title: 'UI behaviors' },
+  { slug: 'user-experience', title: 'User experience' },
   { slug: 'forms', title: 'Forms' },
   // 2. Foundations
   { slug: 'html', title: 'HTML' },

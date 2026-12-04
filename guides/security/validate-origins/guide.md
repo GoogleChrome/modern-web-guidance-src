@@ -22,7 +22,7 @@ The **`Origin` API** (`Origin.from()`, `isSameOrigin()`, `isSameSite()`, and `op
 - **Use `isSameSite()` for cross-subdomain navigation and link classification:** Allow any subdomain or port sharing the same scheme and registrable domain when validating post-login redirect URLs (`?returnTo=https://billing.example.co.uk/orders`) or classifying links as internal vs. external. `isSameSite()` rejects both `http:` scheme downgrades and sibling tenants on shared public suffixes (`.co.uk`, `.github.io`).
 - **Use `origin.opaque` and `Origin.from(event)` for opaque or sandboxed contexts:** Reject `data:` URLs for redirects (`origin.opaque === true`), or pin the opaque `Origin` extracted via `Origin.from(event)` when communicating with a specific `<iframe sandbox="allow-scripts">` widget whose serialized `event.origin` is `"null"`.
 
-## 1. Verify Exact Origins for Privileged Actions (`Origin.from()` and `isSameOrigin()`)
+## 1. Verify exact origins for privileged actions (`Origin.from()` and `isSameOrigin()`)
 
 Use `Origin.from()` to extract an `Origin` object and compare it against a trusted `Origin` using `isSameOrigin()`:
 
@@ -66,7 +66,7 @@ window.addEventListener('message', (event) => {
 });
 ```
 
-## 2. Validate Cross-Subdomain Redirects and Links (`isSameSite()`)
+## 2. Validate cross-subdomain redirects and links (`isSameSite()`)
 
 When validating redirect targets (such as `?returnTo=` parameters) or internal links across subdomains of the same registrable domain (for example, `https://app.example.co.uk` and `https://billing.example.co.uk:8443`), use `isSameSite()`:
 
@@ -92,7 +92,7 @@ isAllowedSameSiteUrl('https://billing.example.co.uk:8443/checkout');
 isAllowedSameSiteUrl('http://billing.example.co.uk/checkout');
 ```
 
-## 3. Distinguish and Pin Opaque Origins (`origin.opaque` and `Origin.from(event)`)
+## 3. Distinguish and pin opaque origins (`origin.opaque` and `Origin.from(event)`)
 
 Sandboxed iframes (`<iframe sandbox="allow-scripts">`), `data:` URLs, and `new Origin()` produce **opaque origins** (`origin.opaque === true`). While their string serialization is always `"null"`, `Origin.from(event)` extracts the sender's actual underlying opaque origin from a browser-dispatched `MessageEvent`:
 

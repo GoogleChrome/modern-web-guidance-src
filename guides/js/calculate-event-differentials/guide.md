@@ -6,13 +6,13 @@ web-feature-ids:
   - intl-duration-format
 ---
 
-# Calculating Event Differentials and Formatting Durations with Temporal
+# Calculating event differentials and formatting durations with Temporal
 
 Calculating the time elapsed or remaining between events (such as trial expirations, subscription countdowns, or SLA windows) and presenting those spans in a localized, human-readable format has historically required manual math or external libraries. The legacy `Date` object only tracks epoch milliseconds, making calendar-month arithmetic, Daylight Saving Time (DST) transitions, and unit balancing error-prone.
 
 The `Temporal` API pairs `Temporal.ZonedDateTime` with `Temporal.Duration` and `Intl.DurationFormat` to provide DST-safe time differentials, configurable unit balancing, calendar-aware duration comparisons, and localized formatting.
 
-## How to Implement
+## How to implement
 
 1. **Obtain `Temporal.ZonedDateTime` endpoints**: Use `Temporal.Now.zonedDateTimeISO()` for the current time in the system time zone, or pass an explicit IANA time zone string—`Temporal.Now.zonedDateTimeISO(timeZone)`—when the target event's time zone differs from the user's system default.
 2. **Calculate differentials with `.since()` and `.until()`**:
@@ -26,7 +26,7 @@ The `Temporal` API pairs `Temporal.ZonedDateTime` with `Temporal.Duration` and `
    - Use `duration.toLocaleString(locale, options)` (which delegates to `Intl.DurationFormat`) for localized user-facing text.
    - Use `duration.toString()` only for machine-readable ISO 8601 duration strings (such as `P1M2DT4H`).
 
-### Example: Trial Expiration Differential and Localized Formatting
+### Example: Trial expiration differential and localized formatting
 
 ```javascript
 // 1. Get the current time in an explicit target IANA time zone (or omit the
@@ -68,7 +68,7 @@ const isExpired = timeRemaining.sign < 0;
 const isPastHalfway = Temporal.Duration.compare(timeActive, timeRemaining, { relativeTo: now }) > 0;
 ```
 
-### Example: Balancing Standalone Durations (`round` and `Intl.DurationFormat`)
+### Example: Balancing standalone durations (`round` and `Intl.DurationFormat`)
 
 ```javascript
 // Convert a raw unit count (e.g., 90 minutes) into a balanced breakdown (1 hour, 30 minutes)
@@ -80,7 +80,7 @@ const formatter = new Intl.DurationFormat('en-US', { style: 'long' });
 console.log(formatter.format(balanced)); // "1 hour, 30 minutes"
 ```
 
-## Strategic Implementation & Best Practices
+## Strategic implementation & best practices
 
 - **DO** use `Temporal.ZonedDateTime` for calculations involving real-world events that occur in specific time zones (like subscription renewals or event countdowns), and pass an explicit `timeZone` to `Temporal.Now.zonedDateTimeISO(timeZone)` when calculating against a zone other than the system default.
 - **DO** combine separate date and time strings with Temporal methods, e.g. `Temporal.PlainDate.from(dateStr).toPlainDateTime(timeStr).toZonedDateTime(tz)` or `Temporal.PlainDate.from(dateStr).toZonedDateTime({ timeZone: tz, plainTime: timeStr })`, instead of interpolating an ISO string like `` `${dateStr}T${timeStr}` ``.
@@ -93,7 +93,7 @@ console.log(formatter.format(balanced)); // "1 hour, 30 minutes"
 - **DO NOT** fall back to `Date` / `.getTime()` arithmetic for the differential itself; `Date` has no time-zone-aware calendar math and only millisecond precision.
 - **DO** use the native `.sign` property of the computed `Temporal.Duration` (or `Temporal.ZonedDateTime.compare()`) to check if a duration represents a past/expired time point (`sign < 0`) or a future pending start.
 
-## Fallback Strategy
+## Fallback strategy
 
 {{ FEATURE_FALLBACKS("temporal") }}
 

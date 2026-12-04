@@ -8,7 +8,7 @@ sources:
   - https://developer.chrome.com/docs/css-ui/style-queries
 ---
 
-# Semantic Component Adaptation
+# Semantic component adaptation
 
 Use style queries (`@container style()`) to trigger contextual variations without hardcoding what produces or reacts to each context. This reduces design system coupling and improves extensibility and component encapsulation.
 
@@ -30,14 +30,14 @@ Reach for a style query when **both sides of a contextual relationship may chang
 - **Size queries** (`@container (min-width: …)`): layout and density changes driven by available space, not semantic state.
 - **Style queries** (`@container style(…)`): semantic state — what a component should render, arrange, or present in a given context.
 
-## Implementation Directives
+## Implementation directives
 
 1. Define a semantic context flag using a CSS custom property on a container.
 2. **DO NOT** set `container-type` for style queries; they query inherited custom properties on the nearest ancestor and don't require an explicit containment context.
 3. **MANDATORY**: Use `@container style(--property: value)` to apply conditional styles to descendant elements. Style queries cannot match the element the property is set on — only its descendants.
 4. **DO** prefer style queries over descendant selectors when the relationship must stay extensible or cross component/shadow DOM boundaries (see *Choosing the right tool* above) — but keep descendant selectors for fixed, one-off relationships where the indirection buys nothing.
 
-## Implementation Example
+## Implementation example
 
 ```css
 /* 1. Set the context on a layout container */
@@ -72,7 +72,7 @@ Reach for a style query when **both sides of a contextual relationship may chang
 }
 ```
 
-## Fallback Strategies
+## Fallback strategies
 
 {{ BASELINE_STATUS("container-style-queries") }}
 

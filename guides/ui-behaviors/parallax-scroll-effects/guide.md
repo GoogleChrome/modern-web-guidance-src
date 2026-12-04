@@ -5,7 +5,7 @@ web-feature-ids:
   - scroll-driven-animations
 ---
 
-# Build a Parallax Effect on Scroll
+# Build a parallax effect on scroll
 
 A parallax effect on scroll is a visual technique where different layers of content move at varying speeds as the user scrolls down a page. This creates an illusion of depth, with foreground elements appearing to move faster than the background elements, resulting in an engaging and immersive browsing experience. This effect is best achieved using CSS Scroll-Driven Animations, which allow you to link animations to the scroll position of a container.
 
@@ -163,7 +163,7 @@ Alternatively, you can use the `animation-range` property to achieve a similar e
 }
 ```
 
-## Best Practices
+## Best practices
 
 When using scroll-driven animations, it's important to follow a few best practices to ensure a smooth and accessible experience:
 

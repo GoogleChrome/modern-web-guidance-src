@@ -30,7 +30,7 @@ Preloading resources with `<link rel="preload">` signals to the browser that a r
 <link rel="preload" href="/fonts/secondary-font.woff2" as="font" type="font/woff2" fetchpriority="low" crossorigin>
 ```
 
-## Best Practices
+## Best practices
 
 - **MANDATORY**: Only use `fetchpriority="high"` on at most 1-2 critical image preloads to avoid network contention and diluting the priority boost.
 - **MANDATORY**: Use `fetchpriority="high"` on Largest Contentful Paint (LCP) images.

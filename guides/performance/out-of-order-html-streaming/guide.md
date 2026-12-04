@@ -9,24 +9,24 @@ web-feature-ids:
   
 ---
 
-# Out-of-Order (OOO) HTML Streaming
+# Out-of-order (OOO) HTML streaming
 
 Out-of-Order (OOO) HTML Streaming (also known as Declarative Partial Updates) is an alternative to the traditional "top-to-bottom" linear processing of HTML. It allows developers to define placeholders earlier in a document and "patch" them with content that arrives later in the same network stream, or via new imperative JavaScript streaming APIs.
 
-## Quick Overview
+## Quick overview
 
 The feature consists of two primary mechanisms:
 
 1. **Declarative Patching (HTML-based)**: Uses new processing instructions (`<?marker>`, `<?start>`, `<?end>`) and `<template for>` to swap content in the DOM as it streams in from the server.
 2. **Imperative setting and streaming (JS-based)**: A suite of new methods (e.g., `streamHTML()`, `setHTMLUnsafe()`) that allow setting of HTML or piping readable streams directly into DOM elements with native performance and optional script execution.
 
-## Best Practices
+## Best practices
 
 * **Prioritize Above-the-Fold Content**: Stream critical UI (header, hero, primary navigation, primary content) first. Use placeholders for "expensive" or lower priority components like comments, ads, or related content.
 * **Implement Native Loading States**: Use the `<?start>` and `<?end>` markers to wrap fallback content. The browser automatically replaces everything between these markers when the corresponding `<template for>` arrives.
 * **Minimize Cumulative Layout Shift (CLS)**: Always provide stable dimensions for placeholders. If the final content size is unknown, use skeleton screens or CSS `aspect-ratio` to reserve space and prevent jarring shifts.
 
-## Accessibility Considerations
+## Accessibility considerations
 
 Be mindful that out-of-order updates can confuse screen reader users, people with cognitive impairments, and people who do not use a mouse or touch to interact with page content. In particular, make sure that focus is not lost if a placeholder containing the active element is replaced.
 
@@ -49,9 +49,9 @@ For example, consider the following use cases.
 4. **A mega menu with a submenu whose content is rendered via streaming:** Whether the submenu content is streamed out-of-order while still collapsed or streamed almost immediately when expanded, it can be interacted with in the same way as if it weren't streamed. Here, the impact on screen reader users is negligible, so there is no need for a live region or any additional focus management.
 5. **A profile widget that is added to the header after an API call is made to check the current status:** On initially loading the page, a "Login" link is displayed at the right-hand side of the header. If the user is already logged in, this is immediately replaced with a profile menu button. For such users, the change is barely noticeable. Like in the previous use case, there is no need to include a live region-based notification, nor should focus be moved to the new content.
 
-## Implementation Details
+## Implementation details
 
-### 1. Declarative HTML Markers
+### 1. Declarative HTML markers
 
 The browser looks for specific processing instructions to identify where content should be patched.
 
@@ -103,11 +103,11 @@ Once a `<template>` replaces an insertion point, that insertion point no longer 
 </template>
 ```
 
-### 2. Imperative JS Streaming
+### 2. Imperative JS streaming
 
 The browser provides a suite of 24 methods (6 actions, each with 4 variations) to update the DOM either statically (from a string) or via a stream.
 
-#### API Reference Matrix
+#### API reference matrix
 
 | Action | Static (Safe) | Streaming (Safe) | Static (Unsafe) | Streaming (Unsafe) |
 | :--- | :--- | :--- | :--- | :--- |
@@ -118,7 +118,7 @@ The browser provides a suite of 24 methods (6 actions, each with 4 variations) t
 | **Append** | `appendHTML()` | `streamAppendHTML()` | `appendHTMLUnsafe()` | `streamAppendHTMLUnsafe()` |
 | **After** | `afterHTML()` | `streamAfterHTML()` | `afterHTMLUnsafe()` | `streamAfterHTMLUnsafe()` |
 
-#### Key Concepts
+#### Key concepts
 
 * **Safe vs. Unsafe**: 
   * **Safe** methods (e.g., `setHTML()`) use a built-in sanitizer by default to strip potentially dangerous content like `<script>` tags. You can pass a custom `Sanitizer` object in the options to apply in addition to the default sanitizer.
@@ -127,7 +127,7 @@ The browser provides a suite of 24 methods (6 actions, each with 4 variations) t
   * **Static** methods take a string (or `TrustedHTML`) and apply it immediately.
   * **Streaming** methods return a `WritableStream`. This allows you to pipe content (e.g., from a `fetch` response) directly into the DOM, and the browser will render it incrementally as chunks arrive.
 
-#### Example: Streaming a Fetch Response
+#### Example: Streaming a fetch response
 
 You can pipe fetch responses directly into the DOM without manual chunk handling.
 
@@ -146,13 +146,13 @@ await response
   .pipeTo(main.streamHTMLUnsafe({ runScripts: true }))
 ```
 
-## Use Case Reference Matrix
+## Use case reference matrix
 
 * **Island Architecture**: Hydrate independent interactive components on top of static HTML without a full framework runtime.
 * **Deferred "Expensive" Blocks**: Deliver the shell of a page immediately and stream database-heavy components as they become available.
 * **Single Page Application (SPA) Updates**: Stream large UI transitions in SPAs using `streamHTML()` instead of waiting for a full JSON payload and manual DOM construction.
 
-## Anti-Patterns & Warnings (DO NOT DO THIS)
+## Anti-patterns & warnings (do not do this)
 
 * **Do not use OOO streaming for everything.** Over-fragmenting a page can increase the complexity of the stream and potentially delay content if the browser spends too much time patching small nodes.
 * **Do not ignore Trusted Types.** When using `*Unsafe` methods in environments with Trusted Types enforced, ensure you are passing a sanitized policy object if required.

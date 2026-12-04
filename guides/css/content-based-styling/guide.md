@@ -6,7 +6,7 @@ web-feature-ids:
   - not
 ---
 
-# Content Based Styling
+# Content based styling
 
 Historically, applying different layouts to a component based on its content required either JavaScript or conditional logic in your HTML templating language to inject modifier classes (like `.card--has-image` or `.card--text-only`).
 

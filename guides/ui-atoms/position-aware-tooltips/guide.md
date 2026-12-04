@@ -6,7 +6,7 @@ web-feature-ids:
   - popover
 ---
 
-# Position Aware Tooltips
+# Position aware tooltips
 
 When building tooltips or popovers with CSS Anchor Positioning, the browser can automatically "flip" the element to a fallback position if it would otherwise overflow the viewport. When this happens, you may want to adjust the style of the positioned content, for instance to reposition an arrow that points from the positioned content to the anchor.
 
@@ -16,7 +16,7 @@ When building tooltips or popovers with CSS Anchor Positioning, the browser can 
 
 Imagine a tooltip that appears above its anchor by default. It has a "down" arrow at the bottom. If the user scrolls and the tooltip flips to appear *below* the anchor, the arrow is now pointing the wrong way and is on the wrong side of the tooltip.
 
-## The solution: Anchored Container Queries
+## The solution: Anchored container queries
 
 By setting `container-type: anchored` on your positioned element, you turn it into a query container that knows about its own anchor-positioned state. You can then use the `@container anchored()` query to update its descendants or pseudo-elements.
 

@@ -14,7 +14,7 @@ guides:
   - brand-consistent-forms
 ---
 
-# Brand-Consistent Range Slider
+# Brand-consistent range slider
 
 ## Use the native range input
 

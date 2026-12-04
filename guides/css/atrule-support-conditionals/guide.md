@@ -5,7 +5,7 @@ web-feature-ids:
   - supports-at-rule
 ---
 
-# Conditionally Apply CSS Based on At-Rule Support
+# Conditionally apply CSS based on at-rule support
 
 Use `@supports at-rule(@<at-rule name>) {…}` to conditionally apply certain CSS rules or declarations only if a certain at-rule is supported by the browser.
 This can contain entire rules, or be used in conjunction with CSS nesting to conditionally apply certain declarations.

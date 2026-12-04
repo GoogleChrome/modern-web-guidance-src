@@ -7,8 +7,8 @@ import { guidesDir } from './paths.ts';
 describe('categories', () => {
   it('returns human-readable title for known categories', () => {
     assert.strictEqual(getCategoryTitle('css'), 'CSS');
-    assert.strictEqual(getCategoryTitle('visual-design'), 'Visual Design');
-    assert.strictEqual(getCategoryTitle('user-experience'), 'User Experience');
+    assert.strictEqual(getCategoryTitle('visual-design'), 'Visual design');
+    assert.strictEqual(getCategoryTitle('user-experience'), 'User experience');
     assert.strictEqual(getCategoryTitle('built-in-ai'), 'Built-in AI');
     assert.strictEqual(getCategoryTitle('webmcp'), 'WebMCP');
   });

@@ -5,17 +5,17 @@ web-feature-ids:
   - user-pseudos
 ---
 
-# Required Field Feedback
+# Required field feedback
 
-## The Problem
+## The problem
 Marking required fields with an error state immediately upon page load can be confusing. Ideally, a required field should only look "invalid" if the user has attempted to fill it out and failed.
 
-## The Solution
+## The solution
 The `:user-invalid` pseudo-class solves this perfectly. For a required field, it will not match on page load. It will only match if:
 1.  The user interacts with the field (e.g., types a character and deletes it) and then leaves it (blur), leaving it empty.
 2.  The user attempts to submit the form while the field is empty.
 
-### Implementation Strategy
+### Implementation strategy
 
 1.  **HTML Constraint**: Add the `required` attribute to your inputs.
 2.  **Visual Feedback**: Use `:user-invalid` to style the border red and show a "Required" helper text.
@@ -23,9 +23,9 @@ The `:user-invalid` pseudo-class solves this perfectly. For a required field, it
 4.  **Error Text**: Show visible error text with the error styling, so the error isn't shown by color alone. Start each message with an error icon that has a text alternative such as "Error" (the safest choice), or word every message as an error, for example "Name is required.", and use the same approach for every error in the form.
 5.  **Error Link**: List the error message in the field's `aria-describedby` only while the field is invalid, so screen readers read it with the field. A reference in the markup would read the hidden message from page load. The script in section 3 does this for each field whose `data-error` attribute is set to its error message's `id`.
 
-## Implementation Guide
+## Implementation guide
 
-### 1. HTML Structure
+### 1. HTML structure
 ```html
 <form id="feedback-form">
   <div class="field">
@@ -75,17 +75,17 @@ input:required:user-valid {
 }
 ```
 
-### 3. JavaScript State Synchronization
+### 3. JavaScript state synchronization
 
 MANDATORY: Because `:user-invalid` is a visual state, you MUST provide a JavaScript bridge to sync `aria-invalid="true"` dynamically for assistive technologies when a user blurs an invalid field or attempts submission, deriving it from `:user-invalid`, not `checkValidity()`, which is already false when a user tabs through an untouched field.
 
 {{ FEATURE("user-pseudos", "aria-invalid") }}
 
-## Fallbacking & Browser Support
+## Fallbacking & browser support
 
 {{ FEATURE_FALLBACKS("user-pseudos") }}
 
-## Other Considerations
+## Other considerations
 
 1.  **Asterisks**: It is still best practice to indicate required fields visually (e.g., with an asterisk `*`) in the label, so users know what to expect *before* they interact. Explain the asterisk once before the form (for example, "Fields marked * are required."), and wrap it in `<span aria-hidden="true">*</span>`, because the `required` attribute already makes screen readers announce "required".
 2.  **Submit Buttons**: Unlike `disabled` buttons, keep your submit button enabled. If the user clicks it, the browser will automatically trigger `:user-invalid` on all empty required fields and focus the first one. This is excellent for accessibility and UX.

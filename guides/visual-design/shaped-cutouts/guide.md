@@ -5,7 +5,7 @@ web-feature-ids:
   - masks
 ---
 
-# Shaped Cutouts
+# Shaped cutouts
 
 ## Overview
 CSS Masking allows you to clip an element to a custom shape, such as adding a notch to a card or creating a shaped border. When combining shapes for complex layouts, choose your masking strategy based on the type of content the element contains:
@@ -21,12 +21,12 @@ CSS Masking allows you to clip an element to a custom shape, such as adding a no
 ## Implementation
 To implement shaped cutouts:
 
-### Using an SVG Mask
+### Using an SVG mask
 SVG masks allow you to define shapes that subtract from or add to the visible area using white (reveal) and black (hide) fills.
 
 > **Luminance vs. Alpha Masking**: SVG masks default to **luminance** (brightness) mode, which is why we use `fill="white"` to reveal areas and `fill="black"` to cut them out. If you prefer to use the SVG's transparency (alpha channel) instead of colors, you can set `mask-type: alpha;` in CSS or `mask-type="alpha"` on the SVG `<mask>` element.
 
-#### Direct Element SVG Masking
+#### Direct element SVG masking
 When there is no text inside the element to worry about (such as profile avatars, product images, or illustrations), you can apply the SVG mask directly to the element.
 
 Using `maskContentUnits="objectBoundingBox"` inside the SVG mask ensures that the mask scales automatically to the width and height of any element it is applied to.
@@ -59,7 +59,7 @@ Using `maskContentUnits="objectBoundingBox"` inside the SVG mask ensures that th
 </style>
 ```
 
-#### Adjacent Element SVG Masking
+#### Adjacent element SVG masking
 Apply the mask to an adjacent element rather than the parent element containing text. This ensures that text doesn't get clipped and remains readable.
 
 To solve this, structure your component into a two-part layout:
@@ -123,7 +123,7 @@ By assigning both parts the same background color, they visually merge into a si
 </style>
 ```
 
-### Using a Single CSS Gradient for Simple Cutouts
+### Using a single CSS gradient for simple cutouts
 When you only need simple geometric cutouts (such as a semi-circular top notch, side indentations, or straight diagonal cuts), you do not need to write or reference an external SVG. Instead, you can define a CSS radial or linear gradient directly inside the `mask-image` property.
 
 ```html

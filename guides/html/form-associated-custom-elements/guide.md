@@ -5,7 +5,7 @@ web-feature-ids:
   - form-associated-custom-elements
 ---
 
-# Form-Associated Custom Elements
+# Form-associated custom elements
 
 Do not fall back to a hidden `<input>` to surface a custom control's value to a form. Use **Form-Associated Custom Elements** (FACE): with `formAssociated` and `ElementInternals`, the element submits its own value, participates in validation, and reflects form state natively.
 

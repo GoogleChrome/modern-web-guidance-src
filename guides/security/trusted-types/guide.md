@@ -11,7 +11,7 @@ Trusted Types is a security feature that helps prevent DOM-based Cross-Site Scri
 
 By default, many DOM APIs (like `innerHTML` or `document.write`) accept raw strings. If a string contains malicious script from an untrusted source, it can be executed. Trusted Types changes this behavior: once enabled via CSP, these sinks will only accept `TrustedHTML` objects created by authorized policies.
 
-## Key Implementation Details
+## Key implementation details
 
 To use Trusted Types, follow four main steps:
 
@@ -20,7 +20,7 @@ To use Trusted Types, follow four main steps:
 3. Use the Trusted Type objects when writing to DOM sinks.
 4. Enforce Trusted Types using a Content Security Policy (CSP).
 
-### 1. Creating a Policy
+### 1. Creating a policy
 
 A policy is a set of rules for sanitizing content. You create it using `trustedTypes.createPolicy()`, typically delegating to a sanitizer library such as DOMPurify or your application's HTML escaping rules:
 
@@ -49,7 +49,7 @@ const escapePolicy = trustedTypes.createPolicy('escape-html', {
 > [!WARNING]
 > Character-level HTML escaping (`escapePolicy`) converts all markup into plain text and is **not** a context-aware HTML sanitizer. If you only need plain text, prefer `element.textContent` (which is not a Trusted Types sink). Never interpolate `escapePolicy.createHTML()` output into another HTML template string—such as an unquoted attribute (`<img src=${escaped}>`) or a URL attribute (`<a href="${escaped}">`, where `javascript:` URLs are not neutralized by entity escaping). Use a full HTML sanitizer (`DOMPurify` or `element.setHTML()`, covered in {{ GUIDE_REF("sanitize-untrusted-html") }}) whenever accepting HTML markup or attributes.
 
-### 2. Using the Policy
+### 2. Using the policy
 
 Instead of passing a string directly to a sink, you call the policy's creation method.
 
@@ -98,7 +98,7 @@ Trusted Types should be rolled out incrementally to avoid breaking your applicat
 - **Framework cooperation**: If your application's framework (or any third-party library that writes to DOM sinks) does not produce `TrustedHTML` or `TrustedScript` values, you cannot enforce Trusted Types without breaking that code. Audit framework support before starting the rollout.
 - **Sink refactoring**: Ensure you have identified and refactored dangerous sinks to use your Trusted Types policies.
 
-#### Rollout Strategy
+#### Rollout strategy
 
 1.  **Report-Only**: First, roll out using the `Content-Security-Policy-Report-Only` header. This will log violations to your reporting endpoint without actually blocking the writes.
     ```http

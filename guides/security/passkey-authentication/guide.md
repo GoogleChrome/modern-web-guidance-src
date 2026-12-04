@@ -6,13 +6,13 @@ web-feature-ids:
   - webauthn-signals
 ---
 
-# Passkey Authentication
+# Passkey authentication
 
 This guide details how to implement returning user authentication using discoverable credentials, both through explicit button triggers and seamless browser autofill suggestions (Conditional UI).
 
-## Server-Side
+## Server-side
 
-### Options Generation
+### Options generation
 
 Create an endpoint that generates WebAuthn request parameters using a vetted library per standards.
 
@@ -35,7 +35,7 @@ const options = {
 req.session.expectedUserVerification = "preferred";
 ```
 
-### Verification Endpoint
+### Verification endpoint
 
 Securely verify the assertion returned by the client to authenticate the user:
 
@@ -44,9 +44,9 @@ Securely verify the assertion returned by the client to authenticate the user:
     - Allow UV-less authenticators (e.g., authenticator screen locks disabled) if the session's `expectedUserVerification` requested `"preferred"`, by passing `requireUserVerification: false` to your server-side verification library. If requested `"required"`, enforce biometrics/PIN entry strictly.
 3.  **Clean Server Error 404**: If the credential ID returned by the client is not found in the database, return an explicit HTTP `404` error so the client can trigger the Signal API.
 
-## Client-Side Logic
+## Client-side logic
 
-### HTML Form Annotation
+### HTML form annotation
 
 Annotate your username and password inputs to natively leverage Conditional UI. Autocomplete tokens combine the webauthn spec parameters.
 
@@ -76,11 +76,11 @@ Give every input a visible `<label>` associated through `for` and `id`. `aria-de
 </form>
 ```
 
-### Explicit Button Flow
+### Explicit button flow
 
 Trigger passkey authentication when a user clicks a "Sign in with passkey" button. Abort any ongoing form autofill (Conditional Get) calls before invoking the passkey prompt.
 
-### Conditional Mediation Flow (Form Autofill)
+### Conditional mediation flow (form autofill)
 
 Activate form autofill suggestions on page load to offer passkey authentication natively when users focus on sign-in fields:
 
@@ -190,7 +190,7 @@ async function triggerButtonAuthentication() {
 window.addEventListener("DOMContentLoaded", initializeConditionalAutofill);
 ```
 
-## Fallback Strategies
+## Fallback strategies
 
 ### Passkey feature detection fallback
 
@@ -205,7 +205,7 @@ import 'webauthn-polyfills';
 
 Without a bundler, serve the package from your own origin, or import it from a CDN such as `https://esm.sh/webauthn-polyfills@0.1.7` (pin the exact version). For third-party URLs, add Subresource Integrity: the `integrity` attribute on the `<script>` tag, or an import map's `integrity` field for `import` statements.
 
-### Signal API Synchronization Fallback
+### Signal API synchronization fallback
 
 {{ BASELINE_STATUS("webauthn-signals") }}
 
@@ -213,7 +213,7 @@ The WebAuthn Signal API (`webauthn-signals`) is a progressive optimization used 
 
 - **Fallback Experience**: Gated via `if (PublicKeyCredential.signalUnknownCredential)`. If unsupported, the background verification sync is bypassed gracefully without throwing browser exceptions.
 
-### Easy JSON Serialization Fallback
+### Easy JSON serialization fallback
 
 {{ BASELINE_STATUS("webauthn", "api.PublicKeyCredential.parseRequestOptionsFromJSON_static") }}
 

@@ -5,13 +5,13 @@ web-feature-ids:
   - customizable-select
 ---
 
-# Branded Select Styling
+# Branded select styling
 
 The customizable select API offers a declarative, CSS-driven way to style `<select>` elements to perfectly match your brand's design system. By opting into `appearance: base-select`, you gain access to the internal shadow DOM of the select element, allowing you to style the button, the options picker list, the arrow icon, and the checkmark indicator using standard CSS properties.
 
 Previously, achieving a fully branded select required rebuilding the control from scratch with JavaScript, which often broke accessibility, keyboard navigation, and native form integration. With `appearance: base-select`, you get a custom look while the browser handles focus management, top-layer rendering, and accessibility bindings.
 
-## How to Implement
+## How to implement
 
 To implement branded select styling:
 
@@ -23,7 +23,7 @@ To implement branded select styling:
    - Use `option::checkmark` to style the checkmark indicator next to the active option.
 5. **Style Options:** Apply styles to `<option>` elements for hover states, padding, and layout.
 
-## Example Code: Branded Courier Select
+## Example code: Branded courier select
 
 The following example demonstrates a custom select styled with a monospace font and dashed borders to match a specific "parcel" brand aesthetic.
 
@@ -89,7 +89,7 @@ The following example demonstrates a custom select styled with a monospace font 
 </select>
 ```
 
-## Strategic Implementation & Best Practices
+## Strategic implementation & best practices
 
 - **DO** use `appearance: base-select` when your design system requires high-fidelity, visual consistency across all form controls that cannot be achieved with standard cross-browser select overrides.
 - **DO NOT** use this if you rely on the operating system's native picker experience (e.g., the standard scroll wheel picker on iOS devices). Opting into `base-select` opts out of native mobile UI controls in favor of web-rendered top-layer menus.

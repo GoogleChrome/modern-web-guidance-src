@@ -6,7 +6,7 @@ web-feature-ids:
   - popover
 ---
 
-# Viewport-Aware Dropdowns
+# Viewport-aware dropdowns
 
 A revealed action panel or popover button group is a useful pattern for users to access additional functionality while taking up minimal space. This overlay pattern comes with layout complexity, as the panel must remain tethered to a trigger element while adapting to viewport constraints. Traditionally, this required complex JavaScript libraries (like Popper.js or Floating UI) to calculate positions and handle collisions.
 
@@ -15,7 +15,7 @@ CSS Anchor Positioning provides a declarative, performance-optimized way to hand
 > [!NOTE]
 > This guide demonstrates anchor-positioning and popover mechanics — it does not prescribe a specific accessible UI pattern. The trigger and panel below are shown as a plain **button-revealing-a-button-group**. If you need a true ARIA menu (`role="menu"` with arrow-key navigation), a combobox, a disclosure widget, or any other named pattern, layer that pattern's full semantics and keyboard contract on top of the positioning techniques shown here.
 
-### 1. Define the Button and Panel Relationship
+### 1. Define the button and panel relationship
 
 The first step is to create a trigger button that opens the overlay container using the Popover API.
 
@@ -54,7 +54,7 @@ Prefer logical keywords (`span-inline-end`, `block-start`) over physical ones (`
 
 **MANDATORY**: Do not mix physical and logical keywords in `position-area`.
 
-### 3. Implement Edge-Resilience (Fallbacks)
+### 3. Implement edge-resilience (fallbacks)
 
 To prevent the panel from being cut off at the edge of the screen, define "try tactics" that the browser should attempt if the default position overflows.
 

@@ -7,17 +7,17 @@ web-feature-ids:
   - cross-document-view-transitions
 ---
 
-# Consistent Cross-Document Transitions
+# Consistent cross-document transitions
 
-## The Problem
+## The problem
 
 Cross-document view transitions animate elements between two pages during a same-origin navigation. The browser captures a snapshot of the old page, navigates, then animates from the snapshot to the new page. If the new page has not finished loading critical resources — stylesheets, layout scripts, or key DOM elements — the transition animates to an incomplete or unstyled state. This causes visual glitches such as elements morphing to wrong positions, content reflowing mid-animation, or fallback fonts flashing to web fonts after the transition completes.
 
-## The Solution
+## The solution
 
 Use `blocking="render"` on critical `<link>` and `<script>` elements in the new page's `<head>`, and use `<link rel="expect">` to block rendering until specific DOM elements have been parsed. This ensures the browser does not begin the view transition animation until the new page's visual state is stable. The browser continues parsing the HTML in the background — only painting is deferred.
 
-### Implementation Strategy
+### Implementation strategy
 
 1. **MANDATORY:** Opt in to cross-document view transitions with the `@view-transition` CSS at-rule on both pages.
 2. **MANDATORY:** Ensure critical stylesheets are in the `<head>`. Stylesheets in the `<head>` are render-blocking by default. Dynamically injected stylesheets require explicit `blocking="render"`.
@@ -25,9 +25,9 @@ Use `blocking="render"` on critical `<link>` and `<script>` elements in the new 
 4. **DO** use `<link rel="expect" href="#element-id" blocking="render">` to block rendering until above-the-fold content has been parsed. This applies to all transition types: full-page cross-fades (to avoid animating to a blank page), morph animations (to ensure named elements exist in the DOM), and script-dependent layouts (to ensure styled content is parsed).
 5. **DO NOT** block rendering on non-critical content. Only block on resources and elements that affect the initial viewport. Blocking on too much content delays the transition and degrades perceived performance.
 
-## Implementation Guide
+## Implementation guide
 
-### Step 1: Opt in to Cross-Document View Transitions
+### Step 1: Opt in to cross-document view transitions
 
 MANDATORY: Both the source and destination pages must include the `@view-transition` at-rule. Without this, no cross-document transition occurs.
 
@@ -50,7 +50,7 @@ MANDATORY: Both the source and destination pages must include the `@view-transit
 }
 ```
 
-### Step 2: Block Rendering Until Critical Scripts Execute
+### Step 2: Block rendering until critical scripts execute
 
 If a non-blocking script in the `<head>` must run before the transition animates (e.g., to apply a theme class or affect the layout), mark it with `blocking="render"`. Without this, `async`, `defer`, or `type="module"` scripts may execute after the transition has already started.
 
@@ -68,7 +68,7 @@ If a non-blocking script in the `<head>` must run before the transition animates
 </head>
 ```
 
-### Step 3: Block Rendering Until Key DOM Elements Are Parsed
+### Step 3: Block rendering until key DOM elements are parsed
 
 Stylesheets and `blocking="render"` scripts in the `<head>` only guarantee that the `<head>` has been fully processed. They do **not** wait for any `<body>` content to be parsed. Without additional blocking, the browser may take the new-page snapshot before above-the-fold elements exist in the DOM — resulting in a transition that animates to a blank or partially rendered page.
 
@@ -76,7 +76,7 @@ Stylesheets and `blocking="render"` scripts in the `<head>` only guarantee that 
 
 **DO** use `<link rel="expect">` in all of the following scenarios:
 
-#### Use Case 1: Full-Page Cross-Fade
+#### Use case 1: Full-page cross-fade
 
 Even when no individual elements have a `view-transition-name`, the default `root` transition cross-fades the entire page. If the new page's snapshot is taken before above-the-fold content is parsed, the cross-fade animates from the old page to a blank or incomplete page. Block rendering on an element that marks the end of the visible above-the-fold content.
 
@@ -103,7 +103,7 @@ Even when no individual elements have a `view-transition-name`, the default `roo
 </body>
 ```
 
-#### Use Case 2: Morph Animations Between Specific Elements
+#### Use case 2: Morph animations between specific elements
 
 When elements on both pages share a `view-transition-name`, the browser morphs them smoothly across the navigation. If the target element has not been parsed when the transition starts, the browser cannot find it — the morph degrades to separate exit and entry animations. Block rendering until the element with the `view-transition-name` has been parsed.
 
@@ -157,7 +157,7 @@ Because `<link rel="expect">` only pauses rendering until the target DOM element
 </body>
 ```
 
-### Step 4: Use Media Queries for Responsive Render Blocking
+### Step 4: Use media queries for responsive render blocking
 
 Different viewport sizes may show different amounts of content above the fold. Use the `media` attribute on `<link rel="expect">` to block rendering only for the content visible at a given viewport width.
 
@@ -184,7 +184,7 @@ Different viewport sizes may show different amounts of content above the fold. U
 </head>
 ```
 
-### Step 5: Use pagereveal for Context-Dependent Transitions (Optional)
+### Step 5: Use pagereveal for context-dependent transitions (optional)
 
 The `pagereveal` event is **not required** for the core render-blocking strategy. It is only needed when `view-transition-name` values must be assigned dynamically based on where the user navigated from — for example, morphing a specific list item to a detail page heading.
 
@@ -242,7 +242,7 @@ window.addEventListener('pagereveal', async (event) => {
 });
 ```
 
-## Best Practices
+## Best practices
 
 - **DO** assign `view-transition-name` via CSS whenever possible. Reserve JavaScript assignment (via `pagereveal`) for cases where the name depends on navigation context.
 - **DO** keep render-blocking scripts small and fast. The browser has a built-in timeout (around 4 seconds), after which the transition is skipped entirely (rejecting `viewTransition.ready` with an `InvalidStateError` if a transition was initiated).
@@ -251,7 +251,7 @@ window.addEventListener('pagereveal', async (event) => {
 - **DO NOT** assign the same `view-transition-name` to multiple elements on the same page. Duplicate names cause the entire transition to be skipped.
 - **Assistive Technology Timing Impact**: Using `blocking="render"` delays visual updates and initial paint. While this prevents visual glitches for sighted users, it can cause processing latency or deferred initialization for screen readers and other assistive technologies that depend on rendered accessibility trees. Weigh the visual continuity benefits against the initial read latency for non-visual users, and ensure render-blocking scripts are minimal and extremely optimized.
 
-## Fallback Strategies
+## Fallback strategies
 
 {{ BASELINE_STATUS("cross-document-view-transitions") }}
 
@@ -259,7 +259,7 @@ Cross-document view transitions are an excellent candidate for progressive enhan
 
 All browsers that support cross-document view transitions also support `blocking="render"` and `<link rel="expect">`, so no separate fallback is needed for the render-blocking features described in this guide.
 
-## Other Considerations
+## Other considerations
 
 1. **Performance Impact**: Every render-blocking resource delays the view transition animation start. Minimize the number of render-blocking scripts and use `<link rel="expect">` only for elements that are above the fold. Prerender destination pages using the Speculation Rules API to eliminate loading delays entirely.
 2. **Timeout Behavior**: If the combined render-blocking time exceeds approximately 4 seconds, the browser skips the transition (and any active `viewTransition.ready` promise rejects with an `InvalidStateError`). Ensure critical resources load well within this window.

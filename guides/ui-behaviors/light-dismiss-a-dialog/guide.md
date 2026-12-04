@@ -5,7 +5,7 @@ web-feature-ids:
   - dialog-closedby
 ---
 
-# Light-Dismiss a Dialog
+# Light-dismiss a dialog
 
 Modern modal dialogs often support "light-dismiss," allowing users to close a dialog by clicking or tapping the backdrop (the area outside the dialog). The `closedby` attribute provides a declarative way to enable this behavior without custom JavaScript.
 
@@ -16,13 +16,13 @@ To enable light-dismiss:
 1. Add `closedby="any"` to the `<dialog>` element.
 2. Open the dialog using `dialog.showModal()`.
 
-### Attribute Values
+### Attribute values
 
 - `any`: Enables light-dismiss (clicking the backdrop), "close requests" (the `Esc` key), and developer mechanisms (e.g., `dialog.close()`).
 - `closerequest`: Enables "close requests" and developer mechanisms only. This is the default for modal dialogs.
 - `none`: Only developer mechanisms can close the dialog.
 
-### Styling the Backdrop
+### Styling the backdrop
 When a dialog is opened as a modal using `showModal()`, the browser generates a `::backdrop` pseudo-element. This backdrop covers the entire viewport and sits directly behind the dialog.
 
 ```css
@@ -48,7 +48,7 @@ dialog::backdrop {
 <button onclick="document.getElementById('myDialog').showModal()">Open Dialog</button>
 ```
 
-## Constraints & Accessibility
+## Constraints & accessibility
 
 - **MANDATORY**: Use `closedby="any"` to enable light-dismiss declaratively.
 - **MANDATORY**: Always open modal dialogs with `showModal()`. This ensures the dialog is in the top layer, focus is trapped, and the `Esc` key is handled.

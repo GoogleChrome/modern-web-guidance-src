@@ -2,7 +2,7 @@
 
 ## Popover fallbacks
 
-### Fallbacks & browser support for Anchor positioning
+### Fallbacks & browser support for anchor positioning
 
 {{ BASELINE_STATUS("anchor-positioning") }}
 

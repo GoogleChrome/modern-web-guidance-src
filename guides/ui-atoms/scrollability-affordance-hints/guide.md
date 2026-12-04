@@ -6,7 +6,7 @@ web-feature-ids:
   - scroll-driven-animations
 ---
 
-# Scrollability Affordance Hints
+# Scrollability affordance hints
 
 ## Overview
 
@@ -202,7 +202,7 @@ When the content fits, the scroll timeline is inactive, so neither shadow shows.
 
 Without scroll-driven animations, the fades are never shown, and neither are the shadows if scroll-state queries are also unsupported. Use one of these last-resort fallbacks.
 
-#### Shadows on a solid background: background attachment
+#### Shadows on a solid background: Background attachment
 
 If the scroller has a solid background color, draw the shadows with backgrounds instead. This works in every browser and needs no JavaScript.
 Each shadow is a `scroll` background, which stays at the edge of the scrollport.

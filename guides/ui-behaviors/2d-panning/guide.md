@@ -6,7 +6,7 @@ web-feature-ids:
   - overscroll-behavior
 ---
 
-# Two-Dimensional Panning
+# Two-dimensional panning
 
 When a user scrolls a two-dimensional scroll container, browsers typically apply a scroll axis-locking heuristic (also known as "railing"). If a gesture begins with significantly more movement along one axis than the perpendicular axis, the browser locks the scroll to that single horizontal or vertical axis and ignores perpendicular deltas—often for the remainder of the gesture.
 
@@ -24,7 +24,7 @@ Pair `scroll-axis-lock: none` with `overscroll-behavior: none` (or `overscroll-b
 
 Because a 2D panning surface often lacks focusable child controls (for example, a map or zoomed image), ensure keyboard users can focus the container and pan it with the Arrow keys by adding `tabindex="0"`, an appropriate `role` and accessible label, and a visible `:focus-visible` indicator.
 
-## Example Code
+## Example code
 
 ```html
 <!-- Make the 2D scroll container keyboard-focusable and labeled so keyboard
@@ -67,7 +67,7 @@ Because a 2D panning surface often lacks focusable child controls (for example, 
 }
 ```
 
-## Best Practices & Constraints
+## Best practices & constraints
 
 - **Apply it to the scroll container itself, not an ancestor wrapper**: `scroll-axis-lock` is not inherited, so setting it on a wrapper has no effect on descendant scroll containers.
 - **Contain overscroll and prevent accidental navigations**: Add `overscroll-behavior: none` or `overscroll-behavior: contain` to the 2D scroll container so panning into a boundary does not chain to the parent page or trigger browser back/forward swipe navigation and pull-to-refresh gestures.
@@ -82,14 +82,14 @@ Because a 2D panning surface often lacks focusable child controls (for example, 
 
 Choose between **progressive enhancement** and a **JavaScript fallback** based on your application's requirements:
 
-### Option 1: Progressive Enhancement (No JavaScript)
+### Option 1: Progressive enhancement (no JavaScript)
 
 Use progressive enhancement when preserving native compositor-thread touch scrolling and inertial fling momentum is more important than eliminating axis-locking in unsupported browsers:
 
 - **Supporting browsers**: The browser prevents its axis-locking ("railing") heuristic from kicking in on the 2D scroll container during scroll gestures.
 - **Unsupported browsers**: Browsers that do not recognize `scroll-axis-lock: none` safely ignore the declaration and keep their default `auto` 2D scrolling behavior—scrolling across both axes natively, while still railing gestures that begin predominantly along a single axis.
 
-### Option 2: JavaScript Fallback (`wheel` + `pointermove` with `scrollLeft`/`scrollTop`)
+### Option 2: JavaScript fallback (`wheel` + `pointermove` with `scrollLeft`/`scrollTop`)
 
 If unrestricted two-dimensional panning across all browsers is required, use `@supports not (scroll-axis-lock: none)` and `CSS.supports('scroll-axis-lock', 'none')` to conditionally intercept `wheel` and pointer drag gestures.
 

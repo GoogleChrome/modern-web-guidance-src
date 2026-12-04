@@ -5,7 +5,7 @@ web-feature-ids:
   - dialog-closedby
 ---
 
-# Platform Controls Dismiss Dialog
+# Platform controls dismiss dialog
 
 When a modal dialog is open, users expect to use familiar controls to dismiss them: pressing the <kbd>Esc</kbd> key on a keyboard, using the back button or gesture on mobile platforms, or a dismiss gesture with assistive technologies.
 

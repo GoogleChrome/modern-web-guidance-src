@@ -8,7 +8,7 @@ web-feature-ids:
   - masks
 ---
 
-# Styling Checkboxes
+# Styling checkboxes
 
 Use semantic, accessible HTML with each checkbox associated with its label, either by nesting the `<input>` inside the `<label>` or by matching the label’s `for` attribute to the input’s `id`.
 
@@ -137,6 +137,6 @@ selectAll.indeterminate = true;
 
 {{ FEATURE_FALLBACKS("accent-color") }}
 
-### CSS Masks
+### CSS masks
 
 {{ BASELINE_STATUS("masks") }}

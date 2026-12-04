@@ -6,7 +6,7 @@ web-feature-ids:
   - scroll-snap
 ---
 
-# Build Carousel Slide Effects
+# Build carousel slide effects
 
 Carousel slide effects are a great way to add visual interest to a carousel. As the user scrolls through the slides, each slide can animate as it enters, centers, and exits the scrollport. For example, the slides can fade in and out, rotate, or scale in size. This creates a dynamic and engaging user experience. Unlike simple entry/exit animations, this effect uses a single, continuous animation to control the slide's appearance across the entire scrollport.
 
@@ -130,7 +130,7 @@ This code animates the carousel items of a horizontal scroller on scroll using a
 }
 ```
 
-## Best Practices
+## Best practices
 
 When using scroll-driven animations, it's important to follow a few best practices to ensure a smooth and accessible experience:
 

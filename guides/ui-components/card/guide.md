@@ -9,7 +9,7 @@ guides:
   - size-aware-styling
 ---
 
-# Build a Card
+# Build a card
 
 ## Overview
 

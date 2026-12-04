@@ -3,7 +3,7 @@ name: accessibility
 description: Actionable coding guidelines for building accessible web applications, covering semantic HTML, focus management, forms, media, and testing. Use this skill when auditing or implementing accessibility features, keyboard navigation, or ARIA.
 ---
 
-# Accessibility Coding Guidelines
+# Accessibility coding guidelines
 
 This guide provides actionable DOs and DON'Ts for AI coding agents to ensure web applications are accessible to all users, including those using assistive technologies.
 
@@ -14,56 +14,56 @@ Keep these principles in mind throughout:
 
 Contents:
 
-- [1. Content Navigability and Structure](#1-content-navigability-and-structure)
+- [1. Content navigability and structure](#1-content-navigability-and-structure)
   - [Landmarks](#landmarks)
   - [Headings](#headings)
   - [Lists](#lists)
   - [Tables](#tables)
   - [Skip links](#skip-links)
-  - [Code example: good use of landmarks, headings, lists, tables, and a skip link](#code-example-good-use-of-landmarks-headings-lists-tables-and-a-skip-link)
+  - [Code example: Good use of landmarks, headings, lists, tables, and a skip link](#code-example-good-use-of-landmarks-headings-lists-tables-and-a-skip-link)
 - [2. Semantic HTML and ARIA](#2-semantic-html-and-aria)
   - [Prefer native HTML](#prefer-native-html)
   - [ARIA roles and states](#aria-roles-and-states)
-- [3. Accessible Names and Descriptions](#3-accessible-names-and-descriptions)
+- [3. Accessible names and descriptions](#3-accessible-names-and-descriptions)
   - [Naming mechanisms](#naming-mechanisms)
   - [Choosing the name](#choosing-the-name)
   - [Descriptions](#descriptions)
-  - [Code Example: Visually Hidden Utility](#code-example-visually-hidden-utility)
-- [4. Document Metadata and Language](#4-document-metadata-and-language)
+  - [Code example: Visually hidden utility](#code-example-visually-hidden-utility)
+- [4. Document metadata and language](#4-document-metadata-and-language)
   - [Language](#language)
   - [Titles](#titles)
   - [Iframes](#iframes)
-  - [Code Example: using the `<title>` and `<iframe>` elements](#code-example-using-the-title-and-iframe-elements)
-- [5. Keyboard and Focus Management](#5-keyboard-and-focus-management)
+  - [Code example: Using the `<title>` and `<iframe>` elements](#code-example-using-the-title-and-iframe-elements)
+- [5. Keyboard and focus management](#5-keyboard-and-focus-management)
   - [Tab order and focusability](#tab-order-and-focusability)
   - [Keyboard handlers](#keyboard-handlers)
   - [Focus indicators](#focus-indicators)
   - [Target sizes](#target-sizes)
-- [6. Alternate Text and Media](#6-alternate-text-and-media)
+- [6. Alternate text and media](#6-alternate-text-and-media)
   - [Images](#images)
   - [Inline SVGs](#inline-svgs)
   - [Complex images and charts](#complex-images-and-charts)
   - [Audio and video](#audio-and-video)
   - [CSS generated content](#css-generated-content)
-  - [Content Visibility Decision Matrix](#content-visibility-decision-matrix)
-- [7. Forms and Input Controls](#7-forms-and-input-controls)
+  - [Content visibility decision matrix](#content-visibility-decision-matrix)
+- [7. Forms and input controls](#7-forms-and-input-controls)
   - [Labels and hints](#labels-and-hints)
   - [Input assistance and validation](#input-assistance-and-validation)
-- [8. Live Regions](#8-live-regions)
-  - [Live Region Urgency Table](#live-region-urgency-table)
+- [8. Live regions](#8-live-regions)
+  - [Live region urgency table](#live-region-urgency-table)
   - [When to announce](#when-to-announce-live-regions)
   - [Managing announcements](#managing-announcements)
 - [9. Color](#9-color)
 - [10. Typography](#10-typography)
-- [11. Motion and Preferences](#11-motion-and-preferences)
-- [12. Modals and Native Dialogs](#12-modals-and-native-dialogs)
+- [11. Motion and preferences](#11-motion-and-preferences)
+- [12. Modals and native dialogs](#12-modals-and-native-dialogs)
   - [Native `<dialog>`](#native-dialog)
   - [Custom overlays](#custom-overlays)
-- [13. Testing Validations](#13-testing-validations)
+- [13. Testing validations](#13-testing-validations)
   - [Automated checks](#automated-checks)
   - [Manual testing](#manual-testing)
 
-## 1. Content Navigability and Structure
+## 1. Content navigability and structure
 
 ### Landmarks
 
@@ -114,7 +114,7 @@ Contents:
 <main id="content">...</main>
 ```
 
-### Code Example: good use of landmarks, headings, lists, tables, and a skip link
+### Code example: Good use of landmarks, headings, lists, tables, and a skip link
 
 ```html
 <!-- Good: Semantic landmarks, heading hierarchy, skip link -->
@@ -174,7 +174,7 @@ Contents:
 - **Mandatory - Don't suppress the roles of interactive elements:** Applying `role="presentation"` or `role="none"` to an interactive element strips its semantics. The element will still be exposed to assistive technologies and announced by screen readers, but its role and any state information will not be, which results in confusion and potentially unexpected behavior. (4.1.2 Name, Role, Value (Level A))
 - **Don't assume custom elements have no ARIA:** Custom elements can attach ARIA via `ElementInternals`, which some automated test tools can't see — so the absence of `role`/`aria-*` attributes in markup doesn't prove the element has no semantics. Verify with the browser's accessibility-tree inspector. (Best Practice)
 
-## 3. Accessible Names and Descriptions
+## 3. Accessible names and descriptions
 
 Every interactive element and some landmarks need an accessible name, and many benefit from an accessible description. Names are short and identify the element; descriptions add context.
 
@@ -221,7 +221,7 @@ Every interactive element and some landmarks need an accessible name, and many b
   - This is acceptable, as the entire text string makes sense when announced: `<p id="description">I understand the <a href="tandc.html">terms and conditions</a>.</p>`
   - This is not appropriate, as the description will be announced as "Please don't include personal information in this field. Learn more.", where "Learn more" will be announced out of its intended context: `<p id="description">Please don't include personal information in this field. <a href="…">Learn more</a></p>`. Instead, only include the plain text in the referenced description: `<p><span id="description">Please don't include personal information in this field.</span> <a href="…">Learn more</a></p>`.
 
-### Code Example: Visually Hidden Utility
+### Code example: Visually hidden utility
 
 A `.visually-hidden` utility provides text for screen readers without rendering it visually. It's commonly used for skip links, additional context on icon-only buttons, and supplementary labels.
 
@@ -244,7 +244,7 @@ A `.visually-hidden` utility provides text for screen readers without rendering 
 
 When the hidden content is focusable (skip links, focus-receiving wrappers), the `:focus-within`/`:active` exception lets it become visible. Style the visible state per situation, e.g. a skip link to the main content typically wants fixed positioning at the top-left of the viewport so the rest of the page doesn't shift.
 
-## 4. Document Metadata and Language
+## 4. Document metadata and language
 
 ### Language
 
@@ -266,7 +266,7 @@ When the hidden content is focusable (skip links, focus-receiving wrappers), the
 - **Do provide a descriptive `title` for `<iframe>` elements:** All `<iframe>` elements should include a `title` attribute set to a value that unambiguously describes the contents of the `<iframe>`. (4.1.2 Name, Role, Value (Level A))
 - **Don't disable iframe scrolling** using `scrolling="no"` (deprecated) or `overflow: hidden` on iframes. Users who zoom in or enlarge text need to scroll to reach content that overflows. (1.4.4 Resize Text (Level AA), 1.4.10 Reflow (Level AA))
 
-### Code Example: using the `<title>` and `<iframe>` elements
+### Code example: Using the `<title>` and `<iframe>` elements
 
 ```html
 <!-- Good: Distinct title and language declaration -->
@@ -281,7 +281,7 @@ When the hidden content is focusable (skip links, focus-receiving wrappers), the
 </html>
 ```
 
-## 5. Keyboard and Focus Management
+## 5. Keyboard and focus management
 
 ### Tab order and focusability
 
@@ -299,7 +299,7 @@ When the hidden content is focusable (skip links, focus-receiving wrappers), the
 - **Don't attach keyboard handlers to native interactive elements:** Native elements such as the `<button>`, `<input>`, and `<a>` (with the required `href` attribute) elements already support the <kbd>Enter</kbd> and (except for the `<a>` element) the <kbd>Space</kbd> keys by default, so adding these keyboard handlers is redundant. (Best Practice)
   - **Caveat:** if the `<a>` element is repurposed as a button through the inclusion of `role="button"`, a `keyup` handler is still required to support the <kbd>Space</kbd> key to match native `<button>` behavior.
 
-#### Code Example: Keyboard handlers
+#### Code example: Keyboard handlers
 
 ```javascript
 // Good: Keyboard handlers for complex custom widgets (e.g., Tree items, tabs).
@@ -336,7 +336,7 @@ function toggleWidgetState() {
 - **Prefer `outline` over other properties for focus rings:** If `box-shadow` must be relied on for focus rings, provide an `outline`-based fallback for High Contrast Mode using the `forced-colors` media query. (Best Practice)
 - **Pair custom focus outlines with `outline-offset`:** This visually separates the ring from the element. (Best Practice)
 
-#### Code Example: Custom focus indication
+#### Code example: Custom focus indication
 
 ```css
 /* Good: High contrast focus border */
@@ -353,7 +353,7 @@ function toggleWidgetState() {
 - **Bump targets up on coarse pointers:** `@media (pointer: coarse) { … }`. (2.5.8 Target Size (Minimum) (Level AA))
 - **Don't use `touch-action: none;` for custom gestures:** This disables page scrolling through the element. Scope to the axis you actually need - `pan-y` for horizontal swipes (the page still scrolls vertically), and `pan-x` for vertical swipes. Reserve `none` for elements where no native touch behavior makes sense, such as a drawing canvas. (2.1.1 Keyboard (Level A))
 
-## 6. Alternate Text and Media
+## 6. Alternate text and media
 
 ### Images
 
@@ -363,7 +363,7 @@ function toggleWidgetState() {
 - **Don't use clichéd prefixes:** Avoid terms like "Image of…" and "Picture of…". (Best Practice)
 - **Don't use underscores in filenames:** Use dashes if the filename might be announced as fallback. (Best Practice)
 
-#### Code Example: Providing a text description for `<img>` elements
+#### Code example: Providing a text description for `<img>` elements
 
 ```html
 <!-- Decorative -->
@@ -383,7 +383,7 @@ function toggleWidgetState() {
   - Apply the `aria-label` attribute to the `<svg>` element and set its value to an appropriate text description.
 - **Do hide decorative SVGs from assistive technologies:** Apply `aria-hidden="true"` to decorative `<svg>` elements to prevent screen readers from announcing them. (1.1.1 Non-text Content (Level A))
 
-#### Code Example: Providing a text description for non-decorative SVGs using the `<title>` element
+#### Code example: Providing a text description for non-decorative SVGs using the `<title>` element
 
 ```html
 <!-- Inline non-decorative SVG: example that uses the <title> element -->
@@ -393,7 +393,7 @@ function toggleWidgetState() {
 </svg>
 ```
 
-#### Code Example: Providing a text description for non-decorative SVGs using the `aria-label` attribute
+#### Code example: Providing a text description for non-decorative SVGs using the `aria-label` attribute
 
 ```html
 <!-- Inline non-decorative SVG: example that uses the aria-label attribute -->
@@ -402,7 +402,7 @@ function toggleWidgetState() {
 </svg>
 ```
 
-#### Code Example: Identifying decorative SVGs
+#### Code example: Identifying decorative SVGs
 
 ```html
 <!-- Inline Decorative SVG (hide from assistive technologies) -->
@@ -416,7 +416,7 @@ function toggleWidgetState() {
 - **Provide long descriptions for complex images:** Use `<figure>`/`<figcaption>` or `aria-describedby` for charts and infographics. (1.1.1 Non-text Content (Level A))
 - **Provide semantic data tables as alternatives:** Provide semantic data tables as accessible alternatives for charts and other complex visualizations. (1.1.1 Non-text Content (Level A))
 
-#### Code Example: Complex graph with figcaption
+#### Code example: Complex graph with figcaption
 
 ```html
 <!-- Complex graph with figcaption -->
@@ -434,7 +434,7 @@ function toggleWidgetState() {
   - **Caveat:** Captions are not required if the video is a decorative alternative for text that is already present and is clearly identified as such.
 - **Do provide an audio description for videos:** Include an additional audio track within the video that augments the visual content displayed on-screen. The audio description should convey information about the scene that is not described or spoken in the main audio track, and should be conveyed during existing pauses in the dialogue. (1.2.3 Audio Description or Media Alternative (Prerecorded) (Level A), 1.2.5 Audio Description (Prerecorded) (Level AA))
 
-#### Code Example: Video and audio content with captions and transcript
+#### Code example: Video and audio content with captions and transcript
 
 ```html
 <!-- Video with Captions tracks -->
@@ -457,7 +457,7 @@ function toggleWidgetState() {
 
 - **Alt text for CSS generated content:** Use the alternative text argument of `content` (e.g. `content: url(icon.svg) / "Save";`) and keep meaningful text in the DOM. See {{ GUIDE_REF('accessible-generated-content') }} for more details. (1.1.1 Non-text Content (Level A))
 
-### Content Visibility Decision Matrix
+### Content visibility decision matrix
 
 | Intent | Visual | Screen Reader | Focusable | Structural Pattern |
 | :--- | :--- | :--- | :--- | :--- |
@@ -470,7 +470,7 @@ function toggleWidgetState() {
 
 **Note:** only use screen reader only content as a last resort. If content is important, it should be visible for everyone.
 
-## 7. Forms and Input Controls
+## 7. Forms and input controls
 
 ### Labels and hints
 
@@ -479,7 +479,7 @@ function toggleWidgetState() {
 - **Don't use placeholders as primary labels:** Placeholders are not persistent labels. Only use placeholders to provide  brief hints, such as an example of an appropriate input. (3.3.2 Labels or Instructions (Level A))
 - **Link hints to inputs via `aria-describedby`:** Associate help text with inputs, and place the hint above the input so autocomplete popovers don't cover it during editing. (1.3.1 Info and Relationships (Level A))
 
-#### Code Example: A labeled form control with a hint for passwords
+#### Code example: A labeled form control with a hint for passwords
 
 ```html
 <!-- Good: Semantic forms with hints for passwords -->
@@ -496,11 +496,11 @@ function toggleWidgetState() {
 - **Provide form validation constraints:** Use `required` (or `aria-required="true"` only when `required` isn't applicable) to signal mandatory inputs. (4.1.2 Name, Role, Value (Level A))
 - **Don't trigger context shifts on focus changes:** Avoid auto-submitting forms or jumping pages on focus change events alone. (3.2.1 On Focus (Level A), 3.2.2 On Input (Level A))
 
-## 8. Live Regions
+## 8. Live regions
 
 Live regions let assistive tech announce content updates that aren't tied to navigation or focus changes. They're easy to misuse — too many regions, or noisy ones, quickly become spam for screen-reader users.
 
-### Live Region Urgency Table
+### Live region urgency table
 
 | Urgency | Visual Analogue | `aria-live` Value | Behavioral Impact | Example |
 | :--- | :--- | :--- | :--- | :--- |
@@ -538,11 +538,11 @@ See {{ GUIDE_REF('color') }} for accessible color (contrast requirements, light 
 
 See {{ GUIDE_REF('typography') }} for readable typography.
 
-## 11. Motion and Preferences
+## 11. Motion and preferences
 
 See {{ GUIDE_REF('motion') }}.
 
-## 12. Modals and Native Dialogs
+## 12. Modals and native dialogs
 
 Modern browsers provide native solutions for creating modal dialogs which avoid the need for focus traps, managing the accessibility of outside content, ensuring the content is on top, and dimming the background content — all of which are error prone and require heavy JavaScript event tracking to maintain.
 
@@ -552,7 +552,7 @@ Modern browsers provide native solutions for creating modal dialogs which avoid 
   - **Note:** it is still possible to navigate to the browser chrome when using the `<dialog>` element.
 - **Don't implement focus traps for native modal dialogs:** When a `<dialog>` element is opened in a modal state, browsers set outside content as inert which is sufficient for ensuring only the dialog’s content can be focused. (Best Practice)
 
-#### Code Example: HTML & JavaScript: Native `<dialog>` with standard close events
+#### Code example: HTML & JavaScript: Native `<dialog>` with standard close events
 
 ```html
 <!-- Dialog opens natively with showModal() and locks focus -->
@@ -577,7 +577,7 @@ Modern browsers provide native solutions for creating modal dialogs which avoid 
 - **Apply `role="dialog"` to the custom overlay:** When applied to the element used as the container for the custom overlay, it ensures that it is exposed as a dialog box to assistive technologies. (4.1.2 Name, Role, Value (Level A))
 - **Move focus to the overlay:** Ensure keyboard and screen reader focus moves to the container for the overlay so that people using a screen reader and people using the keyboard alone can start navigating its contents. Don't leave focus in outside content. (1.3.2 Meaningful Sequence (Level A), 2.4.3 Focus Order (Level A))
 
-## 13. Testing Validations
+## 13. Testing validations
 
 ### Automated checks
 

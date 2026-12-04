@@ -9,7 +9,7 @@ web-feature-ids:
   - individual-transforms
 ---
 
-# Build a Styled Progress Bar
+# Build a styled progress bar
 
 The `<progress>` element is the semantic way to represent the completion progress of a task, like downloading or uploading information or completing part of a multi-step process. Using the native element helps with accessibility, as screen readers have an implicit `role="progressbar"` and can announce values.
 
@@ -163,7 +163,7 @@ progress::-moz-progress-bar {
 }
 ```
 
-### Additional Accessibility Considerations
+### Additional accessibility considerations
 
 In addition to the guidelines mentioned above:
 * **Announce completion without stealing focus**: Do not set `tabindex` or call `.focus()` on `<progress>`, as it is non-interactive and moving focus to it disrupts keyboard users. To announce when a background task finishes, update a polite status element (`role="status"` or `aria-live="polite"`).

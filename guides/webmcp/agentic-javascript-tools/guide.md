@@ -5,7 +5,7 @@ web-feature-ids:
   - document-modelcontext
 ---
 
-# Agentic JavaScript Tools
+# Agentic JavaScript tools
 
 The Imperative API uses `document.modelContext.registerTool()` to programmatically define JavaScript tools. This is ideal for Single Page Applications (SPAs) where tools need to be added or removed based on the current route or user state.
 
@@ -14,13 +14,13 @@ WebMCP operates on a producer/consumer architecture:
 * **Browser and extension agents are the primary consumers:** Agents provided by or through the browser — including the browser's built-in agent, browser extensions, DevTools, and system-level assistants — discover and invoke registered tools out-of-band through internal platform mechanisms.
 * **In-page agents and test harnesses:** `getTools()` and `executeTool()` exist specifically for in-page JavaScript assistants (e.g. an embedded chat widget or `<iframe>`) and automated test suites that need to discover and invoke tools directly within the page context.
 
-## Registration and Lifecycle
+## Registration and lifecycle
 
 Tools are registered by passing a tool definition object and an optional options object (`ModelContextRegisterToolOptions`), which supports two optional members:
 * `signal`: An `AbortSignal` used to unregister the tool when it is no longer needed.
 * `exposedTo`: An array of origin strings controlling which documents in the document tree are allowed to discover and execute the tool across frame boundaries.
 
-### Lifecycle Handling with `AbortController`
+### Lifecycle handling with `AbortController`
 
 WebMCP does not provide an `unregisterTool()` method. To unregister a tool, you must pass an `AbortSignal` during registration and abort that signal when the tool is no longer needed.
 
@@ -95,7 +95,7 @@ await document.modelContext.registerTool({
 * **Security requirement**: Every origin in `exposedTo` MUST be potentially trustworthy (HTTPS or localhost). Passing an invalid or non-secure origin causes `registerTool()` to reject with a `SecurityError`.
 * **Scope**: `exposedTo` controls in-page cross-document discovery across frames in the document tree.
 
-## Defining Parameters
+## Defining parameters
 
 Parameters (params) are defined using the `inputSchema` property. This must be a **JSON Schema** object that describes the structured data the tool expects.
 
@@ -119,7 +119,7 @@ await document.modelContext.registerTool({
 });
 ```
 
-## Writing Tool and Parameter Descriptions
+## Writing tool and parameter descriptions
 
 The agent already receives the full `inputSchema`, so the `description` only needs to say what the tool does and when to use it. **DO NOT** repeat parameter names, types, `enum` values, defaults, or limits in it; declare them in the schema (`enum`, `default`, `minimum`/`maximum`) instead. Parameter descriptions follow the same rule: say what the value means, not its type or allowed values.
 
@@ -150,7 +150,7 @@ await document.modelContext.registerTool({
 });
 ```
 
-## Declaring Return Values with `outputSchema`
+## Declaring return values with `outputSchema`
 
 Since Chrome 159, a tool definition accepts an optional `outputSchema`: a JSON Schema object describing the value `execute` returns.
 
@@ -221,7 +221,7 @@ await document.modelContext.registerTool({
 });
 ```
 
-## Execution Patterns
+## Execution patterns
 
 The `execute` callback always receives two arguments: the input object, and an options object carrying an `AbortSignal` — `execute(inputObject, { signal })`.
 
@@ -238,7 +238,7 @@ async execute(input, { signal }) {
 }
 ```
 
-### When to use `execute` (Synchronous)
+### When to use `execute` (synchronous)
 Use a standard synchronous function for immediate operations. A synchronous tool runs to completion before cancellation can be observed, so it can ignore the signal:
 - **Pure logic**: Math, filtering, or sorting data already in memory.
 - **Synchronous state**: Reading from `localStorage` or a synchronous state manager.
@@ -320,7 +320,7 @@ await document.modelContext.registerTool({
 });
 ```
 
-## Flagging Consequential Tools
+## Flagging consequential tools
 
 Since Chrome 154, `annotations` supports `consequentialHint`. Set it to `true` for tools that take high-stakes, irreversible, or real-world actions — booking travel, moving money, sending messages, or deleting data. It signals agents to request explicit user confirmation before execution.
 
@@ -350,7 +350,7 @@ await document.modelContext.registerTool({
 
 **MANDATORY:** Treat `consequentialHint` as a hint, not an enforcement mechanism. It does not block execution on its own, and browsers that predate the hint will not prompt at all. Keep whatever in-app confirmation the action already warrants.
 
-## Flagging Debugging Tools
+## Flagging debugging tools
 
 Since Chrome 156, `annotations` supports `debugging`. Set `annotations.debugging` to `true` for tools built for debugging and developer tooling rather than end-user tasks. Examples: dumping internal app state, toggling feature flags, or seeding test data. This lets agents tell developer-only tools apart from tools meant to act for the user. It defaults to `false`. In-page agents and test harnesses can read it from `RegisteredTool.annotations.debugging` via `getTools()`.
 
@@ -368,7 +368,7 @@ await document.modelContext.registerTool({
 });
 ```
 
-## In-Page Agents and Testing (`getTools` and `executeTool`)
+## In-page agents and testing (`getTools` and `executeTool`)
 
 **Web pages do not need `getTools()` or `executeTool()` to expose tools to AI agents.** Simply calling `document.modelContext.registerTool()` is all that is required for browser agents, browser extensions, DevTools, and system-level assistants to discover and execute your tools out-of-band.
 
@@ -445,7 +445,7 @@ The returned promise rejects if:
 * The execution is aborted via `options.signal`.
 * The tool was unregistered prior to execution or encounters an unhandled runtime error.
 
-## Tool Factory Pattern
+## Tool factory pattern
 
 To pass context (like stores or application instances) to your tools, use factory functions.
 
@@ -463,7 +463,7 @@ export function createInventoryTool(inventoryManager) {
 }
 ```
 
-## TypeScript Types
+## TypeScript types
 
 In TypeScript projects, **DO NOT** hand-write declarations for `document.modelContext`. Install the official `webmcp-types` package (`npm install --save-dev webmcp-types`) and add it to `tsconfig.json`, since it is not picked up automatically:
 
@@ -497,7 +497,7 @@ All the rules in this guide still apply when you use these integrations:
 * To offer a tool only some of the time, pass `enabled` (React, Vue). **DO NOT** wrap the hook or composable call in a condition.
 * Integrations may wrap results and errors (for example as `{ content, isError }`). Check the integration's docs before relying on how errors reach the agent.
 
-## API Notes
+## API notes
 
 *   **annotations**: (Optional) A dictionary for tool metadata.
     *   **readOnlyHint**: (Optional) Set to `true` if the tool does not modify any state and only reads data. This helps agents decide when it is safe to call the tool.

@@ -16,13 +16,13 @@ IMPORTANT: WebMCP is currently in Early Preview on Chromium-based browsers (such
 
 Currently, WebMCP **only supports Tools**. It does not support the "Resources" or "Prompts" primitives found in the backend Model Context Protocol.
 
-## Quick Overview
+## Quick overview
 
 - **Imperative API**: Use `document.modelContext.registerTool()` for complex logic and dynamic interactions.
 - **Declarative API**: Annotate standard HTML `<form>` elements with `toolname` and `tooldescription` to turn them into tools.
 - **Frameworks (MANDATORY)**: React uses `useWebMCP` from `use-webmcp-tool`. Angular uses `provideExperimentalWebMcpTools` / `declareExperimentalWebMcpTool` from `@angular/core`. Vue uses `useWebMCP` from `@vueuse/core`. **DO NOT** call `registerTool()` from components.
 
-## Best Practices
+## Best practices
 
 * **Naming and Semantics**: Use specific verbs describing exact behavior (e.g. `create-event` vs `start-event-creation-process`). Favor positive descriptions over listing limitations.
 * **Descriptions**: Say what the tool does and when to use it. Do not repeat parameter names, types, enum values, defaults, or limits: the agent already receives them in the input schema (your `inputSchema`, or the one the browser builds from a form's controls). Put those details in the schema, and explain a non-obvious value in that parameter's own description.
@@ -32,18 +32,18 @@ Currently, WebMCP **only supports Tools**. It does not support the "Resources" o
 * **Clean Up**: Always use `AbortSignal` to unregister tools when pages transition or resources are released to avoid leaks and collisions. Do not use `unregisterTool`.
 * **Web Development Best Practices**: WebMCP tools run as client-side JavaScript in the browser tab. They must adhere to regular web development best practices (e.g., keeping secrets out of client-side code, accessing backend databases through secure API layers, and using Web Workers, WASM, or WebGPU for heavy compute).
 
-### When to Discourage WebMCP
+### When to discourage WebMCP
 * **High-Risk Actions without Guardrails**: Avoid auto-submitting tools for destructive or irreversible actions (e.g., deleting data) unless the UI requires manual user confirmation outside the agent's control.
 * **Hyper-Dynamic State**: If data changes faster than the agent can react, it may work with stale context.
 
-### Anti-Patterns & Warnings (DO NOT DO THIS)
+### Anti-patterns & warnings (do not do this)
 
 * **Do not use backend transports.** WebMCP is for browser tabs, not Node.js background processes.
 * **Do not include Resources or Prompts.** These are not supported in the current WebMCP spec.
 * **Do not ignore `inputSchema` structure.** Always provide clear descriptions for every parameter to minimize agent hallucinations.
 * **Do not use outside of a Secure Context (HTTPS).**
 
-## Implementation Status
+## Implementation status
 
 WebMCP is currently in early preview in Chromium-based browsers (e.g., Chrome, Edge):
 

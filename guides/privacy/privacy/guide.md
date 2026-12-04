@@ -8,13 +8,13 @@ web-feature-ids:
   - ua-client-hints
 ---
 
-# Web Privacy Guidelines for Developers
+# Web privacy guidelines for developers
 
 Web application developers must treat privacy as a foundational architectural requirement, not just a legal compliance checkbox. As the web ecosystem shifts away from passive tracking toward explicit, user-consented interactions, building privacy-preserving applications is critical for user trust and security.
 
 This document provides high-level principles and detailed, actionable guidelines with code examples for web developers.
 
-## High-Level Overview
+## High-level overview
 
 These core themes should guide your approach to privacy in web development:
 
@@ -24,9 +24,9 @@ These core themes should guide your approach to privacy in web development:
 4.  **Transparency by Default**: Be honest and clear about why data is collected, where it goes, and how long it is kept. Transparency builds trust and can be a unique selling point for your application.
 5.  **Trustworthy Agency**: Treat your application as an agent acting in the user's best interest. This means protecting them from intrusive behaviors, unnecessary data exposure, and acting as a loyal fiduciary to the user rather than serving third-party interests.
 
-## Detailed Guidelines
+## Detailed guidelines
 
-### 1. Data Minimization and Purpose Limitation
+### 1. Data minimization and purpose limitation
 
 Reducing the amount of data collected and strictly limiting its use is the most effective way to protect user privacy.
 
@@ -40,7 +40,7 @@ Reducing the amount of data collected and strictly limiting its use is the most 
 *   **DON'T** collect data speculatively "just in case" it might be useful in the future.
 *   **DON'T** reuse data collected for one purpose (e.g., security verification) for another (e.g., marketing) without explicit user consent.
 
-#### Code Examples:
+#### Code examples:
 
 **Fuzzing Data Collection (HTML/JS)**
 Instead of asking for exact age:
@@ -53,7 +53,7 @@ Instead of asking for exact age:
 </select>
 ```
 
-### 2. Transparency and Trust
+### 2. Transparency and trust
 
 Build trust by being open about your data practices and providing easy ways for users to control their data.
 
@@ -68,7 +68,7 @@ Build trust by being open about your data practices and providing easy ways for 
 *   **DON'T** bury data collection explanations in long, complex privacy policies.
 *   **DON'T** use deceptive patterns (dark patterns) to trick users into giving consent.
 
-#### Code Examples:
+#### Code examples:
 
 **Inline Transparency (HTML)**
 ```html
@@ -100,7 +100,7 @@ Clear-Site-Data: "*"
 </permission>
 ```
 
-### 3. Security and Data Handling for Privacy
+### 3. Security and data handling for privacy
  
 Privacy relies on a foundation of secure coding. Vulnerabilities in the application or insecure storage directly lead to privacy violations.
  
@@ -114,7 +114,7 @@ Privacy relies on a foundation of secure coding. Vulnerabilities in the applicat
 *   **DON'T** store sensitive tokens or PII in `localStorage`, as it is accessible by any embedded script.
 *   **DON'T** rely on unpartitioned `SameSite=None` cookies.
  
-#### Code Examples:
+#### Code examples:
  
 **Secure Session Cookie (HTTP)**
 ```http
@@ -126,7 +126,7 @@ Set-Cookie: session_id=xyz123; Secure; HttpOnly; SameSite=Lax
 Set-Cookie: theme_pref=dark; SameSite=None; Secure; Path=/; Partitioned; HttpOnly
 ```
 
-### 4. Third-Party Audits and Mitigations
+### 4. Third-party audits and mitigations
 
 Third-party scripts and resources are a common source of privacy leaks. You are responsible for the third parties you bring into your application.
 
@@ -141,7 +141,7 @@ Third-party scripts and resources are a common source of privacy leaks. You are 
 *   **DON'T** assume a third party is privacy-safe just because it is popular.
 *   **DON'T** load third-party scripts on pages where sensitive data (like checkout or health info) is handled unless strictly necessary.
 
-#### Code Examples:
+#### Code examples:
 
 **Privacy-Preserving Social Sharing (HTML)**
 ```html
@@ -185,7 +185,7 @@ try {
 }
 ```
 
-### 5. Privacy-Preserving Headers
+### 5. Privacy-preserving headers
 
 Use standard HTTP headers to instruct the browser to enforce privacy boundaries.
 
@@ -193,7 +193,7 @@ Use standard HTTP headers to instruct the browser to enforce privacy boundaries.
 *   **DO** use `Permissions-Policy` to disable powerful features (like camera, microphone, geolocation) by default, enabling them only where required.
 *   **DO** set a strict `Referrer-Policy` to prevent leaking sensitive URL parameters to third parties.
 
-#### Code Examples:
+#### Code examples:
 
 **Strict Referrer Policy (HTTP)**
 ```http
@@ -206,7 +206,7 @@ Disables powerful features for all origins by default.
 Permissions-Policy: geolocation=(), camera=(), microphone=(), accelerometer=()
 ```
 
-### 6. Fingerprinting and User-Agent Reduction
+### 6. Fingerprinting and User-Agent reduction
 
 Avoid techniques that attempt to uniquely identify users covertly based on their device configuration. Fingerprinting takes away user control because it relies on unchanging characteristics and happens invisibly, preventing users from opting out or clearing their identifier.
 
@@ -218,7 +218,7 @@ Avoid techniques that attempt to uniquely identify users covertly based on their
 *   **DON'T** use canvas rendering, font lists, or audio/video device enumerations to build a device fingerprint.
 *   **DON'T** rely on the full granularity of the traditional `navigator.userAgent` string.
 
-#### Code Examples:
+#### Code examples:
 
 **Feature Detection (JavaScript)**
 ```javascript
@@ -243,7 +243,7 @@ if (navigator.userAgentData) {
 }
 ```
 
-### 7. Data Rights and User Control
+### 7. Data rights and user control
 
 Empower users to exercise their rights over their personal data.
 

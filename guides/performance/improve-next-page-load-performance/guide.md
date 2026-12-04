@@ -110,7 +110,7 @@ This example shows a rule set that prefetches all links eagerly, and then goes f
 </script>
 ```
 
-## Best Practices
+## Best practices
 
 - **DO** use speculation rules to prefetch and prerender pages that the user is likely to visit next.
 - **DO** use speculation rules for static sites, where the content is not likely to change often, and where pages are cheaper to produce—especially if cached at the edge.

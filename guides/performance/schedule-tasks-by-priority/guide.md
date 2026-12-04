@@ -5,7 +5,7 @@ web-feature-ids:
   - scheduler
 ---
 
-# Schedule Tasks By Priority
+# Schedule tasks by priority
 
 When building complex web applications, tasks have different levels of urgency. Completing tasks for the current view is more important than sending analytics or prefetching assets. The Prioritized Task Scheduling API (`scheduler.postTask()` and `TaskController`) lets you schedule, reprioritize, and cancel work across priority levels so the main thread stays responsive to user input.
 

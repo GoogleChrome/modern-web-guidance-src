@@ -5,17 +5,17 @@ web-feature-ids:
   - blocking-render
 ---
 
-# Flicker-Free Client-Side A/B Testing
+# Flicker-free client-side A/B testing
 
-## The Problem
+## The problem
 
 Client-side A/B testing tools work by loading a script that modifies the DOM after the browser has already begun constructing the page. Without intervention, the user briefly sees the original content before it flickers or flashes to the experiment variant. Testing platforms have historically worked around this with "anti-flicker snippets" that hide the entire page with `opacity: 0` until the experiment script finishes or an arbitrary timeout (typically 4 seconds) elapses. This approach sacrifices progressive rendering, allows accidental clicks on invisible content, and introduces unnecessary paint cycles.
 
-## The Solution
+## The solution
 
 The `blocking=render` attribute allows a `<script>` or `<link>` element placed in the `<head>` to block rendering—but not parsing—until the resource has been fetched and executed. This gives experimentation scripts the same render-blocking behavior that stylesheets have by default, ensuring the browser never paints the page until the experiment variant has been applied. No opacity hacks, no arbitrary timeouts, and no flicker.
 
-### Implementation Strategy
+### Implementation strategy
 
 1. **MANDATORY:** Place the experimentation script in the document `<head>` and add `blocking="render"`.
 2. **MANDATORY:** Ensure the script either has `type="module"` (preferred for inline scripts) or `async` (preferred for external scripts with a `src` value).
@@ -23,9 +23,9 @@ The `blocking=render` attribute allows a `<script>` or `<link>` element placed i
 4. **DO NOT** use `blocking="render"` on scripts that do not need to run before first paint. It is intended only for scripts whose output must be visible in the initial render.
 5. **DO NOT** apply `blocking="render"` to scripts outside the `<head>`. Only scripts in the `<head>` can block rendering.
 
-## Implementation Guide
+## Implementation guide
 
-### Basic Setup
+### Basic setup
 
 MANDATORY: Load the experimentation script with both `async` and `blocking="render"`. The `async` attribute ensures the script does not block HTML parsing (the browser continues building the DOM while fetching the script). The `blocking="render"` attribute ensures the browser does not paint anything until the script has executed.
 
@@ -45,7 +45,7 @@ MANDATORY: Load the experimentation script with both `async` and `blocking="rend
 </head>
 ```
 
-### Loading Experiment-Specific Styles
+### Loading experiment-specific styles
 
 If the experiment requires a variant stylesheet, use `blocking="render"` on the `<link>` element. Stylesheets in the `<head>` already block rendering by default, but dynamically injected stylesheets or those added via script do not. Use `blocking="render"` explicitly when the stylesheet is added dynamically or when you want to be explicit about the intent.
 
@@ -64,7 +64,7 @@ If the experiment requires a variant stylesheet, use `blocking="render"` on the 
 </head>
 ```
 
-### Inline Experiment Script
+### Inline experiment script
 
 If the experiment logic is lightweight enough to inline, use an inline module script with `blocking="render"`. This is useful when the experiment logic fetches a configuration and applies DOM changes directly.
 
@@ -99,7 +99,7 @@ If the experiment logic is lightweight enough to inline, use an inline module sc
 </head>
 ```
 
-## Best Practices
+## Best practices
 
 - **MANDATORY:** The experimentation script MUST execute quickly. A slow script delays all rendering. Set a performance budget (e.g., under 100ms execution time) for the render-blocking script.
 - **DO** split heavy experiment logic from the render-blocking script. Load a small, render-blocking stub that applies the variant, then load heavier tracking or analytics scripts separately with `async` or `defer` (without `blocking="render"`).
@@ -107,13 +107,13 @@ If the experiment logic is lightweight enough to inline, use an inline module sc
 - **DO NOT** use `blocking="render"` on analytics, tracking, or other non-visual scripts. Only scripts that must change what the user sees on first paint should block rendering.
 - **DO NOT** combine `blocking="render"` with legacy anti-flicker snippets. They solve the same problem; using both creates unnecessary delays.
 
-## Fallback Strategies
+## Fallback strategies
 
 {{ BASELINE_STATUS("blocking-render") }}
 
 The `blocking` attribute is not supported in all browsers. In browsers that do not support it, the attribute is ignored and the script loads with its default behavior (`async` in the examples above), which may result in flicker. A fallback is required to prevent flicker in unsupported browsers.
 
-### Fallback: Anti-Flicker Snippet
+### Fallback: Anti-flicker snippet
 
 DO: Use a lightweight anti-flicker snippet as a fallback only when `blocking="render"` is not supported. Feature-detect support and skip the fallback in browsers that handle it natively.
 
@@ -166,7 +166,7 @@ function onExperimentReady() {
 }
 ```
 
-## Other Considerations
+## Other considerations
 
 1. **Performance Impact**: `blocking="render"` trades first-paint speed for visual correctness. Monitor Largest Contentful Paint (LCP) and First Contentful Paint (FCP) to ensure the experimentation script is not adding excessive delay.
 2. **Third-Party Script Reliability**: If the experiment SDK is hosted on a third-party CDN, a CDN outage could block rendering entirely. The browser applies its own timeout heuristics (which may be longer than 4 seconds), but there is no developer-controlled timeout for `blocking="render"`. Ensure the third-party provider has strong uptime guarantees.

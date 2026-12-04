@@ -6,13 +6,13 @@ web-feature-ids:
   - registered-custom-properties
 ---
 
-# Interactive Content Reveal
+# Interactive content reveal
 
 Add performant, interactive reveal effects to your site with CSS masks and registered custom properties. By using a radial gradient as a mask and registering its stop values, we can smoothly transition the entry and exit, while following a user's pointer with minimal JavaScript. 
 
 ## Implementation
 
-### 1. Register Custom Properties
+### 1. Register custom properties
 To enable smooth interpolation of gradient stop values, you must register the variables using `@property`. This informs the browser's engine about the data type, allowing it to transition between values during updates.
 
 ```css
@@ -31,7 +31,7 @@ To enable smooth interpolation of gradient stop values, you must register the va
 
 The custom properties tracking the pointer position do not need to be transitioned, so it is not required to register them.
 
-### 2. Define the Masking Layer
+### 2. Define the masking layer
 Apply the `mask-image` to the element you want to reveal. Use a `radial-gradient` that references the registered properties.
 
 ```css
@@ -60,7 +60,7 @@ Apply the `mask-image` to the element you want to reveal. Use a `radial-gradient
 }
 ```
 
-### 3. Update Coordinates with JavaScript
+### 3. Update coordinates with JavaScript
 Track the pointer position and update the CSS variables on pointermove events. Because position variables update immediately without transition, the spotlight follows the pointer directly while the size properties expand or contract smoothly.
 
 ```javascript
@@ -84,7 +84,7 @@ container.addEventListener('pointermove', (e) => {
 });
 ```
 
-### 4. Accessibility and Interaction
+### 4. Accessibility and interaction
 **MANDATORY Accessibility Guarantee:** This pattern relies on pointer interactions to reveal a visual spotlight. You MUST guarantee that all underlying content remains fully visible, legible, and independently keyboard-reachable by default in the underlying layout, using the spotlight layer purely as a non-essential visual enhancement for pointer users. Never use this effect to obscure or gate essential content from keyboard-only or assistive technology users.
 
 * **Pointer Events:** Set `pointer-events: none` on the mask overlay layer to allow standard click and touch interactions to pass through to controls underneath.
@@ -110,7 +110,7 @@ Make sure that transitions do not flash more than three times in any one second 
 
 {{ BASELINE_STATUS("registered-custom-properties") }}
 
-### Non-registered Property Fallback
+### Non-registered property fallback
 Browsers that support `mask-image` but not `@property` will still show the spotlight, but the movement will jump between on and off states because they cannot interpolate values inside a `radial-gradient`. Provide fallback values when using `var()`.
 
 ```css
@@ -126,7 +126,7 @@ Browsers that support `mask-image` but not `@property` will still show the spotl
 
 {{ BASELINE_STATUS("masks") }}
 
-### Basic Mask Support
+### Basic mask support
 
 For browsers that do not support CSS masking at all:
 1. **Prefixed property:** Use the `-webkit-mask-image` prefixed property for broader browser support.

@@ -87,7 +87,7 @@ onINP((metric) => {
 });
 ```
 
-## Best Practices
+## Best practices
 
 - **DO** use INP subparts initially to identify whether the delay is already running JavaScript (input delay), the event handlers JavaScript for the interaction (processing duration), or the subsequent rendering (presentation delay).
 - **DO** attempt to identify the biggest blocking JavaScript as additional detail, particularly for input delay, and processing duration.

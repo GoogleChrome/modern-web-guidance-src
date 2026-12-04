@@ -47,7 +47,7 @@ If the center content shows the value in another form, such as "3 of 5 files" or
 
 ### 2. Styles
 
-#### Hiding Native UI
+#### Hiding native UI
 To style the `<progress>` element as a progress ring, first hide the default browser styling for progress bars.
 
 ```css
@@ -70,7 +70,7 @@ progress.progress-ring::slider-fill {
 }
 ```
 
-#### Container and Ring
+#### Container and ring
 
 The wrapper provides the positioning context. The `<progress>` element handles the visual gradient. Forced colors mode removes background gradients, so in `@media (forced-colors: active)`, opt the ring out with `forced-color-adjust: none` and draw it with system colors, or the ring disappears.
 
@@ -142,11 +142,11 @@ progress.progress-ring {
 
 ```
 
-### 3. Progress Updates
+### 3. Progress updates
 
 Update the `value` attribute on the `<progress>` element and the text content of `.progress-ring-content` (if displaying a percentage) whenever the value changes.
 
-### 4. Optional Success State
+### 4. Optional success state
 
 You can use the CSS attribute selector to automatically update the ring's appearance (e.g., changing the color to green) when the task reaches completion.
 

@@ -122,7 +122,7 @@ Optionally, also shrink the inactive tabs, so more tabs fit before either kicks 
 2. **An overflow menu** shows the names of all hidden tabs at once, in a list, without scrolling. Use it when there are a few primary tabs and a tail of less used ones, and users mostly use a pointer. It needs script to detect overflow.
 3. **Shrinking inactive tabs** truncates their labels, so it suits tabs the user creates (e.g. open documents in an editor) better than a fixed set of tabs with short labels. Combine it with scrolling or an overflow menu.
 
-### Strategy 1: scrolling
+### Strategy 1: Scrolling
 
 1. Make the tablist a horizontal scroll container: `display: flex`, `overflow-x: auto`, and `flex: none` on the tabs so they never shrink (unless combined with strategy 3).
 2. Optional: snap to tab edges with `scroll-snap-type: inline proximity` on the tablist and `scroll-snap-align: start` on the tabs. Use `proximity`, not `mandatory`, so the user can still stop between tabs.
@@ -133,7 +133,7 @@ Optionally, also shrink the inactive tabs, so more tabs fit before either kicks 
 
 {{ INCLUDE("../../ui-atoms/scrollability-affordance-hints/guide.md#fades") }}
 
-### Strategy 2: overflow menu
+### Strategy 2: Overflow menu
 
 Hide the tabs that don’t fit and list them in a menu opened by a “More” button after the tablist.
 Build the button and its menu as a menu button; see {{ GUIDE_REF("menu") }} for structure, positioning, and keyboard behavior.

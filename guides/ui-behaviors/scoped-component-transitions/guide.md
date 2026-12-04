@@ -6,7 +6,7 @@ web-feature-ids:
   - view-transitions
 ---
 
-# Scoped Component Transitions
+# Scoped component transitions
 
 Starting a view transition with `document.startViewTransition()` attaches the `::view-transition` overlay to the `:root` element, which blocks pointer events on the rest of the page, prevents concurrent transitions, and obscures `position: fixed` headers or open `[popover]` elements (even when nested view transition groups are used to prevent overflow bleeding).
 
@@ -14,17 +14,17 @@ Calling `element.startViewTransition()` on a component root addresses this by sc
 
 ## Implementation
 
-### 1. Trigger a Scoped Transition
+### 1. Trigger a scoped transition
 
 Call `element.startViewTransition()` on the component's root container element instead of `document.startViewTransition()`. The element you call `startViewTransition()` on becomes the transition's scope (the scope element): only elements within its subtree are captured, only rendering of the scope halts during the update callback, and the resulting `::view-transition` overlay matches the scope element's size, shape, and stacking context.
 
-### 2. Name Participating Elements
+### 2. Name participating elements
 
 Assign a `view-transition-name` to child elements inside the scope that should animate. You can use `view-transition-name: match-element` on dynamic list items to automatically derive each element's transition name from its DOM node identity, or assign explicit names (which only need to be unique within that scope).
 
 Names are isolated within each scope, preventing collisions across components in different parts of the DOM. However, `view-transition-name`s can collide with names in nested scoped view transitions. To prevent this, add `view-transition-scope: all` to the child scope element.
 
-### 3. Self-Participation and Overflow Clipping
+### 3. Self-participation and overflow clipping
 
 The scope element automatically participates in its own view transition because the user-agent stylesheet applies `view-transition-name: root` and `view-transition-group: contain` to it. This way, when the scope’s geometry is affected by the change you make in the DOM, it smoothly animates its own geometry alongside its children, as part of the View Transition.
 
@@ -47,7 +47,7 @@ When the scope clips its overflow (`overflow: hidden`, `scroll`, or `clip`), `::
 > }
 > ```
 
-### 4. Concurrent and Nested Transitions
+### 4. Concurrent and nested transitions
 
 Separate component subtrees can run `element.startViewTransition()` concurrently without skipping each other. Active scopes automatically receive `view-transition-scope: all` in the UA stylesheet so internal `view-transition-name` values do not leak into outer transitions. Apply `view-transition-scope: all` in CSS on repeated component containers to prevent outer transitions from capturing internal names even when the component is idle.
 
@@ -194,7 +194,7 @@ Alternatively, you can allow the outer transition to capture the children. In or
 }
 ```
 
-## Constraints & Accessibility
+## Constraints & accessibility
 
 - **MANDATORY**: Call `startViewTransition()` on the component root element rather than `document` so external `position: fixed` elements and `[popover]` overlays remain layered on top and the rest of the page stays interactive.
 - **MANDATORY**: Preserve and move existing DOM nodes (rather than recreating them with `innerHTML`) when using `view-transition-name: match-element`, as `match-element` tracks DOM node identity.

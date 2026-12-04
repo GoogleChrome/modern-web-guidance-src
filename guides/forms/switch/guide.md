@@ -6,7 +6,7 @@ web-feature-ids:
   - accent-color
 ---
 
-# Build Accessible Switch Controls
+# Build accessible switch controls
 
 Use the HTML `switch` attribute on `<input type="checkbox" switch>` with an associated `<label>` to build a binary on/off toggle that preserves native form submission, keyboard navigation, and screen reader semantics (see {{ GUIDE_REF("checkbox") }} and {{ GUIDE_REF("forms") }}).
 

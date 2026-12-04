@@ -5,7 +5,7 @@ web-feature-ids:
   - container-scroll-state-queries
 ---
 
-# Scroll Position Aware Elements
+# Scroll position aware elements
 
 ## Overview
 
@@ -13,7 +13,7 @@ Improve the user experience of floating buttons, like a "Back to Top" link, by s
 
 ## Implementation
 
-### 1. Establish the Scroll Container
+### 1. Establish the scroll container
 
 The scroll container must be declared as a scroll-state query container.
 
@@ -25,7 +25,7 @@ The scroll container must be declared as a scroll-state query container.
 }
 ```
 
-### 2. Style the Floating Element
+### 2. Style the floating element
 
 Place the element inside the container and style it. By default, it should be hidden.
 
@@ -46,7 +46,7 @@ Place the element inside the container and style it. By default, it should be hi
 > [!IMPORTANT]
 > Sticky or floating elements hover above the scrollable content. Ensure that the main content has sufficient bottom padding or margin so that the last few elements are not permanently covered by the button when the user scrolls completely to the bottom.
 
-### 3. Respond to the Scroll State
+### 3. Respond to the scroll state
 
 Use the `@container` rule with the `scroll-state` function. To check if the user has scrolled down, check if the container is scrollable to the top.
 
@@ -61,7 +61,7 @@ Use the `@container` rule with the `scroll-state` function. To check if the user
 }
 ```
 
-### 4. Manage Focus and Scroll Container Semantics
+### 4. Manage focus and scroll container semantics
 
 When hiding elements that are dependent on scroll position, account for loss of focus when the control disappears. For example, if someone is focused on a "Back to Top" control and uses `Page Up` or `Home` to scroll the container in the background without activating the control directly, the control becomes hidden (`visibility: hidden`) at the top of the scrollable region and focus would otherwise reset to the `<body>` element. Listen for `focusout` and move focus to the scrollable region when the hidden control loses focus without transferring focus to another element:
 
@@ -70,7 +70,7 @@ When hiding elements that are dependent on scroll position, account for loss of 
 
 {{ BASELINE_STATUS("container-scroll-state-queries") }}
 
-### Basic Fallback
+### Basic fallback
 If `container-scroll-state-queries` is not supported, the floating element will remain invisible because of the default `visibility: hidden`. To ensure functionality, you can choose to make the element always visible in unsupported browsers.
 
 ```css
@@ -97,7 +97,7 @@ If `container-scroll-state-queries` is not supported, the floating element will 
 }
 ```
 
-### Advanced Fallback (Intersection Observer)
+### Advanced fallback (Intersection Observer)
 If dynamic visibility is required, use an `IntersectionObserver` to toggle a class when a sentinel element at the top of the scroller goes out of view.
 
 ```html

@@ -11,7 +11,7 @@ guides:
   - menu
 ---
 
-# Context Menu
+# Context menu
 
 A context menu provides quick access to actions related to a specific item or region. In a list of items, they are triggered by a single button. They can also be a secondary interaction, triggered by right-clicking or (in some cases) long-pressing, and allow the primary click or touch action to remain dedicated to tasks like selection, navigation, or drag-and-drop.
 
@@ -52,7 +52,7 @@ Use CSS Anchor Positioning to align the popover to its anchor while also prevent
 }
 ```
 
-### 2. Method A: Right-Click Trigger (Cursor-Anchored)
+### 2. Method A: Right-click trigger (cursor-anchored)
 
 To position the menu exactly at the cursor, use an invisible anchor element placed with JavaScript when the user right-clicks. On some platforms (though notably not iOS Safari) this may also be triggered with a long press, but that is not a universal behavior. Put this element inside the element that triggers the context menu, immediately before the visible button.
 
@@ -106,7 +106,7 @@ card.addEventListener('pointerup', (e) => {
 });
 ```
 
-### 3. Method B: Visible Menu Button (Element-Anchored)
+### 3. Method B: Visible menu button (element-anchored)
 
 For touch users or general discovery, add a visible button that toggles the same popover. Use the `command` and `commandfor` attributes for a declarative approach. Place the popover element immediately after this `<button>`. 
 
@@ -148,7 +148,7 @@ popover.addEventListener('beforetoggle', (event)=>{
 
 {{ FEATURE_FALLBACKS("popover") }}
 
-### Fallback for Invoker Commands
+### Fallback for invoker commands
 
 {{ BASELINE_STATUS("invoker-commands") }}
 
@@ -163,7 +163,7 @@ If your Baseline target does not support Invoker Commands, use `popovertarget`.
 </button>
 ```
 
-### Fallback for Anchor Positioning and ToggleEvent source
+### Fallback for anchor positioning and ToggleEvent source
 
 {{ BASELINE_STATUS("anchor-positioning") }}
 

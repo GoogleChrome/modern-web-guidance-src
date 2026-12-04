@@ -9,7 +9,7 @@ guides:
   - css-layout
 ---
 
-# Spatial Navigation (Directional Keypad Focus)
+# Spatial navigation (directional keypad focus)
 
 Directional focus navigation (using arrow keys or D-Pads) enables keyboard-only and alternative-input users to navigate interactive items based on their visual 2D layout. It is highly beneficial for spatial user interfaces (such as media rails, dashboard panels, or nested catalogs), but it must be implemented carefully to avoid breaking native browser behaviors like viewport scrolling.
 
@@ -17,7 +17,7 @@ This guide covers building performant, accessible 2D directional navigation insi
 
 ---
 
-### Core Architectural Principles
+### Core architectural principles
 
 When implementing custom arrow-key spatial focus, adhere to these foundational rules:
 
@@ -28,7 +28,7 @@ When implementing custom arrow-key spatial focus, adhere to these foundational r
 
 ---
 
-### Accessible Focus Management
+### Accessible focus management
 
 The spatial container must expose a single tab stop to sequential Page Tab navigation. Inside the widget, manage keyboard focus using the **Roving Tabindex Pattern**:
 * The active item has `tabindex="0"`.
@@ -46,7 +46,7 @@ Roving tabindex only works with screen readers when the container and items have
 
 ---
 
-### Visual Candidate Selection
+### Visual candidate selection
 
 In asymmetrical, wrapped, or grid layouts, index-based mapping fails. Instead, derive candidates from the live visual geometry for the current keypress:
 
@@ -61,7 +61,7 @@ The exact implementation can vary, but keep the direction test edge-based and ap
 
 ---
 
-### Keypress Integration & Scroll Cooperation
+### Keypress integration & scroll cooperation
 
 Your event router must prevent standard viewport scrolling **only** when a valid spatial focus transition occurs:
 

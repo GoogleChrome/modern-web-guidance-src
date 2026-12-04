@@ -9,7 +9,7 @@ web-feature-ids:
   - registered-custom-properties
 ---
 
-# Gradient Borders
+# Gradient borders
 
 ## Implementation notes for guide authors
 

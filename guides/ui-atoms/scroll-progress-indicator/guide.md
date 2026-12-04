@@ -5,7 +5,7 @@ web-feature-ids:
   - scroll-driven-animations
 ---
 
-# Build a Scroll Progress Indicator
+# Build a scroll progress indicator
 
 A scroll progress indicator is a common user interface pattern that visually communicates the user's progress through a scrollable document or container. As the user scrolls, a visual element updates to reflect their position, providing a clear and intuitive sense of how much content has been viewed and how much remains.
 
@@ -84,7 +84,7 @@ This code grows the `#progress` element on scroll using a named scroll-timeline,
 }
 ```
 
-## Best Practices
+## Best practices
 
 When using scroll-driven animations, it's important to follow a few best practices to ensure a smooth and accessible experience:
 

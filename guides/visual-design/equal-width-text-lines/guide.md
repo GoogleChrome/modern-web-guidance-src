@@ -7,7 +7,7 @@ web-feature-ids:
   - text-box
 ---
 
-# Equal-Width Text Lines
+# Equal-width text lines
 
 Poster-style lockups where each line is scaled so it spans the container's full width can create visually striking headings.
 Using `text-fit`, the browser scales each line during layout, so it stays correct on resize, copy changes, and font load.

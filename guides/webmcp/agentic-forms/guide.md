@@ -5,13 +5,13 @@ web-feature-ids:
   - declarative-webmcp
 ---
 
-# Agentic Forms
+# Agentic forms
 
 The Declarative API transforms standard HTML `<form>` elements into WebMCP tools via attributes. The browser synthesizes a JSON Schema from the form inputs and handles agent interactions.
 
 **Angular Signal Forms:** **DO NOT** add `toolname`/`tooldescription` to forms built with `form()` from `@angular/forms/signals`. Instead, add `provideExperimentalWebMcpForms()` to the app providers and pass the `experimentalWebMcpTool: { name, description }` option to `form()`. Angular then registers the form through the Imperative API, building the schema from the signal model and wiring it to validation and submission. Using both approaches registers the same form twice.
 
-## Form Attributes
+## Form attributes
 
 *   `toolname`: Unique name for the tool.
 *   `tooldescription`: What the tool does and when an agent should use it. Do not list the form's fields, options, or limits: the browser already includes them in the schema it builds from the form controls.
@@ -36,7 +36,7 @@ The Declarative API transforms standard HTML `<form>` elements into WebMCP tools
 </form>
 ```
 
-## Handling Submissions in JavaScript
+## Handling submissions in JavaScript
 
 When an agent submits the form, the `SubmitEvent` includes `agentInvoked` (boolean) and `respondWith(promise)`.
 
@@ -69,7 +69,7 @@ document.querySelector('form').addEventListener('submit', (event) => {
 });
 ```
 
-## Lifecycle Events
+## Lifecycle events
 
 `document.modelContext` emits events when agents start or stop interacting with a tool: `toolactivated` fires when tool execution starts, and `toolcancel` fires when it is canceled.
 
@@ -90,7 +90,7 @@ targetFor('toolcancel', ({ toolName }) => {
 });
 ```
 
-## Visual Feedback (CSS)
+## Visual feedback (CSS)
 
 Use pseudo-classes to highlight forms when an agent interacts with them:
 
@@ -109,7 +109,7 @@ button:tool-submit-active {
 }
 ```
 
-## Form Suitability (When to Avoid)
+## Form suitability (when to avoid)
 
 The Declarative API is best for self-contained, standard forms. It is a poor choice in these scenarios:
 

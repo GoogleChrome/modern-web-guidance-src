@@ -6,13 +6,13 @@ web-feature-ids:
   - transition-behavior
 ---
 
-# Animate Element Entry and Exit
+# Animate element entry and exit
 
 In the past, CSS transitions could not animate elements when they were first added to the DOM or when their `display` property changed from `none`. The `@starting-style` at-rule and `transition-behavior: allow-discrete` provide a declarative way to create smooth entry and exit animations.
 
 ## Implementation
 
-### 1. Animating `display: none` Toggles
+### 1. Animating `display: none` toggles
 
 To animate an element when toggling its visibility via an attribute (e.g., `hidden` with `display: none`):
 
@@ -70,7 +70,7 @@ To animate an element when toggling its visibility via an attribute (e.g., `hidd
 }
 ```
 
-### 2. Animating DOM Insertion and Removal
+### 2. Animating DOM insertion and removal
 
 For elements added via `appendChild()` or removed via `remove()`:
 
@@ -96,7 +96,7 @@ if (animations.length > 0) {
 element.remove();
 ```
 
-## Constraints & Accessibility
+## Constraints & accessibility
 
 - **MANDATORY**: Use `transition-behavior: allow-discrete` when transitioning `display`. Without it, the element will instantly disappear during exit.
 - **DO NOT** use `allow-discrete` in the `transition` shorthand — it will make older browsers ignore the entire `transition` declaration. Except in use cases where that is desirable, use a separate `transition-behavior: allow-discrete` declaration.

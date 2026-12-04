@@ -51,7 +51,7 @@ You do not need to include an additional link to the content inside of the hover
 > [!IMPORTANT]
 > Only use hovercards to provide supplemental information (e.g. a preview of information that can otherwise be obtained by clicking on the link), never information that is not available in any other way.
 
-## 2. Positioning with Anchor Positioning
+## 2. Positioning with anchor positioning
 
 Position the hovercard relative to its trigger using **CSS Anchor Positioning**. When using `interestfor`, the trigger becomes an implicit anchor for the popover.
 
@@ -103,7 +103,7 @@ Use `@starting-style` to define the entry animation and `transition-behavior: al
 }
 ```
 
-## 4. OPTIONAL: Seamlessly morphing to the next page
+## 4. Optional: Seamlessly morphing to the next page
 
 You can optionally use **Cross-Document View Transitions** to create a seamless "morph" animation between the hovercard and the destination page. See {{ GUIDE_REF("consistent-cross-document-transitions") }} for guidance on implementation.
 
@@ -199,7 +199,7 @@ The `@oddbird/popover-polyfill` package does not polyfill `popover="hint"` in br
 
 {{ FEATURE("anchor-positioning", "popover-fallbacks") }}
 
-### Fallbacks & browser support for Cross-document view transitions
+### Fallbacks & browser support for cross-document view transitions
 
 {{ BASELINE_STATUS("cross-document-view-transitions") }}
 

@@ -5,7 +5,7 @@ web-feature-ids:
   - container-queries
 ---
 
-# Fluid Scaling
+# Fluid scaling
 
 ## Overview
 

@@ -7,7 +7,7 @@ web-feature-ids:
   - prefers-reduced-motion
 ---
 
-# Anchor Positioning Tab Underline
+# Anchor positioning tab underline
 
 In a tab menu, provide a visual indicator showing users which tab is active by underlining the active tab item. With anchor positioning, you can create a smooth animation between the positions of the underline as the active tab changes. This does not work when changing the active tab loads a new web page.
 

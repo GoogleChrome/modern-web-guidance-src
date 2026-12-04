@@ -6,7 +6,7 @@ web-feature-ids:
   - interpolate-size
 ---
 
-# Animate to Intrinsic Sizes
+# Animate to intrinsic sizes
 
 Animating elements to dynamic sizes like `block-size: auto` or `inline-size: max-content` has historically required JavaScript or fragile "max-height" hacks. The `interpolate-size` property and `calc-size()` function allow the browser to natively interpolate between fixed lengths and intrinsic sizing keywords.
 
@@ -17,7 +17,7 @@ Animating elements to dynamic sizes like `block-size: auto` or `inline-size: max
 3.  **Use intrinsic keywords**: Change the sizing property to a supported intrinsic keyword—`auto`, `min-content`, `max-content`, `fit-content`, or (for flex-basis) `content`—during an interaction (e.g., `:hover` or a state class).
 4.  **Perform calculations (Optional)**: Use `calc-size()` if you need to perform math on an intrinsic size (e.g., `auto + 2rem`). `calc-size()` also supports the `any` keyword for basis-agnostic calculations.
 
-## Example: Generic Expansion Pattern
+## Example: Generic expansion pattern
 
 You can apply this pattern to any container (like a "Show More" section or a navigation menu) to transition between a restricted height and the element's natural size.
 
@@ -43,7 +43,7 @@ You can apply this pattern to any container (like a "Show More" section or a nav
 }
 ```
 
-## Example: Calculated Intrinsic Inline-Size
+## Example: Calculated intrinsic inline-size
 
 ```css
 .badge {
@@ -60,7 +60,7 @@ You can apply this pattern to any container (like a "Show More" section or a nav
 }
 ```
 
-## Example: Transition from Intrinsic to Fixed
+## Example: Transition from intrinsic to fixed
 
 You can also animate in the opposite direction—starting from a natural size and collapsing to a specific length. This is useful for "dismissible" components.
 

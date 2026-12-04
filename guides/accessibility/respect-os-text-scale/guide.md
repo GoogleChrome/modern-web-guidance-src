@@ -5,7 +5,7 @@ web-feature-ids:
   - meta-text-scale
 ---
 
-# Respect Operating System Text Scale
+# Respect operating system text scale
 
 ## Overview
 
@@ -15,7 +15,7 @@ Instead of keeping your page static or relying on custom, fragile JavaScript lay
 
 ## Implementation
 
-### 1. Opt Into OS Text Scaling
+### 1. Opt into OS text scaling
 
 Place the `<meta name="text-scale">` element inside your document's `<head>`. This signals to supporting browsers that your layout is modern, adaptive, and safe to scale:
 
@@ -31,7 +31,7 @@ Place the `<meta name="text-scale">` element inside your document's `<head>`. Th
 </head>
 ```
 
-### 2. Use Relative Typography & Spacing
+### 2. Use relative typography & spacing
 
 Define font sizes using relative units (`rem` or `em`) rather than fixed pixels (`px`). Use unitless values for line heights so they scale proportionally with each element's computed font size.
 
@@ -53,7 +53,7 @@ h1 {
 
 Set the base text size on `body` only when the design needs a size different from the inherited browser default; otherwise, let it inherit. Set sizes on specific elements, such as headings, with relative units such as `rem` or `em`. Use `rem` for a size relative to the root font size, and `em` when the size should depend on the parent element's font size. Do not set a custom font size on `:root` or `html`.
 
-#### Fluid Typography
+#### Fluid typography
 
 Fluid typography MAY use viewport-relative units such as `vw`, provided that font sizes also include a font-relative component such as `rem` or `em`. For more fluid-scaling techniques, including container query units and `clamp()`, see {{ GUIDE_REF("fluid-scaling") }}.
 
@@ -76,13 +76,13 @@ Instead, combine a font-relative value with viewport-relative scaling and use re
 
 Test that text can be resized to at least 200% of its default size without loss of content or functionality. For fluid typography, a useful rule of thumb is to keep the maximum font size no more than 2.5 times the minimum. Also test reflow at a 320 CSS-pixel viewport width (equivalent to 400% zoom from a 1280 CSS-pixel-wide viewport); content MUST remain available without two-dimensional scrolling, except where essential.
 
-### 3. Use Scalable Responsive Breakpoints
+### 3. Use scalable responsive breakpoints
 
 Responsive breakpoints MUST NOT assume that text will remain at its default size. Where a breakpoint is intended to respond to available space for text, prefer content-driven layouts, container queries, or `em`-based media queries rather than fixed pixel thresholds.
 
 Test responsive layouts with operating system text scaling and browser zoom enabled. Text MUST remain readable and content MUST remain visible without overlap, clipping, or horizontal scrolling.
 
-### 4. Ensure Content Wrapping & Flexible Heights
+### 4. Ensure content wrapping & flexible heights
 
 When text scales up, elements require more vertical and horizontal space to prevent truncation or overlap. To keep your components robust, design your layouts to expand dynamically around the content rather than forcing rigid coordinates:
 
@@ -101,7 +101,7 @@ When text scales up, elements require more vertical and horizontal space to prev
 }
 ```
 
-### 5. DO NOT Override the Root Font Size
+### 5. Do not override the root font size
 
 When opting in via the `<meta name="text-scale" content="scale">` element, **DO NOT** explicitly set the root `font-size` in your stylesheet. This includes declarations on either `:root` or `html`, and applies to absolute units, relative units, and calculated values.
 
@@ -125,7 +125,7 @@ Do not combine the `<meta name="text-scale" content="scale">` opt-in with `env(p
 
 Leave the root font size to the browser. The browser handles the operating system text scale automatically and applies it to content sized relative to the root font size.
 
-## Fallback Strategies
+## Fallback strategies
 
 {{ BASELINE_STATUS("meta-text-scale") }}
 

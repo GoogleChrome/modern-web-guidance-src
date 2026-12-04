@@ -6,7 +6,7 @@ web-feature-ids:
   - text-wrap-pretty
 ---
 
-# Improve Text Layout and Legibility
+# Improve text layout and legibility
 
 The layout of text, particularly at the ends of lines and ends of paragraphs, can impact the legibility and aesthetic appeal of a page. CSS provides several text wrapping options that can improve specific use cases.
 
@@ -26,7 +26,7 @@ For `text-wrap: pretty`, select elements potentially containing long runs of tex
   - `<li>`
   - Any other element potentially containing long runs of text.
 
-#### Choosing the Right Wrapping Method
+#### Choosing the right wrapping method
 
 | Criteria | `text-wrap: balance` | `text-wrap: pretty` | `text-wrap: wrap` (Default) |
 | :--- | :--- | :--- | :--- |
@@ -57,7 +57,7 @@ p, blockquote, li, .pretty-text {
 }
 ```
 
-### Critical Constraints and Performance
+### Critical constraints and performance
 
 #### text-wrap: balance
 

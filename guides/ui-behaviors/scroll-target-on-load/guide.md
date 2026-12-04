@@ -11,14 +11,14 @@ web-feature-ids:
 
 The CSS property `scroll-initial-target` offers a declarative, CSS-only way to bring a specific descendant element into the visible area of its scroll container as soon as that container is rendered. Previously, developers relied on JavaScript (`Element.scrollIntoView()`) or URL fragment identifiers (`#item-id`), both of which have limitations and are tricky to implement.
 
-## How to Implement
+## How to implement
 
 To implement this successfully:
 
 1. **Ensure a scroll container:** The target element must be inside a scroll container (an element with overflow that allows scrolling, such as `overflow: auto`). This can be any ancestor element, including the root `<html>` element.
 2. **Target the Item:** Apply `scroll-initial-target: nearest` to the specific descendant element you want to bring into view.
 
-## Example Code: Vertical Media Feed
+## Example code: Vertical media feed
 
 In this example, a feed starts scrolled to a specific "featured" item rather than the very top of the list.
 
@@ -31,7 +31,7 @@ In this example, a feed starts scrolled to a specific "featured" item rather tha
 }
 ```
 
-## Strategic Implementation & Best Practices
+## Strategic implementation & best practices
 
 - **DO** use `scroll-initial-target` for "middle-start" experiences, such as a calendar starting on the current day or a gallery starting on a specific image.
 - **DO NOT** confuse this with accessibility focus. This property only moves the **visual** viewport; it does not move the keyboard focus. You must manually manage `element.focus()` if the target is intended to be the starting point for keyboard users.
@@ -51,7 +51,7 @@ Choose the focus pattern that matches the component's semantics:
 
 If the prioritized content is not the expected starting point (for example, an older pinned message rather than the latest message in a chat thread), indicate why it is shown first using visible or accessible text—such as a "Pinned message" label rather than an unlabeled pin icon alone.
 
-## Fallback Strategy
+## Fallback strategy
 
 {{ BASELINE_STATUS("scroll-initial-target") }}
 

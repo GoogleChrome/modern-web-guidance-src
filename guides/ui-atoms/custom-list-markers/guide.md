@@ -10,7 +10,7 @@ web-feature-ids:
   - symbols-function
 ---
 
-# Custom List Markers
+# Custom list markers
 
 ## Notes for guide authors
 

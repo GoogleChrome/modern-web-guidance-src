@@ -1,4 +1,4 @@
-# User Pseudos (`:user-valid` / `:user-invalid`)
+# User pseudos (`:user-valid` / `:user-invalid`)
 
 ## Keep `aria-invalid` in sync { #aria-invalid }
 
@@ -125,7 +125,7 @@ Hide the live region with the `.visually-hidden` utility:
 
 ## Fallbacks
 
-### CSS for Fallback
+### CSS for fallback
 
 ```css
 /* Applies to every field that can be invalid (input, select, textarea). :is() keeps the
@@ -141,7 +141,7 @@ Hide the live region with the `.visually-hidden` utility:
 }
 ```
 
-### JavaScript Fallback
+### JavaScript fallback
 
 Use a reusable utility that tracks interaction state using a `WeakMap`. This avoids polluting the DOM with "dirty" classes or data attributes.
 

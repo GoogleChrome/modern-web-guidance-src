@@ -7,13 +7,13 @@ web-feature-ids:
   - navigation
 ---
 
-# Cross-Document Transitions
+# Cross-document transitions
 
 Cross-document view transitions allow you to create smooth, app-like transitions between different pages of a Multi-Page Application (MPA). By default, the browser performs a cross-fade, but you can customize this to match your site's aesthetic.
 
-### Implementation Steps
+### Implementation steps
 
-#### 1. Opt-in to Cross-Document View Transitions
+#### 1. Opt-in to cross-document view transitions
 
 Both the source and destination pages must opt-in to view transitions for the browser to trigger them on navigation.
 
@@ -28,7 +28,7 @@ Both the source and destination pages must opt-in to view transitions for the br
 }
 ```
 
-#### 2. Customize Transition Animations (Optional)
+#### 2. Customize transition animations (optional)
 
 You can target the old and new states of the transition using pseudo-elements to create effects like slides or reveals.
 
@@ -54,7 +54,7 @@ You can target the old and new states of the transition using pseudo-elements to
 }
 ```
 
-#### 3. Create Directional Transitions (Optional)
+#### 3. Create directional transitions (optional)
 
 You may want different transition effects depending on the pages you are navigating between. For instance, when navigating from a home page to a contact page, you may want the effect of new content coming from the right. When navigating back to the home page, it wouldn't make sense to have the same effect. 
 

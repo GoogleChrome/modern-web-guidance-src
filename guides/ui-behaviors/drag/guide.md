@@ -7,7 +7,7 @@ web-feature-ids:
   - user-select
 ---
 
-# Build a Draggable Element
+# Build a draggable element
 
 Add dragging to an existing floating element such as a panel, palette, toolbar, inspector, or dialog. Dragging does not determine how the element is displayed, dismissed, stacked, or focused.
 

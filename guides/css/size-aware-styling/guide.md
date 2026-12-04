@@ -5,7 +5,7 @@ web-feature-ids:
   - container-queries
 ---
 
-# Size Aware Styling
+# Size aware styling
 
 ## Overview
 

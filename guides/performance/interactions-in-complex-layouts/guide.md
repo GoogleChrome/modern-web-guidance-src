@@ -5,7 +5,7 @@ web-feature-ids:
   - content-visibility
 ---
 
-# Optimizing Interactions in Complex Layouts
+# Optimizing interactions in complex layouts
 
 Maintain high frame rates (60FPS) and eliminate interaction latency during drag-and-drop or heavy mutations in complex, multi-column layouts like Kanban boards or massive data grids.
 
@@ -15,7 +15,7 @@ In complex layouts, performing a minor change to a single item—such as draggin
 
 By applying `content-visibility: auto` to self-contained layout regions (like columns in a Kanban board), you can isolate rendering work.
 
-### Mechanism for On-Screen Elements
+### Mechanism for on-screen elements
 
 It is important to understand how `content-visibility: auto` benefits elements that are **already visible on the screen**:
 
@@ -25,7 +25,7 @@ It is important to understand how `content-visibility: auto` benefits elements t
 
 ## Implementation
 
-### 1. Identify Containment Regions
+### 1. Identify containment regions
 
 Apply `content-visibility: auto` to large, self-contained containers that represent isolated layout units (e.g., grid columns, board lists).
 
@@ -50,7 +50,7 @@ Apply `content-visibility: auto` to large, self-contained containers that repres
 }
 ```
 
-### 2. Manage Interactions
+### 2. Manage interactions
 
 Ensure that interactions occurring inside the column benefit from the containment.
 

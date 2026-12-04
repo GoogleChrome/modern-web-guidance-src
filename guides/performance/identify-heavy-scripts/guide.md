@@ -61,7 +61,7 @@ const observer = new PerformanceObserver(list => {
 observer.observe({type: 'long-animation-frame', buffered: true});
 ```
 
-## Best Practices
+## Best practices
 
 - **DO** prefer the Long Animation Frames API over alternatives like the JS Self-Profiling API, which carries higher runtime overhead.
 - **DO** summarize the key information as the Long Animation Frames API contains a lot of detail.

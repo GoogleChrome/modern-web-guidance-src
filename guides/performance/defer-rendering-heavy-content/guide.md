@@ -82,7 +82,7 @@ The `contain-intrinsic-size` CSS shorthand property acts as a placeholder dimens
 
 Because `content-visibility: hidden` excludes the element and its children from the accessibility tree and find-in-page search, **DO NOT** use it if the content must remain discoverable while hidden. If you need hidden content to remain searchable via native Find-in-page, use `hidden="until-found"` as described in {{ GUIDE_REF("search-hidden-content") }}.
 
-## Best Practices
+## Best practices
 
 - **DO** use `contain-intrinsic-size` with `content-visibility: auto`. Failure to do so forces height recalculations on scroll, causing viewport layout jumping or visual glitches.
 - **DO NOT** apply `content-visibility: auto` to elements inside the initial fold viewport, as this delays critical page rendering.

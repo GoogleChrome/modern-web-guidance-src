@@ -5,7 +5,7 @@ web-feature-ids:
   - customizable-select
 ---
 
-# Custom Select Picker Layouts
+# Custom select picker layouts
 
 The CSS property `appearance: base-select` unlocks the ability to style a `<select>` element and its picker (via `::picker(select)`) like regular HTML elements.
 Combined with modern CSS layout techniques like Grid or Flexbox, you can break away from the traditional stacked vertical list and create a rich visual experience without custom JS.
@@ -13,9 +13,9 @@ For example, you can use `display: grid` to style the options as a 2D grid of ca
 
 This is ideal for color pickers, emoji selectors, or product variants where a rich visual menu is more effective than a list.
 
-## How to Implement
+## How to implement
 
-### 1. Activate Base Styling
+### 1. Activate base styling
 
 Apply `appearance: base-select` to both the `<select>` element and its internal picker pseudo-element `select::picker(select)`:
 
@@ -28,7 +28,7 @@ select.grid-picker {
 
 ```
 
-### 2. Style the Picker Container
+### 2. Style the picker container
 
 Target `select:open::picker(select)` and apply `display: grid` (or `display: flex`).
 Define columns and gaps as you would for any container.
@@ -43,7 +43,7 @@ select.grid-picker:open::picker(select) {
 
 IMPORTANT: The `:open` is necessary. If you style `select::picker(select)`, it will make the picker visible even when the select is closed!
 
-### 3. Style the Options
+### 3. Style the options
 
 Target the `<option>` elements to style them as grid items or cards.
 You can add images, SVGs, or complex layouts inside them.
@@ -146,6 +146,6 @@ Otherwise, it may be ultimately necessary to switch to a custom solution using t
 
 Ensure that the focus indicator when moving through the options has a contrast of at least 3:1 with the background color or adjacent color.
 
-## Fallback Strategy
+## Fallback strategy
 
 {{ FEATURE_FALLBACKS("customizable-select") }}

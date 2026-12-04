@@ -6,7 +6,7 @@ web-feature-ids:
   - overflow-clip-margin
 ---
 
-# Overflow Clipping Control
+# Overflow clipping control
 
 While `overflow: hidden` is a "blunt instrument" that almost always clips content strictly at the padding-box, `overflow: clip` combined with `overflow-clip-margin` provides the "scalpel" for fine-grained layout control across block containers.
 
@@ -14,7 +14,7 @@ Specify exactly where clipping occurs with `overflow: clip` and `overflow-clip-m
 
 Replaced elements (`<img>`, `<video>`, `<canvas>`, etc.) default to `overflow: clip` and `overflow-clip-margin: content-box`, giving you control to cleanly contain images that use `object-fit` or `border-radius`. 
 
-## How to Implement
+## How to implement
 
 1. **Apply `overflow: clip`**: Ensure the target element has `overflow: clip` enabled. Setting `overflow: clip` is **mandatory** on block layout containers for `overflow-clip-margin` to take effect. If `overflow` is set to `hidden`, `auto`, or `scroll`, the `overflow-clip-margin` property is ignored by the browser. `overflow: clip` prevents all scrolling (both user-initiated and programmatic via JavaScript).
 2. **Align to a Box-Edge**: Use keywords to precisely align the clipping boundary to inner box-model edges:
@@ -24,11 +24,11 @@ Replaced elements (`<img>`, `<video>`, `<canvas>`, etc.) default to `overflow: c
 3. **Define a Specified Offset (The Bleed)**: Provide a length value (e.g., `15px` or `5px`) to create a safety zone before cutting pixels. This allows prominent child element shadows to render unclipped past the boundary edge without expanding layout geometry.
 4. **Combine Box-Edge and Offset**: Specify both a box edge and a length offset simultaneously (e.g., `content-box 15px`) to offset from a specific box edge.
 
-## Example Code
+## Example code
 
 The following examples demonstrate dynamic container layout controls, showcasing automated inner content curve nested framing and child element shadow protection alongside progressive enhancement fallbacks.
 
-### Block Containers: Nested Rounded Curves
+### Block containers: Nested rounded curves
 
 * Apply `overflow-clip-margin: content-box` to a parent container with rounded corners and custom padding.
 * Apply similar rounded corners on inner child media and footer components along the concentric inner content box boundary, solving awkward nesting curves without custom `calc()` logic.
@@ -66,7 +66,7 @@ The following examples demonstrate dynamic container layout controls, showcasing
 }
 ```
 
-### Block Containers: Child Element Shadow Bleed
+### Block containers: Child element shadow bleed
 
 * Apply `overflow: clip` and define an extended `overflow-clip-margin` length offset to create a visible safety zone permitting the child's shadow to render unclipped outside the parent container without altering layout geometry. Without this, the child's shadow is clipped at the parent's boundary.
 
@@ -104,14 +104,14 @@ The following examples demonstrate dynamic container layout controls, showcasing
 }
 ```
 
-## Strategic Implementation & Best Practices
+## Strategic implementation & best practices
 
 - **DO** apply `overflow: clip` on target elements when utilizing `overflow-clip-margin`, as setting `overflow` strictly to `clip` is **mandatory** on standard block layout containers to activate custom or inner curved clip margins.
 - **DO** set `overflow-clip-margin: content-box` on padded containers with rounded corners to automatically clip unrounded internal child elements into mathematically perfect nested border curves without manual padding subtraction logic.
 - **DO** configure `overflow-clip-margin` with a specified length offset when applying external visual effects (like `filter: drop-shadow()`) to prevent sharp bounding box truncation without altering or expanding layout geometry.
 - **DO NOT** apply `overflow: clip` if the container requires programmatic scroll manipulation via JavaScript or serves as the immediate layout context for `position: sticky` elements, as `clip` completely disables scrolling.
 
-## Fallback Strategies
+## Fallback strategies
 
 {{ BASELINE_STATUS("overflow-clip") }}
 {{ BASELINE_STATUS("overflow-clip-margin") }}
@@ -120,7 +120,7 @@ For target environments lacking native support for `overflow: clip` or `overflow
 - Fallback to `overflow: hidden` as the base experience to guarantee core boundaries are maintained.
 - Fallback to `overflow: visible` on elements where drop-shadows or external corner badges must not be truncated.
 
-### Complete Progressive Enhancement Fallback Implementation
+### Complete progressive enhancement fallback implementation
 
 ```html
 <!-- 1. Nested rounded edges fallback -->

@@ -13,7 +13,7 @@ guides:
   - move-dom-element-without-losing-state
 ---
 
-# Sortable Table
+# Sortable table
 
 Use this pattern to let users sort a data table by clicking its column headers. Start from a complete, semantic `<table>` that is readable without JavaScript, then enhance it.
 

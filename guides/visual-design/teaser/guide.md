@@ -40,7 +40,7 @@ A mask or blur only changes how the content is painted. The content is still in 
 - If CSS cuts the excerpt off instead of the markup, limit it with `max-block-size` and `overflow: clip`, so the teaser does not become a scroll container. The same mask applies.
 - For vertical writing modes, point the gradient in the block direction (`to left` for `vertical-rl`, `to right` for `vertical-lr`). Do not repeat the entire gradient; instead set a CSS variable with the direction.
 
-## Optional: blur the end of the faded text
+## Optional: Blur the end of the faded text
 
 Draw the blur with a pseudo-element over the end of the teaser. A mask on the pseudo-element ramps the blur in gradually, so there is no visible line where it starts.
 

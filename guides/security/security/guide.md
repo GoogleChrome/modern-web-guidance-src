@@ -5,36 +5,36 @@ web-feature-ids:
   - document-isolation-policy
 ---
 
-# Web Security
+# Web security
 
 Guidelines for implementing preventative security measures on the web safely and incrementally.
 
 **NOTE**: This skill covers standard web platform defenses, focusing mostly on the browser. Applications still require comprehensive server-side security, authorization models, and input validation.
 
-## Table of Contents
+## Table of contents
 
 - When to apply this skill
-- Phase 1: Quick Wins & Obvious Anti-Patterns
-  - 1.1 Secure Contexts
-  - 1.2 Avoid Dangerous DOM Sinks
-  - 1.3 Secure Cookies
-  - 1.4 Clickjacking Protection (Frame-Ancestors & X-Frame-Options)
-  - 1.5 Secure Window Messaging (postMessage)
-  - 1.6 Secure WebSocket Connections
-- Phase 2: Discovery & Data Collection (Prerequisites)
-  - 2.1 Inspect the Application
-  - 2.2 Deploy Report-Only Policies
-  - 2.3 Data Hygiene for Reports
-  - 2.4 Automated Discovery via Browser APIs and DevTools
-- Phase 3: Interpreting Results & Enforcement
+- Phase 1: Quick wins & obvious anti-patterns
+  - 1.1 Secure contexts
+  - 1.2 Avoid dangerous DOM sinks
+  - 1.3 Secure cookies
+  - 1.4 Clickjacking protection (frame-ancestors & X-Frame-Options)
+  - 1.5 Secure window messaging (postMessage)
+  - 1.6 Secure WebSocket connections
+- Phase 2: Discovery & data collection (prerequisites)
+  - 2.1 Inspect the application
+  - 2.2 Deploy report-only policies
+  - 2.3 Data hygiene for reports
+  - 2.4 Automated discovery via browser APIs and DevTools
+- Phase 3: Interpreting results & enforcement
   - Core enforcement
-    - 3.1 Analyzing CSP Reports
+    - 3.1 Analyzing CSP reports
     - 3.2 Enforcing Content Security Policy (CSP)
-    - 3.3 Trusted Types Enforcement
+    - 3.3 Trusted Types enforcement
     - 3.4 Cross-Origin Opener Policy (COOP)
     - 3.5 Cross-Origin Resource Policy (CORP)
-    - 3.6 Cross-Origin Isolation
-    - 3.7 Fetch Metadata (Resource Isolation)
+    - 3.6 Cross-origin isolation
+    - 3.7 Fetch Metadata (resource isolation)
   - Companion policies (deploy in parallel)
     - HTTP Strict Transport Security (HSTS)
     - X-Content-Type-Options
@@ -42,7 +42,7 @@ Guidelines for implementing preventative security measures on the web safely and
     - Permissions Policy
     - Subresource Integrity (SRI)
     - Cross-Origin Resource Sharing (CORS)
-    - Clear-Site-Data (Logout)
+    - Clear-Site-Data (logout)
 
 ## When to apply this skill
 
@@ -54,16 +54,16 @@ The right starting point depends on the application and whether you can update t
 
 **Focusing on Leverage**: While Phase 1 and 2 establish baseline hygiene and violation visibility, Phase 3 core enforcement represents the highest-leverage security work. Specifically, Injection/XSS mitigation through enforced CSP (§3.2) and Trusted Types (§3.3) addresses the largest practical threat, while companion policies and isolation defenses provide important defense-in-depth.
 
-## Phase 1: Quick Wins & Obvious Anti-Patterns
+## Phase 1: Quick wins & obvious anti-patterns
 
 Before attempting to deploy global security policies, focus on code-level hygiene and immediate fixes that do not risk breaking the application.
 
-### 1.1 Secure Contexts
+### 1.1 Secure contexts
 - **DO**: Deliver resources over HTTPS to protect against both passive and active network attackers.
 - **DO**: Serve a header like `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload` to force HTTPS whenever possible.
 - **TIP**: In production rollout, start with a short `max-age` (e.g., 300 seconds) and incrementally increase to 1 year. A misconfigured HSTS with a long max-age can render the site permanently inaccessible until the cache expires in every browser that saw it.
 
-### 1.2 Avoid Dangerous DOM Sinks
+### 1.2 Avoid dangerous DOM sinks
 - **DO**: Prefer `textContent` or `innerText` over `innerHTML` when setting text content.
 - **DO**: Use `setHTML()` (part of the Sanitizer API; see {{ GUIDE_REF("sanitize-untrusted-html") }}) when available to safely insert untrusted HTML without going through `innerHTML`.
 - **DO NOT**: Use `innerHTML` or `setHTMLUnsafe` with untrusted or unsanitized input.
@@ -82,7 +82,7 @@ element.textContent = `Hello, ${untrustedName}!`;
 
 Trusted Types can enforce this pattern at runtime by blocking string assignments to dangerous sinks. Deploying it is a CSP enforcement step with real breakage risk — see §3.3.
 
-### 1.3 Secure Cookies
+### 1.3 Secure cookies
 Ensure session and application cookies are configured securely by default, whether set via `Set-Cookie` headers or framework session configuration (such as Astro or Express session middleware).
 - **DO**: Name first-party session cookies with the `__Host-` prefix (`name: '__Host-session'`) when used by a single domain. This requires `Secure` (`secure: true`), `Path=/` (`path: '/'`), and omitting the `Domain` attribute, protecting against same-site and network attackers.
 - **DO**: Prefer naming cookies with the `__Secure-` prefix when `__Host-` isn't appropriate. This requires the `Secure` attribute, and protects against network attackers.
@@ -95,7 +95,7 @@ Set-Cookie: __Host-session_id=value; SameSite=Lax; HttpOnly; Secure; Path=/
 Set-Cookie: third_party_var=value; SameSite=None; Secure; Partitioned
 ```
 
-### 1.4 Clickjacking Protection (Frame-Ancestors & X-Frame-Options)
+### 1.4 Clickjacking protection (frame-ancestors & X-Frame-Options)
 Clickjacking protection is easy to deploy, carries extremely low risk of breaking legitimate functionality, and provides immediate defense against malicious UI redressing. Choose the policy tier that matches your framing requirements:
 - **DO (Default — no framing needed)**: Set `Content-Security-Policy: frame-ancestors 'none'` alongside `X-Frame-Options: DENY` when your pages never need to be embedded in an iframe.
 - **DO (Same-origin framing only)**: Set `Content-Security-Policy: frame-ancestors 'self'` alongside `X-Frame-Options: SAMEORIGIN` when your application embeds its own pages in same-origin iframes.
@@ -115,7 +115,7 @@ X-Frame-Options: SAMEORIGIN
 Content-Security-Policy: frame-ancestors 'self' https://trusted-partner.com;
 ```
 
-### 1.5 Secure Window Messaging (postMessage)
+### 1.5 Secure window messaging (postMessage)
 If your application communicates with other origins using `window.postMessage`, you must strictly validate the sender and receiver.
 - **DO**: Always validate the `event.origin` of incoming messages on the receiver side using strict equality against a list of trusted origins (or use the `Origin` API when comparing against URLs/elements, checking schemeful same-site relationships, or distinguishing opaque sandboxed iframe origins; see {{ GUIDE_REF("validate-origins") }}). Do **not** trust wildcards (`*`), substring checks, or unverified payloads.
 - **DO**: Always specify a target origin (rather than the wildcard `*`) when calling `postMessage` to send sensitive data, ensuring only the intended origin can receive it.
@@ -135,7 +135,7 @@ window.addEventListener('message', (event) => {
 targetWindow.postMessage({ action: 'update' }, 'https://trusted-origin.com');
 ```
 
-### 1.6 Secure WebSocket Connections
+### 1.6 Secure WebSocket connections
 Browsers do **not** enforce CORS on WebSocket handshakes and still attach eligible cookies to upgrade requests (including `SameSite=Lax` and `SameSite=Strict` cookies from same-site subdomains or ports, `SameSite=None` cookies cross-site, and unattributed cookies in browsers without `Lax`-by-default), so WebSocket endpoints require explicit server-side `Origin` validation to prevent Cross-Site WebSocket Hijacking (CSWSH).
 - **DO**: Use `wss://` (TLS) for non-local public WebSocket endpoints. Although `https://` Mixed Content blocks public `ws://` connections, `http://` pages and hardcoded `ws://` configurations remain vulnerable; reserve `ws://` for loopback development or explicit Local Network Access exemptions (private IP literals and `.local` mDNS hostnames; see {{ GUIDE_REF("local-network-access") }}).
 - **DO**: Strictly validate the `Origin` header against an explicit allowlist of trusted origins inside the WebSocket handshake handler (for example, an HTTP/1.1 `upgrade` or HTTP/2 Extended `CONNECT` handler), rejecting missing or unexpected origins with HTTP `403` before completing the handshake.
@@ -168,11 +168,11 @@ server.on('upgrade', (req, socket, head) => {
 });
 ```
 
-## Phase 2: Discovery & Data Collection (Prerequisites)
+## Phase 2: Discovery & data collection (prerequisites)
 
 Do not blindly apply strict policies to an existing application. You must first understand the application's constraints by collecting data.
 
-### 2.1 Inspect the Application
+### 2.1 Inspect the application
 Before turning anything on, gather facts:
 - **Grep for existing security headers** in server config, middleware, CDN/edge config, and meta tags: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options`, `X-Content-Type-Options`, `Permissions-Policy`, `Cross-Origin-*`, `Access-Control-*`, `Timing-Allow-Origin`, `Reporting-Endpoints`.
 - **Enumerate inline scripts and styles** in server-rendered templates and static HTML — these will need nonces, hashes, or refactoring.
@@ -183,7 +183,7 @@ Before turning anything on, gather facts:
 - **Identify dynamic dependencies**: Check if third-party scripts are versioned or if they receive silent updates, determining if `SRI` can be used.
 - **Map cross-site integrations**: List all incoming Webhooks, cross-site APIs, or SSO redirect endpoints so `Fetch Metadata` resource isolation policies don't break them.
 
-### 2.2 Deploy Report-Only Policies
+### 2.2 Deploy report-only policies
 Use "Report-Only" headers to identify potential breakages before they happen.
 - **DO**: Use report-only headers to dry-run policies without enforcement. Standard report-only headers include:
   - `Content-Security-Policy-Report-Only` for CSP rules.
@@ -206,14 +206,14 @@ The `'strict-dynamic'`, `https:`, and `'unsafe-inline'` tokens together form a b
 - **Ignore low-volume reports**: If a policy is deployed, a low violation volume often indicates a false positive that can be safely ignored.
 - **Leverage `'report-sample'`**: Always include `'report-sample'` in your `script-src` directives. This instructs the browser to include the first 40 characters of the violating script or inline code snippet in the violation report, which makes debugging much easier.
 
-### 2.3 Data Hygiene for Reports
+### 2.3 Data hygiene for reports
 - **DO NOT**: Include sensitive data (PII, authentication tokens, session identifiers, query strings with secrets) in logs or violation reports. Mask or omit them at the edge before they reach the reporting endpoint.
 
-### 2.4 Automated Discovery via Browser APIs and DevTools
+### 2.4 Automated discovery via browser APIs and DevTools
 - **Reporting API**: Use `Reporting-Endpoints` in combination with report-only headers (e.g., `Content-Security-Policy-Report-Only`, `Document-Policy-Report-Only`) to have the browser automatically post violations to your server.
 - **Browser DevTools**: Use the **Issues Tab** in modern browsers (e.g., Chrome DevTools). It automatically surfaces blocked resources, mixed content, third-party cookie deprecation warnings, and feature policy violations without you having to crawl the codebase manually.
 
-## Phase 3: Interpreting Results & Enforcement
+## Phase 3: Interpreting results & enforcement
 
 After inspecting the application (or collecting report-only data), enforce your security policies. Phase 3 has two tracks that are enforced together:
 
@@ -222,7 +222,7 @@ After inspecting the application (or collecting report-only data), enforce your 
 
 ### Core enforcement
 
-#### 3.1 Analyzing CSP Reports
+#### 3.1 Analyzing CSP reports
 
 When reviewing CSP violation reports, first separate the noise (per §2.2) from legitimate application issues. For violations that appear to be caused by an incompatibility in your application (usually those where the "Sample" or "Blocked URI" seem like legitimate scripts or assets that might be present in your markup):
 - **Code Search**: Search your codebase for the offending script source, URL, or hash to see if it is present in your code, dynamic server templates, or static HTML files.
@@ -294,7 +294,7 @@ For static/cached HTML (SPAs) where a per-response nonce is not possible, use ha
 - Broad scheme or domain allowlists (such as `https:` alone or `script-src https://cdn.example.com` without `'strict-dynamic'`) as the primary `script-src` protection — they are easily bypassed by open redirects, JSONP endpoints, and dependency injection on the allowed origin.
 - Rewriting already-rendered HTML with a regular expression (such as `html.replace(/<script\b.../gi, ...)`) to stamp CSP nonces onto every `<script>` tag — post-processing rendered HTML cannot distinguish developer-authored `<script>` tags from untrusted `<script>` tags introduced via reflected or stored HTML injection, authorizing attacker-injected scripts under `script-src 'nonce-...'`.
 
-#### 3.3 Trusted Types Enforcement
+#### 3.3 Trusted Types enforcement
 Trusted Types enforces source-level guidance at runtime by blocking raw string assignments to dangerous DOM XSS sinks (`innerHTML`, `outerHTML`, `document.write`, `script.src`, `script.textContent`) unless they pass through a named policy.
 
 - **DO**: Enforce Trusted Types in your `Content-Security-Policy` header by including the `require-trusted-types-for 'script'` directive.
@@ -330,7 +330,7 @@ Set CORP explicitly on each response based on whether it should be embeddable in
 - **DO**: Use `same-site` for endpoints utilized across subdomains of the same eTLD+1.
 - **DO**: Provide `cross-origin` exclusively for resources created for generic embedding or widely cached delivery (e.g., static shared assets or public CDNs).
 
-#### 3.6 Cross-Origin Isolation
+#### 3.6 Cross-origin isolation
 
 Highest deployment breakage risk. You only need to deploy this infrastructure if the application requires features relying on `SharedArrayBuffer` (e.g., WebAssembly multi-threading or shared memory architectures). If not required, skip this policy group.
 
@@ -346,7 +346,7 @@ Cross-Origin-Resource-Policy: same-origin
 
 - **DO (Alternative where supported — Document-Isolation-Policy)**: Where supported, you can serve `Document-Isolation-Policy: isolate-and-credentialless` on the document requiring `SharedArrayBuffer` to isolate at the document level without severing cross-origin `window.opener` popup references or requiring embedded third-party iframes to deploy COEP, while stripping cookies and credentials from non-CORS cross-origin subresource requests. Use `Document-Isolation-Policy: isolate-and-require-corp` instead if you need to block cross-origin subresources lacking explicit CORP or CORS opt-in.
 
-#### 3.7 Fetch Metadata (Resource Isolation)
+#### 3.7 Fetch Metadata (resource isolation)
 Server-side enforcement that uses `Sec-Fetch-*` request headers to reject suspicious cross-site requests. Requires the cross-site integration mapping from §2.1 before enforcing.
 
 - **DO**: Implement a server-side resource isolation policy that checks `Sec-Fetch-*` headers and rejects `cross-site` requests for non-navigational endpoints.
@@ -426,7 +426,7 @@ Access-Control-Allow-Origin: https://trusted-app.com
 Access-Control-Allow-Credentials: true
 ```
 
-#### Clear-Site-Data (Logout)
+#### Clear-Site-Data (logout)
 - **DO**: Send `Clear-Site-Data: "cookies", "storage", "cache"` on logout endpoints to ensure complete session termination; omitting any of these directives leaves active session cookies, Web Storage state, or cached authenticated pages behind.
 
 ```http

@@ -5,7 +5,7 @@ web-feature-ids:
   - masks
 ---
 
-# Visually Texture Content
+# Visually texture content
 
 ## Overview
 To apply realistic weathering or texture patterns (like grunge, noise, or paper texture) to an element, use CSS Masking (`mask-image`) with a repeating texture image. This allows you to make the content itself appear textured by making parts of it semi-transparent, rather than just overlaying a texture on top. This creates a more realistic physical material appearance.
@@ -13,7 +13,7 @@ To apply realistic weathering or texture patterns (like grunge, noise, or paper 
 ## Implementation
 To apply a texture pattern:
 
-### Method 1: Using a repeating raster image (Recommended for realistic textures)
+### Method 1: Using a repeating raster image (recommended for realistic textures)
 This is the most common method for realistic textures.
 
 ```css
@@ -30,7 +30,7 @@ This is the most common method for realistic textures.
 }
 ```
 
-### Method 2: Using CSS Gradients for geometric patterns
+### Method 2: Using CSS gradients for geometric patterns
 You can generate patterns using CSS gradients. This is self-contained and does not require external image files.
 
 ```css
@@ -52,7 +52,7 @@ You can generate patterns using CSS gradients. This is self-contained and does n
 }
 ```
 
-### Alpha vs Luminance Masking Modes
+### Alpha vs luminance masking modes
 
 By default, CSS masks use `mask-mode: match-source`. This means the browser automatically decides whether to use the **alpha channel** (transparency) or the **luminance** (brightness) of the mask based on what kind of source you provide:
 

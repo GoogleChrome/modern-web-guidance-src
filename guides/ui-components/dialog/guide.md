@@ -186,7 +186,7 @@ if (!('closedBy' in HTMLDialogElement.prototype)) {
 
 Treat scroll containment as progressive enhancement. Do not feature-detect it: `@supports` reports the property as supported even where non-scrollable containers ignore it. Where it is not enforced, the dialog still contains scroll whenever its own content overflows, and `showModal()` still makes the page inert. Do not fall back to `overflow: hidden` or `position: fixed` on `html` or `body`, which removes the root scrollbar and shifts the layout.
 
-### Invoker Commands (`command` / `commandfor`)
+### Invoker commands (`command` / `commandfor`)
 
 {{ BASELINE_STATUS("invoker-commands") }}
 

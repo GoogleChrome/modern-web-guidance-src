@@ -85,7 +85,7 @@ window.addEventListener('click', (event) => {
 });
 ```
 
-## Best Practices
+## Best practices
 
 - **DO** use `fetchLater()` with the `activateAfter` option set to batch multiple analytics events that occur within close proximity of each other.
 - **DO** use an `AbortController` to cancel the pending fetch in cases where a new analytics event occurs.

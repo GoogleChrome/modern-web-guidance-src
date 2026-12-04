@@ -8,7 +8,7 @@ web-feature-ids:
   - modal
 ---
 
-# Prevent the Page Underneath a Modal Dialog from Scrolling
+# Prevent the page underneath a modal dialog from scrolling
 
 When a `<dialog>` element is opened as a modal using `showModal()`, the browser promotes it to the top layer and marks the rest of the document inert. While that blocks pointer clicks and keyboard focus on the underlying page, it does not prevent scrolling:
 
@@ -27,7 +27,7 @@ The user-agent stylesheet sets `overflow: auto` on `<dialog>`, making it a scrol
 
 By default, `dialog::backdrop` has `overflow: visible`, which means it is **not** a scroll container and ignores `overscroll-behavior`. You must set `overflow: hidden` on `dialog::backdrop` to make it a non-scrollable scroll container, and pair it with `overscroll-behavior: contain` so scroll gestures performed over the backdrop are trapped and do not reach the document underneath.
 
-## Example Code
+## Example code
 
 ```css
 dialog:modal {
@@ -45,14 +45,14 @@ dialog::backdrop {
 }
 ```
 
-## Best Practices & Constraints
+## Best practices & constraints
 
 - **MANDATORY**: Set `overscroll-behavior: contain` on the `<dialog>` element itself (using the `dialog:modal` selector) and the `dialog::backdrop`. Without this declaration, scroll gestures over the backdrop or inside the dialog will still chain to the page.
 - **MANDATORY**: Set `overflow: hidden` (or `overflow: auto`) on `dialog::backdrop` so that it becomes a scroll container. Without this declaration `::backdrop` defaults to `overflow: visible` and `overscroll-behavior` will have no effect.
 - **DO NOT** use `overflow: clip` or `overflow: visible` on `dialog::backdrop` or `dialog`. Neither value establishes a scroll container, so `overscroll-behavior` will not apply.
 - **DO NOT** apply `overflow: hidden` or `position: fixed` to `<html>` or `<body>` to lock background scrolling when a dialog opens. Mutating root overflow removes the page scrollbar (causing horizontal layout shift), can reset or jump the page scroll position, and can break `position: sticky` elements on the underlying page.
 
-## Fallback Strategies
+## Fallback strategies
 
 {{ BASELINE_STATUS("overscroll-behavior") }}
 

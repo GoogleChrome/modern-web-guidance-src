@@ -168,7 +168,7 @@ if (!('focusGroup' in HTMLElement.prototype)) {
 }
 ```
 
-### Fallbacks & browser support for Interest invokers
+### Fallbacks & browser support for interest invokers
 
 {{ BASELINE_STATUS("interest-invokers") }}
 
@@ -188,7 +188,7 @@ The popover polyfill does not add `popover="hint"`. Where `popover` exists witho
 
 Where the Clipboard API is unavailable, `navigator.clipboard` is undefined and the call throws, so the `catch` branch in the feedback snippet reports the failure.
 
-### Fallbacks & browser support for Anchor positioning
+### Fallbacks & browser support for anchor positioning
 
 {{ BASELINE_STATUS("anchor-positioning", "css.properties.position-area") }}
 

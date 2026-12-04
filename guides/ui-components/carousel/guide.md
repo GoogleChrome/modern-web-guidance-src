@@ -47,7 +47,7 @@ Build a carousel for a finite set of related items. Use native scrolling and CSS
 - For scroll-driven slide effects, see {{ GUIDE_REF("carousel-slide-effects") }}.
 - For synchronizing other UI with snap events, see {{ GUIDE_REF("scroll-snap-state-sync") }}.
 
-## Example: horizontal carousel
+## Example: Horizontal carousel
 
 This example uses full-width horizontal slides. Adapt the slide sizing for a peek layout or use the block axis for a vertical carousel. Give each marker a name that identifies its destination. The CSS below is split by concern, and only the parts that are easy to get wrong are shown; everything else is described in prose. Adapt dimensions, spacing, and colors to the design.
 
