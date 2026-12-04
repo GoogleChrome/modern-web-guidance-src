@@ -516,7 +516,7 @@ describe('modern-web CLI', () => {
       ]) {
         const res = runCLI(args);
         assert.strictEqual(res.status, 0, `${args.join(' ')}: ${res.stderr}`);
-        assert.strictEqual(JSON.parse(res.stdout).targetDir, tempDir);
+        assert.deepStrictEqual(JSON.parse(res.stdout).targets, [tempDir]);
       }
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
