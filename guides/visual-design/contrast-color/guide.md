@@ -62,6 +62,8 @@ DO NOT: Hard-code a separate text color for each interaction state when the back
 
 To support browsers without `contrast-color()`, you must provide a fallback. If the background color is known and fixed, use a hard-coded contrasting color. For variable background colors (such as theme custom properties where the runtime color is unknown), choose one of the five fallback strategies from the table below based on your UI requirements and browser support targets.
 
+Always declare a static fallback `color` property outside any `@supports` block, and wrap **both** Relative Color Syntax (`color(from ...)`) and `contrast-color()` rules in `@supports` blocks, unless no arbitrary substitution function (`var()`, `if()`, etc.) is used in the declaration value. 
+
 | Strategy | Best For... | Considerations |
 | :--- | :--- | :--- |
 | **Calculate contrast with `color(xyz)`** | Automated, CSS-only contrast calculation, ensures compliance with WCAG 1.4.3 Contrast (Minimum). | Highest quality CSS-only fallback. |
@@ -79,14 +81,18 @@ In order to adhere to WCAG's 1.4.3 Contrast (Minimum) guideline, calculate the c
 {# Formula for this is from Lea Verou's blog post: https://lea.verou.me/blog/2024/contrast-color/#xyz-wcag #}
 
 ```css
---wcag-y-threshold: 0.17913;
---y: max(0, sign(var(--wcag-y-threshold) - y));
-color: color(from var(--color) xyz-d65 calc(var(--y) * 0.9505) var(--y) calc(var(--y) * 1.089));
+@supports (color: color(from red xyz x y z)) and (opacity: sign(1)) {
+  .badge {
+    --wcag-y-threshold: 0.17913;
+    --y: max(0, sign(var(--wcag-y-threshold) - y));
+    color: color(from var(--badge-bg) xyz calc(var(--y) * 0.9505) var(--y) calc(var(--y) * 1.089));
+  }
+}
 ```
 
 ### Alternative CSS Fallbacks
 
-DO: Select the fallback that best matches your design constraints if RCS is not sufficient or supported.
+DO: Select the fallback that best matches your design constraints if RCS is not sufficient or supported. Keep a base fallback `color` outside `@supports`, wrap the fallback decoration in `@supports not (color: contrast-color(red))`, and apply `contrast-color(var(--badge-bg))` inside `@supports (color: contrast-color(red))` unless no arbitrary substitution function (`var()`, `if()`, etc.) is used in the declaration value.
 
 #### Option 1: Text Stroke
 
@@ -94,7 +100,15 @@ DO: Select the fallback that best matches your design constraints if RCS is not 
 
 ```css
 .badge--stroke {
-  -webkit-text-stroke: 4px black;
+  --badge-bg: #e02424;
+  background-color: var(--badge-bg);
+  color: #fff;
+}
+
+@supports not (color: contrast-color(red)) {
+  .badge--stroke {
+    -webkit-text-stroke: 4px black;
+  }
 }
 ```
   
@@ -103,38 +117,39 @@ DO: Select the fallback that best matches your design constraints if RCS is not 
 {{ BASELINE_STATUS("paint-order") }}
 
 ```css
-.badge--stroke {
-  -webkit-text-stroke: 4px black;
-  paint-order: stroke fill;
+@supports not (color: contrast-color(red)) {
+  .badge--stroke {
+    -webkit-text-stroke: 4px black;
+    paint-order: stroke fill;
+  }
 }
 ```
 
 #### Option 3: Translucent background overlay
 
 ```css
-.badge--overlay {
-  position: relative;
-  color: #fff;
-  overflow: hidden;
-}
-.badge--overlay::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-color: rgb(0 0 0 / 0.4);
-  z-index: 0;
-}
-.badge--overlay span {
-  position: relative;
-  z-index: 1;
+@supports not (color: contrast-color(red)) {
+  .badge--overlay::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: rgb(0 0 0 / 0.4);
+    z-index: 0;
+  }
+  .badge--overlay span {
+    position: relative;
+    z-index: 1;
+  }
 }
 ```
 
 #### Option 4: Text Shadow
 
 ```css
-.badge--shadow {
-  text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
+@supports not (color: contrast-color(red)) {
+  .badge--shadow {
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
+  }
 }
 ```
 
@@ -174,11 +189,13 @@ DO: Select the fallback that best matches your design constraints if RCS is not 
 </div>
 ```
 
-3. Apply the filter to the `<span>`.
+3. Apply the filter to the `<span>` when `contrast-color()` is unsupported.
 
 ```css
-.badge--svg span{
-  color: var(--badge-bg);
-  filter: url(#contrast-filter);
+@supports not (color: contrast-color(red)) {
+  .badge--svg span {
+    color: var(--badge-bg);
+    filter: url(#contrast-filter);
+  }
 }
 ```
