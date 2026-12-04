@@ -342,6 +342,28 @@ test.describe('Legacy Code Scan dashboard page (/legacy-scan/)', () => {
     expect(dataJsonRequested).toBe(false);
   });
 
+  test('hover-card fallback cancels pending showTimer when clicking a rule opens the modal', async ({
+    page,
+  }) => {
+    await setupGoogleGuard(page);
+    // Force the JS hover-card fallback path (browsers without interestForElement)
+    await page.addInitScript(() => {
+      delete /** @type {any} */ (HTMLButtonElement.prototype).interestForElement;
+    });
+
+    await page.goto('/legacy-scan/?source=public');
+    const trigger = page.locator('#xp-tbody tr[data-id="example-toggle"] .rule-link');
+    await trigger.hover();
+    await trigger.click();
+
+    const dialog = page.locator('#rule-detail');
+    await expect(dialog).toBeVisible();
+    // Wait past the 300ms fallback SHOW_DELAY_MS; the hover popover must stay closed over the modal
+    await page.waitForTimeout(450);
+    const cardOpen = await page.locator('#rule-card').evaluate((el) => el.matches(':popover-open'));
+    expect(cardOpen).toBe(false);
+  });
+
   test('renders cleanly in both light and dark color schemes without horizontal overflow, and serves pipeline-overview.html', async ({
     page,
   }) => {

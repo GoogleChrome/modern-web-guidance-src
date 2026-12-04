@@ -1160,7 +1160,10 @@ function initExplorer(data) {
         ${ruleDetailHtml(r)}`,
     );
   }
+  /** @type {(() => void) | null} */
+  let cancelFallbackCardTimers = null;
   function hideCard() {
+    cancelFallbackCardTimers?.();
     if (card.matches(':popover-open')) card.hidePopover();
   }
 
@@ -1185,6 +1188,11 @@ function initExplorer(data) {
     let cardFor = null;
     let showTimer = 0;
     let hideTimer = 0;
+    cancelFallbackCardTimers = () => {
+      window.clearTimeout(showTimer);
+      window.clearTimeout(hideTimer);
+      cardFor = null;
+    };
     /** @param {HTMLElement} trigger */
     const showFallbackCard = (trigger) => {
       window.clearTimeout(hideTimer);
@@ -1207,12 +1215,9 @@ function initExplorer(data) {
       card.style.top = `${top}px`;
     };
     const hideFallbackCard = () => {
-      window.clearTimeout(showTimer);
-      window.clearTimeout(hideTimer);
       hideCard();
       highlight(null);
       hideTrail();
-      cardFor = null;
     };
     /** @param {EventTarget | null} target */
     const triggerOf = (target) => {
