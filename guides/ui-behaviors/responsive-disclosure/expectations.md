@@ -1,12 +1,14 @@
-- An inline-size container query switches between presentation patterns.
+- A CSS conditional (`@container` or `@media`) switches between presentation patterns.
 - Content is rendered in a single DOM subtree without duplicating separate copies for each presentation.
 - Labels shared between presentations are not duplicated.
 - Controls and content belonging only to an inactive presentation are not exposed to assistive technology.
 - Controls belonging only to an inactive presentation are not reachable by keyboard.
 - When a breakpoint transition hides a focused control, focus moves to a visible element.
 - When shared content remains visible across a switch, a focused descendant retains focus.
-- When JavaScript handles a responsive switch, it reads the active mode from a custom property set by the container query on a descendant, rather than duplicating the breakpoint.
-- When JavaScript handles a responsive switch, a `ResizeObserver` observes the query container.
+- When JavaScript handles a responsive switch, it reads the active mode from a custom property updated by the CSS conditional, rather than duplicating the breakpoint.
+- When JavaScript handles a container-query switch, a `ResizeObserver` observes the query container.
+- When JavaScript handles a viewport-size media-query switch, the mode is read on viewport resize.
+- When responsive disclosures are nested, each uses its own mode rather than an ancestor's.
 - When a disclosure's open or closed state remains applicable, it is preserved across presentation switches, including a return from static content.
 - When a wrapper's accessibility semantics do not fit the active presentation, the shared content is moved into an appropriate wrapper.
 - When switching away from an open top-layer presentation, it closes before the content is handed off to the new presentation.
@@ -21,6 +23,7 @@
 - Overlay entry/exit animations are gated behind `@media (prefers-reduced-motion: no-preference)`.
 - When `::details-content` is unsupported for a `<details>` disclosure switched to static content with CSS, the summary remains visible and the content remains a disclosure at all container widths.
 - When `moveBefore()` is unsupported and the shared content is moved, focus on a descendant is restored after the move.
-- When container queries are unsupported, the content remains in the narrow disclosure presentation.
+- When container queries are used and unsupported, the content remains in the narrow disclosure presentation or adapts with a media query.
+- When `@property` is unsupported, nested disclosures use their own mode rather than an ancestor's.
 - When a popover is used and `popover` is unsupported, the disclosure can be opened and closed.
 - When `popover` is unsupported and `@oddbird/popover-polyfill` is used, closed popovers remain hidden while the polyfill loads.

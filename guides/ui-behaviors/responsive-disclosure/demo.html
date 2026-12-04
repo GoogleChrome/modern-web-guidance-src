@@ -198,6 +198,12 @@
       }
     }
 
+    @property --disclosure-mode {
+      syntax: "narrow | wide";
+      inherits: false;
+      initial-value: narrow;
+    }
+
     /* Resizable container query stage */
     .stage-resizer {
       --stage-width: 100%;
@@ -312,7 +318,7 @@
     }
 
     @container details-stage (inline-size >= 520px) {
-      .stage-pad {
+      .details-stage > .stage-pad {
         --disclosure-mode: wide;
       }
 
@@ -445,7 +451,7 @@
     }
 
     @container popover-stage (inline-size >= 500px) {
-      .stage-pad {
+      .popover-stage > .stage-pad {
         --disclosure-mode: wide;
       }
 
@@ -642,7 +648,7 @@
     }
 
     @container drawer-stage (inline-size >= 580px) {
-      .stage-pad {
+      .drawer-stage > .stage-pad {
         --disclosure-mode: wide;
       }
 
@@ -704,7 +710,7 @@
     }
 
     @container pattern-stage (inline-size >= 500px) {
-      .stage-pad {
+      .pattern-stage > .stage-pad {
         --disclosure-mode: wide;
       }
 

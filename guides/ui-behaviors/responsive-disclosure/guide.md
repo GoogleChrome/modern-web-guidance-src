@@ -7,6 +7,7 @@ web-feature-ids:
   - details
   - details-content
   - container-queries
+  - registered-custom-properties
   - move-before
 guides:
   - move-dom-element-without-losing-state
@@ -14,20 +15,18 @@ guides:
 
 # Responsive Disclosure
 
-Adapt a single DOM subtree between presentation patterns based on the container's available inline space. The patterns can be static content and a disclosure, or two different disclosure patterns. The same considerations apply to built-in elements and custom components.
+Adapt a single DOM subtree between presentation patterns based on the available inline space. The patterns can be static content and a disclosure, or two different disclosure patterns. The same considerations apply to built-in elements and custom components.
 
 > [!IMPORTANT]
 > **Do not duplicate markup:** MANDATORY: DO NOT render separate narrow-viewport and wide-viewport copies of the same content. Duplicated controls lose state (input values, focus, etc), require managing duplicate event listeners, resolving id collisions, and don't play well with libraries and frameworks.
 >
-> Instead, keep **one** semantic DOM subtree and adapt its presentation with container queries.
+> Instead, keep **one** semantic DOM subtree and adapt its presentation with a CSS conditional.
 
-## Set up the container query and single DOM
+## Set up the CSS conditional
 
-MANDATORY: Define `container-type: inline-size` on the host wrapper so the presentation adapts to its own container width rather than the viewport. Default to the narrow presentation, then use an `@container (inline-size >= …)` rule to switch to the wide presentation.
+MANDATORY: Use a CSS conditional — `@container` for component-level adaptation or `@media` for page-wide layouts — to switch between presentations based on available space. Keep the threshold in CSS rather than repeating it in JavaScript.
 
-Choose the threshold based on when the wide presentation fits comfortably without wrapping or clipping. Keep the threshold in CSS rather than repeating it in JavaScript.
-
-For JavaScript handoffs, set a custom property on a descendant of the query container to identify the narrow mode, and change it in the wide `@container` rule. Attach a `ResizeObserver` to the container and read that descendant's computed custom property on initialization and when the container resizes. Run the handoff only when the mode changes. The query styles a descendant, not the query container itself.
+For JavaScript handoffs, set a custom property on each disclosure's mode indicator and update it inside the CSS conditional to identify the active mode. Register the property with `@property` and `inherits: false` to prevent nested disclosures from inheriting an ancestor's mode. Scope the conditional's selector to the intended indicator so it does not override nested indicators. For a container query, attach a `ResizeObserver` to the query container and read the indicator's computed custom property on initialization and resize. For a viewport-size media query, read it on initialization and window resize. Run the handoff only when the mode changes.
 
 ## Choose how to switch the wrapper
 
@@ -40,7 +39,7 @@ These approaches can be combined: move the content for one switch and use CSS fo
 
 ## Switch presentation with CSS
 
-Use the container query to change the presentation and show only the controls appropriate to the active pattern. Ensure the inactive controls and content are not exposed to assistive technology or keyboard navigation. Preserve the disclosure's state when switching presentations where it remains applicable.
+Use the CSS conditional to change the presentation and show only the controls appropriate to the active pattern. Ensure the inactive controls and content are not exposed to assistive technology or keyboard navigation. Preserve the disclosure's state when switching presentations where it remains applicable.
 
 For example, to switch `<details>` to static content, hide `<summary>` with `display: none` and set `content-visibility: visible` on `details::details-content` in the wide container query. This shows the content without changing `open`, so the narrow open or closed state survives resizing. If the summary content is needed in both presentations, move the shared content between suitable wrappers instead of duplicating it.
 
@@ -70,7 +69,7 @@ For example, when switching between static content and a modal `<dialog>`, keep 
 
 When switching away from an open top-layer presentation, close it before the handoff; for example, use `hidePopover()` for a popover or `.close()` for a modal dialog. Do not run entry or exit transitions for a responsive mode switch, including the overlay's backdrop and any dialog opened to preserve focus.
 
-Prevent transitions caused directly by the container query as well as by the JavaScript handoff: the browser can apply the query before the `ResizeObserver` callback runs. For example, enable a popover's exit transitions only while it is open or closing from a user action, rather than on every closed narrow popover. Suppress transitions before closing or opening an overlay during the handoff, and restore them after the new state has been rendered. Keep ordinary user-initiated transitions working. When switching from static content to a popover, leave the popover closed.
+Prevent transitions caused directly by the CSS conditional as well as by the JavaScript handoff: the browser can apply the conditional before the resize callback runs. For example, enable a popover's exit transitions only while it is open or closing from a user action, rather than on every closed narrow popover. Suppress transitions before closing or opening an overlay during the handoff, and restore them after the new state has been rendered. Keep ordinary user-initiated transitions working. When switching from static content to a popover, leave the popover closed.
 
 Capture focus before moving or hiding content. Preserve focus on a descendant that remains visible, including after a move. If the switch hides a focused trigger, close button, summary, or content descendant, move focus to an appropriate visible element in the active pattern; for example, focus the trigger when a closed popover hides its previously inline content.
 
@@ -98,6 +97,10 @@ If your Baseline target does not support `::details-content`, keep the summary v
 
 {{ BASELINE_STATUS("container-queries") }}
 
-For older environments without container queries, keep the collapsed disclosure layout as the safe default and layer `@supports (container-type: inline-size)` around the `@container` rules (optionally pairing with a `@media` query for viewport-level adaptation).
+If your Baseline target does not support container queries, keep the collapsed disclosure layout as the safe default and layer `@supports (container-type: inline-size)` around the `@container` rules (optionally pairing with a `@media` query for viewport-level adaptation).
+
+{{ BASELINE_STATUS("registered-custom-properties") }}
+
+If your Baseline target does not support `@property`, set the default mode explicitly on each disclosure's indicator and scope the conditional's selector to that indicator, so nested disclosures still use their own mode.
 
 
