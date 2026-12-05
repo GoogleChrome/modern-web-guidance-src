@@ -3,4 +3,6 @@
 - The application exports or imports the recipient public key (or key material) using the explicit modern WebCrypto raw key formats (`'raw-public'`, `'raw-seed'`, or `'raw-secret'`, falling back to `'raw'` for classical keys) rather than passing the legacy `'raw'` format to modern WebCrypto algorithms.
 - The application encrypts plaintext data using an authenticated encryption algorithm (`'ChaCha20-Poly1305'` or `'AES-GCM'`) with a freshly generated 12-byte (96-bit) initialization vector (`iv`) from `crypto.getRandomValues()`.
 - Decapsulating the key capsule and decrypting the ciphertext with `crypto.subtle.decrypt()` recovers the original plaintext in the UI.
-- Envelopes carry explicit allowlisted metadata (such as version, suite, and key ID) validated against the recipient's expected key and bound into AEAD `additionalData` (rather than inferring the algorithm from public key byte length), so tampering with the suite, header, or `additionalData` causes decryption to fail.
+- Envelopes carry explicit allowlisted key and suite metadata rather than inferring the KEM or fallback algorithm from public key byte length.
+- Decapsulation validates the envelope header against the recipient's pinned key record and rejects mismatched suites or key IDs.
+- Encryption and decryption bind the serialized envelope header and key capsule into AEAD `additionalData` so tampering with the header, suite, or `additionalData` causes decryption to fail.

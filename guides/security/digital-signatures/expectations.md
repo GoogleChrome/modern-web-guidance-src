@@ -3,4 +3,6 @@
 - The application exports or imports the verification public key (or private seed) using the explicit modern WebCrypto raw key formats (`'raw-public'` or `'raw-seed'` for `ML-DSA`, falling back to `'raw'` for classical keys) rather than passing the legacy `'raw'` format to `ML-DSA`.
 - The application signs payload data using `crypto.subtle.sign()` with the active signature algorithm (including any configured domain-separation `context` for `ML-DSA`) and produces a non-empty signature.
 - The application verifies the signature against the payload using `crypto.subtle.verify()` and displays the verification status in the UI.
-- Signed envelopes carry explicit allowlisted key and suite metadata authenticated with the payload (rather than inferring the algorithm from public key byte length), pin verification to the trusted key's expected suite, and reject mismatched suites or tampered metadata and `context`.
+- Signed envelopes carry explicit allowlisted key and suite metadata rather than inferring the signature algorithm from public key byte length.
+- Signature verification pins the algorithm to the trusted key's expected suite and rejects envelopes whose wire suite or version does not match.
+- Signature generation and verification authenticate the serialized envelope metadata alongside the payload so tampering with the metadata or `context` causes verification to fail.

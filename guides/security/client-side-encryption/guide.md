@@ -19,7 +19,7 @@ An end-to-end envelope encryption flow splits into two phases:
 
 Unlike Diffie-Hellman key agreement (`deriveKey()`), where both parties combine their keys, a Key Encapsulation Mechanism (KEM) uses the recipient's public key to generate both a random shared secret and a ciphertext capsule in a single `encapsulateKey()` call. The recipient recovers the same shared key from the ciphertext capsule using `decapsulateKey()`.
 
-Use **`'MLKEM768-X25519'`** by default: it combines post-quantum ML-KEM (standardized in NIST FIPS 203) with classical `'X25519'` so the shared secret remains secure as long as either algorithm holds. Choose standalone `'ML-KEM-768'` when a policy requires pure FIPS 203 output without a hybrid component, or `'ML-KEM-1024'` paired with 256-bit `'AES-GCM'` and `'SHA-384'`/`'SHA-512'` when a policy mandates CNSA 2.0 (a uniform 256-bit compliance profile—not because Grover's algorithm breaks 128-bit symmetric keys or `'SHA-256'`).
+Use **`'MLKEM768-X25519'`** by default: it combines post-quantum ML-KEM (standardized in NIST FIPS 203) with classical `'X25519'` so the shared secret remains secure as long as either algorithm holds. Choose standalone `'ML-KEM-768'` when a policy requires pure FIPS 203 output without a hybrid component, or `'ML-KEM-1024'` paired with 256-bit `'AES-GCM'` and `'SHA-384'`/`'SHA-512'` when a policy mandates CNSA 2.0. (CNSA 2.0 requires those larger symmetric and hash parameters as a uniform compliance profile—128-bit symmetric keys and `'SHA-256'` remain quantum-resistant.)
 
 | Algorithm name | Security level & use case | Public key (`'raw-public'`) | Private seed (`'raw-seed'`) | Ciphertext size |
 |---|---|---|---|---|
@@ -184,58 +184,53 @@ export async function decryptMessage(key, iv, ciphertext, additionalData = new U
 
 ### Authenticate envelope headers and pin suites
 
-Never infer the KEM algorithm from public-key byte length, and never trust an unpinned wire `suite` field. Transmit the serialized UTF-8 `protectedHeaderBytes` alongside the envelope, validate the parsed header against an explicit allowlist and the recipient's pinned key record before decapsulating, and bind the **exact transmitted `protectedHeaderBytes`** plus `capsuleBytes` and any caller metadata into AAD (and HKDF `info`) so cross-language peers avoid JSON re-serialization mismatches and suite-downgrade or metadata tampering fails authentication:
+Never infer the KEM algorithm from public-key byte length, and never trust an unpinned wire `suite` field:
 
-```javascript
-// Allowlisted suites; add policy-specific suites (e.g. ML-KEM-1024 + AES-GCM for CNSA 2.0) here.
-export const ENVELOPE_SUITES = new Map([
-  [
-    'mlkem768-x25519-hkdf-sha384-chacha20poly1305',
-    { kem: 'MLKEM768-X25519', aead: 'ChaCha20-Poly1305', fmt: 'raw-public' },
-  ],
-]);
+- **Transmit raw header bytes**: Serialize `{ version, suite, keyId }` as UTF-8 `protectedHeaderBytes` and send those exact bytes alongside the envelope so peers avoid cross-language JSON re-serialization mismatches.
+- **Validate against a pinned allowlist**: Parse `protectedHeaderBytes` and verify its `version`, `suite`, and `keyId` against an explicit allowlist and the recipient's pinned key record before decapsulating:
 
-export function encodeProtectedHeader(header) {
-  return new TextEncoder().encode(
-    JSON.stringify({ version: header.version, suite: header.suite, keyId: header.keyId }),
-  );
-}
+  ```javascript
+  // Allowlisted suites; add policy-specific suites (e.g. ML-KEM-1024 + AES-GCM for CNSA 2.0) here.
+  export const ENVELOPE_SUITES = new Map([
+    ['mlkem768-x25519-hkdf-sha384-chacha20poly1305', { kem: 'MLKEM768-X25519', aead: 'ChaCha20-Poly1305', fmt: 'raw-public' }],
+  ]);
 
-export function encodeEnvelopeAad(protectedHeaderBytes, capsuleBytes, extraAad = new Uint8Array(0)) {
-  // Length-prefix the exact wire header bytes and capsule so every peer authenticates identical bytes.
-  const aad = new Uint8Array(8 + protectedHeaderBytes.byteLength + capsuleBytes.byteLength + extraAad.byteLength);
-  const view = new DataView(aad.buffer);
-  view.setUint32(0, protectedHeaderBytes.byteLength, false);
-  aad.set(protectedHeaderBytes, 4);
-  const capOffset = 4 + protectedHeaderBytes.byteLength;
-  view.setUint32(capOffset, capsuleBytes.byteLength, false);
-  aad.set(capsuleBytes, capOffset + 4);
-  aad.set(extraAad, capOffset + 4 + capsuleBytes.byteLength);
-  return aad;
-}
-
-export function parseAndVerifyHeader(protectedHeaderBytes, recipientRecord) {
-  let header;
-  try {
-    header = JSON.parse(new TextDecoder().decode(protectedHeaderBytes));
-  } catch {
-    throw new DOMException('Malformed envelope header', 'OperationError');
+  export function parseAndVerifyHeader(protectedHeaderBytes, recipientRecord) {
+    let header;
+    try { header = JSON.parse(new TextDecoder().decode(protectedHeaderBytes)); }
+    catch { throw new DOMException('Malformed envelope header', 'OperationError'); }
+    if (header?.version !== 1 || header.suite !== recipientRecord.suite || header.keyId !== recipientRecord.keyId) {
+      throw new DOMException('Envelope header does not match pinned recipient key', 'OperationError');
+    }
+    const cfg = ENVELOPE_SUITES.get(recipientRecord.suite);
+    if (!cfg) throw new DOMException(`Unsupported suite: ${recipientRecord.suite}`, 'NotSupportedError');
+    return { header, cfg };
   }
-  if (header?.version !== 1 || header.suite !== recipientRecord.suite || header.keyId !== recipientRecord.keyId) {
-    throw new DOMException('Envelope header does not match pinned recipient key', 'OperationError');
+  ```
+
+- **Bind exact wire bytes into AAD and HKDF `info`**: Length-prefix the exact transmitted `protectedHeaderBytes` plus `capsuleBytes` and any caller metadata so suite-downgrade or metadata tampering fails authentication:
+
+  ```javascript
+  export function encodeEnvelopeAad(protectedHeaderBytes, capsuleBytes, extraAad = new Uint8Array(0)) {
+    // 4-byte big-endian length prefixes prevent boundary ambiguity across wire fields.
+    const aad = new Uint8Array(8 + protectedHeaderBytes.byteLength + capsuleBytes.byteLength + extraAad.byteLength);
+    const view = new DataView(aad.buffer);
+    view.setUint32(0, protectedHeaderBytes.byteLength, false);
+    aad.set(protectedHeaderBytes, 4);
+    const capOffset = 4 + protectedHeaderBytes.byteLength;
+    view.setUint32(capOffset, capsuleBytes.byteLength, false);
+    aad.set(capsuleBytes, capOffset + 4);
+    aad.set(extraAad, capOffset + 4 + capsuleBytes.byteLength);
+    return aad;
   }
-  const cfg = ENVELOPE_SUITES.get(recipientRecord.suite);
-  if (!cfg) throw new DOMException(`Unsupported suite: ${recipientRecord.suite}`, 'NotSupportedError');
-  return { header, cfg };
-}
-```
+  ```
 
 ## Upgrading existing implementations
 
 When migrating an existing client-side encryption system to post-quantum KEMs:
 
 - **Roll out decrypt-legacy / encrypt-PQ first**: Keep decrypting existing legacy ciphertexts (pinned to each stored key's ID and suite) while switching new key generation and new encryptions to `'MLKEM768-X25519'` (or `'ML-KEM-768'`/`'ML-KEM-1024'`). Retire legacy decryption only after stored payloads are re-encrypted.
-- **Account for HNDL non-retroactivity**: Re-encrypting stored data protects going forward, but does not protect legacy ciphertexts that were already transmitted publicly or recorded ("Harvest Now, Decrypt Later"). Rotate any underlying exposed secrets.
+- **Account for HNDL ("Harvest Now, Decrypt Later") non-retroactivity**: Re-encrypting stored data protects going forward, but does not protect legacy ciphertexts that were already transmitted publicly or recorded. Rotate any underlying exposed secrets.
 - **Do not churn symmetric-only encryption**: Existing symmetric encryption (`'AES-GCM'` 128- or 256-bit, `'ChaCha20-Poly1305'`, `'SHA-256'`)—including the symmetric cipher layer of password-based encryption—is already quantum-resistant and does not need migration unless a compliance profile such as CNSA 2.0 mandates 256-bit AES and `'SHA-384'`/`'SHA-512'`.
 - **Keep encryption and signing keys separate**: Generate distinct keys for ML-KEM encapsulation and ML-DSA signing; post-quantum encryption and signing keys cannot be converted or reused across purposes.
 - **Skip two-hop classical migrations where possible**: When migrating off legacy 256-bit curves (`'P-256'` or `'X25519'`), move directly to `'MLKEM768-X25519'` rather than migrating through `'P-384'` first; reserve `'P-384'` only for environments that cannot yet deploy post-quantum KEMs.
@@ -249,7 +244,7 @@ If your Baseline target does not yet support `SubtleCrypto.supports()`, `encapsu
 
 - **Cross-browser post-quantum / HNDL protection today (vetted JS/WASM fallback)**: Keys and capsules produced with native post-quantum WebCrypto throw `NotSupportedError` in runtimes without native support, while silently falling back to classical encryption drops "Harvest Now, Decrypt Later" (HNDL) protection for long-lived secrets. When cross-browser post-quantum confidentiality is required today, use native WebCrypto as the fast path and **conditionally load** (via dynamic `import()`, code-split so supporting runtimes never download it) a vetted JavaScript/WebAssembly ML-KEM implementation when `SubtleCrypto.supports()` is unavailable or returns `false`—or fail closed rather than silently downgrading.
 - **Interim classical WebCrypto stopgap (`'ECDH'` `'P-384'` + `'HKDF'` `'SHA-384'` + 256-bit `'AES-GCM'`)**: When a zero-dependency classical fallback is acceptable during transition, fall back to ephemeral-static `'ECDH'` on `'P-384'` (preferring `'P-384'` over 256-bit curves such as `'P-256'` or `'X25519'` as an interim classical stopgap, though it provides **no** post-quantum protection). Generate an ephemeral `'ECDH'` `'P-384'` key pair for the sender, export the 97-byte uncompressed `'raw'` public key as the capsule, derive 384 bits via `deriveBits({ name: 'ECDH', public: peerPublicKey }, privateKey, 384)`, and pass those bits through `'HKDF'` (`'SHA-384'`) to derive a 256-bit `'AES-GCM'` key.
-- **Call `SubtleCrypto.supports()` on the `SubtleCrypto` constructor, not on `crypto.subtle`**: `globalThis.SubtleCrypto?.supports?.(...)` is a synchronous static method returning a boolean (`crypto.subtle.supports` is `undefined`). Bare algorithm strings work for `'encapsulateKey'`, `'decapsulateKey'`, `'generateKey'`, `'importKey'`, `'exportKey'`, and `'getPublicKey'`, whereas probing `'deriveKey'`, `'encrypt'`, or `'decrypt'` requires full operation parameters—for `'HKDF'`, pass `{ name: 'HKDF', hash: 'SHA-384', salt: new Uint8Array(0), info: new Uint8Array(0) }` (omitting `salt` or `info` silently returns `false`), and for `'encrypt'`/`'decrypt'` pass an `iv` (such as `{ name: 'ChaCha20-Poly1305', iv: new Uint8Array(12) }`). {# Chromium subtle_crypto.cc skips the WICG 3.2.6.2 importKey check on additionalAlgorithm for encapsulateKey, so probing deriveKey(..., 'ChaCha20-Poly1305') is what actually verifies ChaCha20-Poly1305 support. #}
+- **Detect support with `SubtleCrypto.supports()` on the `SubtleCrypto` constructor, not on `crypto.subtle`**: Bare algorithm strings work for `'encapsulateKey'`, `'decapsulateKey'`, `'generateKey'`, `'importKey'`, `'exportKey'`, and `'getPublicKey'`, whereas probing `'deriveKey'`, `'encrypt'`, or `'decrypt'` requires full operation parameters—for `'HKDF'`, pass `{ name: 'HKDF', hash: 'SHA-384', salt: new Uint8Array(0), info: new Uint8Array(0) }` (omitting `salt` or `info` silently returns `false`), and for `'encrypt'`/`'decrypt'` pass an `iv` (such as `{ name: 'ChaCha20-Poly1305', iv: new Uint8Array(12) }`). {# Chromium subtle_crypto.cc skips the WICG 3.2.6.2 importKey check on additionalAlgorithm for encapsulateKey, so probing deriveKey(..., 'ChaCha20-Poly1305') is what actually verifies ChaCha20-Poly1305 support. #}
 - **Key format in the fallback (`'raw'`)**: While runtimes supporting Modern WebCrypto also accept `'raw-public'` on `'ECDH'`, use `'raw'` on classical fallback paths for broader compatibility.
 
 ```javascript
@@ -303,12 +298,8 @@ async function deriveEcdhAeadKey(privateKey, peerPublicKey, aead, info) {
 export async function encapsulateEnvelopeKey(recipientPublic, extraAad = new Uint8Array(0)) {
   const cfg = ENVELOPE_SUITES.get(recipientPublic.suite);
   if (!cfg) throw new DOMException(`Unsupported suite: ${recipientPublic.suite}`, 'NotSupportedError');
-  const header = {
-    version: recipientPublic.version ?? 1,
-    suite: recipientPublic.suite,
-    keyId: recipientPublic.keyId,
-  };
-  const protectedHeaderBytes = encodeProtectedHeader(header);
+  const header = { version: recipientPublic.version ?? 1, suite: recipientPublic.suite, keyId: recipientPublic.keyId };
+  const protectedHeaderBytes = new TextEncoder().encode(JSON.stringify(header));
   const pubKey = recipientPublic.publicKey ?? await crypto.subtle.importKey(
     cfg.fmt, recipientPublic.publicKeyBytes, cfg.kem ?? ECDH_P384, true, cfg.kem ? ['encapsulateKey'] : [],
   );

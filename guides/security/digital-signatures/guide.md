@@ -128,41 +128,35 @@ const isValid = await crypto.subtle.verify(
 
 ### Authenticate envelope metadata and pin keys
 
-Never infer the signature algorithm from public-key byte length, and never trust an unpinned wire `suite` or `alg` header. Transmit the serialized UTF-8 `protectedHeaderBytes` alongside the signature, pin verification on the verifier to the trusted key's expected suite, and sign/verify over the length-prefixed **exact transmitted `protectedHeaderBytes`** concatenated with `payloadBytes` (avoiding both FIPS 204's 255-byte `context` cap and cross-language JSON re-serialization mismatches):
+Never infer the signature algorithm from public-key byte length, and never trust an unpinned wire `suite` or `alg` header:
 
-```javascript
-// Allowlisted suites; add policy-specific suites (e.g. ML-DSA-87 for CNSA 2.0) here.
-export const SIGNATURE_SUITES = new Map([
-  ['ml-dsa-65', { mlDsa: 'ML-DSA-65', fmt: 'raw-public' }],
-]);
+- **Transmit raw header bytes**: Serialize `{ version, suite, keyId }` as UTF-8 `protectedHeaderBytes` and send those exact bytes alongside the signature so peers avoid cross-language JSON re-serialization mismatches.
+- **Pin verification to the trusted key**: Parse `protectedHeaderBytes` and look up `header.keyId` in the verifier's trust store, verifying `header.suite` matches the pinned suite and allowlist:
 
-export function encodeProtectedHeader(header) {
-  return new TextEncoder().encode(
-    JSON.stringify({ version: header.version, suite: header.suite, keyId: header.keyId }),
-  );
-}
+  ```javascript
+  // Allowlisted suites; add policy-specific suites (e.g. ML-DSA-87 for CNSA 2.0) here.
+  export const SIGNATURE_SUITES = new Map([['ml-dsa-65', { mlDsa: 'ML-DSA-65', fmt: 'raw-public' }]]);
 
-export function encodeSigningInput(protectedHeaderBytes, payloadBytes) {
-  // Length-prefix the exact wire header bytes before the payload so every peer verifies identical bytes.
-  const input = new Uint8Array(4 + protectedHeaderBytes.byteLength + payloadBytes.byteLength);
-  new DataView(input.buffer).setUint32(0, protectedHeaderBytes.byteLength, false);
-  input.set(protectedHeaderBytes, 4);
-  input.set(payloadBytes, 4 + protectedHeaderBytes.byteLength);
-  return input;
-}
-
-export function resolvePinnedKey(trustedKeys, protectedHeaderBytes) {
-  let header;
-  try {
-    header = JSON.parse(new TextDecoder().decode(protectedHeaderBytes));
-  } catch {
-    return null;
+  export function resolvePinnedKey(trustedKeys, protectedHeaderBytes) {
+    let header;
+    try { header = JSON.parse(new TextDecoder().decode(protectedHeaderBytes)); } catch { return null; }
+    const trusted = header?.version === 1 ? trustedKeys.get(header.keyId) : undefined;
+    const cfg = trusted && trusted.suite === header.suite ? SIGNATURE_SUITES.get(trusted.suite) : undefined;
+    return cfg ? { header, trusted, cfg } : null;
   }
-  const trusted = header?.version === 1 ? trustedKeys.get(header.keyId) : undefined;
-  const cfg = trusted && trusted.suite === header.suite ? SIGNATURE_SUITES.get(trusted.suite) : undefined;
-  return cfg ? { header, trusted, cfg } : null;
-}
-```
+  ```
+
+- **Sign exact length-prefixed header bytes with the payload**: Prepend a 4-byte big-endian length prefix to `protectedHeaderBytes` before `payloadBytes` (avoiding FIPS 204's 255-byte `context` cap and boundary ambiguity):
+
+  ```javascript
+  export function encodeSigningInput(protectedHeaderBytes, payloadBytes) {
+    const input = new Uint8Array(4 + protectedHeaderBytes.byteLength + payloadBytes.byteLength);
+    new DataView(input.buffer).setUint32(0, protectedHeaderBytes.byteLength, false);
+    input.set(protectedHeaderBytes, 4);
+    input.set(payloadBytes, 4 + protectedHeaderBytes.byteLength);
+    return input;
+  }
+  ```
 
 ## Upgrading existing implementations
 
@@ -183,7 +177,7 @@ If your Baseline target does not yet support `SubtleCrypto.supports()` or ML-DSA
 - **Cross-browser post-quantum signing and verification today (vetted JS/WASM fallback)**: ML-DSA keys and signatures throw `NotSupportedError` in runtimes without native support. When cross-browser post-quantum verification is required today, use native WebCrypto as the fast path and **conditionally load** (via dynamic `import()`, code-split so supporting runtimes never download it) a vetted JavaScript/WebAssembly ML-DSA implementation when `SubtleCrypto.supports()` is unavailable or returns `false`.
 - **Interim classical WebCrypto stopgap (`'ECDSA'` with `'P-384'` and `'SHA-384'`)**: When a zero-dependency classical fallback is acceptable during transition, fall back to `'ECDSA'` on `'P-384'` with `'SHA-384'` (preferring `'P-384'` over 256-bit curves such as `'P-256'` or `'Ed25519'` as an interim classical stopgap, though it provides **no** post-quantum protection). WebCrypto `'ECDSA'` produces 96-byte raw `r || s` (IEEE P1363) signatures and 97-byte uncompressed `'raw'` public keys.
 - **Domain separation in the fallback**: Classical `'ECDSA'` silently ignores `context` in `EcdsaParams` (WebIDL drops unknown dictionary properties). Prepend a 1-byte length-prefixed `context` (0–255 bytes) ahead of the signing input in the fallback path so domain separation behaves identically across suites.
-- **Call `SubtleCrypto.supports()` on the `SubtleCrypto` constructor, not on `crypto.subtle`**: `globalThis.SubtleCrypto?.supports?.('sign', 'ML-DSA-65')` is a synchronous static method returning a boolean (`crypto.subtle.supports` is `undefined`). Probe `'sign'`, `'verify'`, `'generateKey'`, `'importKey'`, `'exportKey'`, or `'getPublicKey'` (or pass a `ContextParams` dictionary such as `SubtleCrypto.supports('sign', { name: 'ML-DSA-65', context })`).
+- **Detect support with `SubtleCrypto.supports()` on the `SubtleCrypto` constructor, not on `crypto.subtle`**: Probe `'sign'`, `'verify'`, `'generateKey'`, `'importKey'`, `'exportKey'`, or `'getPublicKey'` (or pass a `ContextParams` dictionary such as `SubtleCrypto.supports('sign', { name: 'ML-DSA-65', context })`).
 - **Key format in the fallback (`'raw'`)**: While runtimes supporting Modern WebCrypto also accept `'raw-public'` on `'ECDSA'`, use `'raw'` on classical fallback paths for broader compatibility.
 
 ```javascript
@@ -218,7 +212,7 @@ export async function signPayload(signerRecord, payloadBytes, contextBytes = new
   const cfg = SIGNATURE_SUITES.get(signerRecord.suite);
   if (!cfg) throw new DOMException(`Unsupported suite: ${signerRecord.suite}`, 'NotSupportedError');
   const header = { version: signerRecord.version ?? 1, suite: signerRecord.suite, keyId: signerRecord.keyId };
-  const protectedHeaderBytes = encodeProtectedHeader(header);
+  const protectedHeaderBytes = new TextEncoder().encode(JSON.stringify(header));
   const signingInput = encodeSigningInput(protectedHeaderBytes, payloadBytes);
   const sig = cfg.mlDsa
     ? await crypto.subtle.sign({ name: cfg.mlDsa, context: contextBytes }, signerRecord.keyPair.privateKey, signingInput)
