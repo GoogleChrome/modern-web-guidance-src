@@ -1,4 +1,5 @@
-- Visible UI copy, form validation errors, accessible names (such as `aria-label`), and live-region status announcements are sourced from the message catalog rather than hardcoded inline strings.
+- Visible UI copy is sourced from the message catalog with one entry per independently meaningful message (including its punctuation and spacing) rather than hardcoded inline strings.
+- Form validation errors, accessible names (such as `aria-label`), and live-region status announcements are sourced from the message catalog rather than hardcoded inline strings.
 - Messages that share the same source text for different meanings (such as an action button and a status label) use separate catalog keys or contexts so translating one does not change the other.
 - Dynamic messages are authored as single complete patterns with named or explicitly indexed placeholders (including surrounding prepositions and punctuation) rather than concatenated translated fragments.
 - Reordering placeholders in a translated pattern updates the rendered order of the substituted values without breaking formatting or punctuation.
