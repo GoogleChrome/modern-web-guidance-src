@@ -33,9 +33,13 @@
         width: clamp(200px, 50%, 1000px);
         height: 500px;
         background: #222;
+        border: none;
+        padding: 0;
         border-radius: 20px;
         overflow: hidden;
         cursor: crosshair;
+        font: inherit;
+        color: inherit;
       }
 
       .product-card:focus-visible {
@@ -83,26 +87,28 @@
         }
       }
 
-      .product-card:hover,
-      .product-card.revealed {
+      .product-card:hover {
         --inner-size: 100px;
         --outer-size: 120px;
+      }
+      .product-card.revealed {
+        --inner-size: 100%;
+        --outer-size: 100%;
       }
     </style>
   </head>
 
   <body>
-    <div
+    <button
+      type="button"
       class="product-card"
       id="card"
-      tabindex="0"
-      role="button"
       aria-pressed="false"
-      aria-label="Interactive content reveal"
+      aria-description="Interact with this control to reveal the emoji inside the package"
     >
       <div class="product-image" id="productImage" role="img" aria-label="package" aria-hidden="false">📦</div>
       <div class="reveal-layer" id="revealLayer" role="img" aria-label="sparkles" aria-hidden="true">✨</div>
-    </div>
+    </button>
 
     <script>
       const card = document.getElementById("card");
@@ -113,16 +119,13 @@
       function setRevealed(revealed) {
         isRevealed = revealed;
         card.classList.toggle("revealed", isRevealed);
-        card.setAttribute("aria-pressed", isRevealed ? "true" : "false");
-        productImage.setAttribute("aria-hidden", isRevealed ? "true" : "false");
-        revealLayer.setAttribute("aria-hidden", isRevealed ? "false" : "true");
+        card.setAttribute("aria-pressed", isRevealed);
+        productImage.setAttribute("aria-hidden", isRevealed);
+        revealLayer.setAttribute("aria-hidden", !isRevealed);
       }
 
-      card.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          setRevealed(!isRevealed);
-        }
+      card.addEventListener("click", () => {
+        setRevealed(!isRevealed);
       });
 
       card.addEventListener("blur", () => {
