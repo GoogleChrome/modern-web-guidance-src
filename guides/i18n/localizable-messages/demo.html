@@ -320,6 +320,7 @@
 
     function renderAll() {
       document.documentElement.lang = currentLocale;
+      document.title = t('page.title');
       els.pageTitle.textContent = t('page.title');
       els.localeLabel.textContent = t('locale.label');
       els.homographHeading.textContent = t('section.homographs');
