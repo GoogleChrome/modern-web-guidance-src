@@ -2,7 +2,7 @@
 - Form validation errors, accessible names (such as `aria-label`), and live-region status announcements are sourced from the message catalog rather than hardcoded inline strings.
 - Messages that share the same source text for different meanings (such as an action button and a status label) use separate catalog keys or contexts so translating one does not change the other.
 - Dynamic messages are authored as single complete patterns with named or explicitly indexed placeholders (including surrounding prepositions and punctuation) rather than concatenated translated fragments.
-- Reordering placeholders in a translated pattern updates the rendered order of the substituted values without breaking formatting or punctuation.
+- Placeholder substitution resolves values by placeholder name or explicit index so a translation with reordered placeholders renders the substituted values in the translated order without breaking formatting or punctuation.
 - Messages for distinct known item types use separate complete catalog entries rather than interpolating a translated noun into a shared sentence template.
 - A sentence containing an inline link is defined as a single rich-text message entry with both the surrounding text and the link label marker so a translation can move the link and translate its label together.
 - Rendered inline links bind their `href` from application-controlled code rather than reading URLs from translation strings.
