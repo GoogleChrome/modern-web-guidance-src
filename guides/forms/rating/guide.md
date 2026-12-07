@@ -200,7 +200,7 @@ input[type="range"].rating {
 }
 ```
 
-On `input` (and on initial load), set `--control-value` on `range` to `range.value` via `style.setProperty()` (the `value` attribute only provides the initial default through `attr()`, and does not track the live value), and update `aria-valuetext` (and any visible `<output>`) to a human-readable string such as `"2.5 out of 5 stars"`.
+For `--control-value`, the `attr()` only provides the initial default. To track the live value, listen to the `input` event and set `--control-value` to the element's `.value` property on the element directly. Also update `aria-valuetext` (and any visible `<output>`) to a human-readable string such as `"2.5 out of 5 stars"`.
 
 Preview the rating on pointer hover by setting a normalized `--pointer-x` (`0` to `1`, clamped from `(event.clientX - left) / width`, or `(right - event.clientX) / width` when `getComputedStyle(range).direction === 'rtl'`, via `range.getBoundingClientRect()`) on `pointermove`—skipping `event.pointerType === 'touch'` and `range.disabled`—and calling `range.style.removeProperty('--pointer-x')` on `pointerleave`, `pointercancel`, `blur` (on `range` and `window`), and `input` (so keyboard changes are not masked by a lingering hover preview).
 
