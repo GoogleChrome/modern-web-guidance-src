@@ -236,15 +236,31 @@ Optional: to show an existing average until the user rates, set `data-average="3
 
 {{ BASELINE_STATUS("attr") }}
 
-`attr()` with a type keeps the custom properties in sync with the attributes without script, but it is not available everywhere. Where it is unsupported, the `--min`, `--max`, `--step`, and `--control-value` assignments on `<meter>` and `<input type="range">` need a script fallback. Detect it and copy the attributes into the properties:
+Where `attr()` is unsupported, `--min`, `--max`, `--step`, and `--control-value` on `<meter>` and `<input type="range">` are unset. Give them defaults in CSS so layout does not shift before script runs, then set them from the element's IDL properties only when the attribute is present, and use a `MutationObserver` to keep them in sync if the attributes change:
+
+```css
+@supports not (width: attr(value type(<number>), 0)) {
+  .rating {
+    --min: 0;
+    --max: 5;
+    --step: 1;
+    --control-value: calc(var(--min) + (var(--max) - var(--min)) / 2);
+  }
+}
+```
 
 ```js
 if (!CSS.supports('width', 'attr(value type(<number>), 0)')) {
+  const properties = { min: '--min', max: '--max', step: '--step', value: '--control-value' };
+  const sync = (el) => {
+    for (const [name, property] of Object.entries(properties)) {
+      if (el.hasAttribute(name)) el.style.setProperty(property, el[name]);
+    }
+  };
+  const observer = new MutationObserver((records) => records.forEach((record) => sync(record.target)));
   for (const el of document.querySelectorAll('meter.rating, input[type="range"].rating')) {
-    el.style.setProperty('--min', el.getAttribute('min') ?? 0);
-    el.style.setProperty('--max', el.getAttribute('max') ?? 5);
-    el.style.setProperty('--step', el.getAttribute('step') ?? 1);
-    el.style.setProperty('--control-value', el.getAttribute('value') ?? 0);
+    sync(el);
+    observer.observe(el, { attributes: true, attributeFilter: Object.keys(properties) });
   }
 }
 ```
