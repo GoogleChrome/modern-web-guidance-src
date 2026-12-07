@@ -18,10 +18,22 @@ Shape the element itself with CSS instead of nesting extra elements, using image
 
 For clipping or masking content without shaping the element's outline, including animated reveals and soft or textured edges, see {{ GUIDE_REF("complex-shapes") }}. For masked notches or knockout cutouts, see {{ GUIDE_REF("shaped-cutouts") }}.
 
-## Notes that apply across different shapes
+## Notes that apply across all shapes
 
-- Text inside `corner-shape`, `border-shape`, `border-radius` is still laid out in a rectangular box and does not wrap to the shape. Give the shape enough padding to clear cutouts/tapered corners to prevent overflow.
-- If a shape can be produced with either `corner-shape` or `border-shape` prefer the former, as it supports variable border widths & colors, has slightly wider browser support, and often produces the same result with less code.
+There are three properties that let us shape elements in non-rectangular ways: `corner-shape`, `border-shape`, and `border-radius`.
+`border-shape` takes an arbitrary `<shape>` value (e.g. `shape()` or `polygon()`) and can only be combined with uniform, single-width, single-color borders.
+There is also a form that takes two `<shape>` values, one for the inner border edge and one for the outer border edge.
+
+`corner-shape` works together with `border-radius`: `border-radius` defines the sizing, while `corner-shape` defines the shape of the corners (`round` being the default).
+Note that `corner-shape` allows different shapes per corner.
+
+Unlike older methods based on `clip-path`, all three affect hit-testing, shadows, borders, outlines, etc.
+Note that content inside the element is still laid out in a rectangular box and does not automatically conform to the element's non-rectangular shape. Give the shape enough padding to prevent overflow.
+
+If a shape can be produced with either `corner-shape` or `border-shape` prefer the former.
+It supports variable border widths & colors, has slightly wider browser support, and often produces the same result with less code.
+
+`border-shape` can produce all shapes that `corner-shape` can, and more complex ones too.
 
 ## Circles, ellipses and other curved shapes
 
