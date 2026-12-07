@@ -75,22 +75,6 @@
       thead th { border-block-end-color: var(--rule); }
     }
 
-    /* Flush items: sibling border in a stack, 1px gap over a container background in a grid */
-    .flush-stack {
-      gap: 0;
-      > * { padding-block: 0.75rem; }
-      > * + * { border-block-start: 1px solid var(--rule); }
-    }
-    .flush-grid {
-      display: grid;
-      grid-template-columns: var(--demo-columns);
-      gap: 1px;
-      padding: 1px;
-      background: var(--rule-subtle);
-      overflow: hidden;
-      > * { padding: 0.75rem; background: var(--panel); }
-    }
-
     /* Multi-column */
     .multicol {
       columns: 3 12rem;
@@ -294,19 +278,7 @@
       </table>
     </div>
 
-    <h2>3. Flush items: sibling border or <code>gap: 1px</code></h2>
-    <p class="note">With no gap between items, a border on adjacent siblings is enough for a simple non-wrapping stack. In a grid of opaque cells, a <code>1px</code> gap over a contrasting container background draws the lines without touching the items.</p>
-    <ul class="demo flush-stack">
-      <li>Nothing is so painful to the human mind as a great and sudden change.</li>
-      <li>The sun might shine, or the clouds might lour; but nothing could appear to me as it had done the day before.</li>
-      <li>A fiend had snatched from me every hope of future happiness.</li>
-    </ul>
-    <ul class="demo flush-grid" style="margin-block-start: 1rem">
-      <li>Geneva</li><li>Ingolstadt</li><li>Archangel</li>
-      <li>Chamounix</li><li>The Orkneys</li><li>The ice</li>
-    </ul>
-
-    <h2>4. Multi-column: <code>column-rule</code></h2>
+    <h2>3. Multi-column: <code>column-rule</code></h2>
     <p class="note">The rule sits in the existing column gap, flush with the column edges.</p>
     <div class="demo multicol">
       <p>It was on a dreary night of November, that I beheld the accomplishment of my toils. With an anxiety that almost amounted to agony, I collected the instruments of life around me, that I might infuse a spark of being into the lifeless thing that lay at my feet.</p>
@@ -314,7 +286,7 @@
       <p>How can I describe my emotions at this catastrophe, or how delineate the wretch whom with such infinite pains and care I had endeavoured to form? His limbs were in proportion, and I had selected his features as beautiful. Beautiful!—Great God!</p>
     </div>
 
-    <h2>5. Flex row: <code>column-rule</code></h2>
+    <h2>4. Flex row: <code>column-rule</code></h2>
     <p class="note">One declaration on the container. No <code>:last-child</code> reset.</p>
     <ul class="demo flex-row">
       <li><b>Letter I</b>St. Petersburgh, Dec. 11th</li>
@@ -323,14 +295,14 @@
       <li><b>Letter IV</b>August 5th</li>
     </ul>
 
-    <h2>6. Flex wrap: <code>rule</code> in both axes</h2>
+    <h2>5. Flex wrap: <code>rule</code> in both axes</h2>
     <p class="note">Resize the window: rules follow the wrapping with no <code>:nth-child</code> math.</p>
     <ul class="demo flex-wrap">
       <li>Chapter I</li><li>Chapter II</li><li>Chapter III</li><li>Chapter IV</li><li>Chapter V</li>
       <li>Chapter VI</li><li>Chapter VII</li><li>Chapter VIII</li><li>Chapter IX</li>
     </ul>
 
-    <h2>7. Full-bleed dividers in a padded card: negative <code>row-rule-inset</code></h2>
+    <h2>6. Full-bleed dividers in a padded card: negative <code>row-rule-inset</code></h2>
     <p class="note"><code>row-rule-inset: -1rem</code> matches the card's <code>1rem</code> padding, so the rules run edge to edge without wrapper elements.</p>
     <ul class="demo flex-col">
       <li><b>Letter I</b>You will rejoice to hear that no disaster has accompanied the commencement of an enterprise which you have regarded with such evil forebodings.</li>
@@ -339,7 +311,7 @@
       <li><b>Letter IV</b>So strange an accident has happened to us, that I cannot forbear recording it.</li>
     </ul>
 
-    <h2>8. Grid ledger: <code>rule</code> with default <code>rule-break: normal</code></h2>
+    <h2>7. Grid ledger: <code>rule</code> with default <code>rule-break: normal</code></h2>
     <p class="note">Related cells read as one structure: thin, low-contrast rules run continuous through the crossings.</p>
     <ul class="demo grid">
       <li><b>Victor</b><q>I was the slave, not the master of an impulse.</q></li>
@@ -350,7 +322,7 @@
       <li><b>Elizabeth</b><q>I cannot describe to you the uneasiness we have all felt.</q></li>
     </ul>
 
-    <h2>9. Grid tiles: <code>rule-break: intersection</code> + <code>rule-inset-junction</code></h2>
+    <h2>8. Grid tiles: <code>rule-break: intersection</code> + <code>rule-inset-junction</code></h2>
     <p class="note">Separate tiles: rules stop at the crossings and are pulled back from them, while the outer ends stay flush with the container edges.</p>
     <ul class="demo grid tiles">
       <li><b>Victor</b><q>Learn from me, if not by my precepts, at least by my example.</q></li>
@@ -361,7 +333,7 @@
       <li><b>Elizabeth</b><q>My dear cousin.</q></li>
     </ul>
 
-    <h2>10. Sparse grid: <code>rule-visibility-items: between</code> + <code>overlap-join</code></h2>
+    <h2>9. Sparse grid: <code>rule-visibility-items: between</code> + <code>overlap-join</code></h2>
     <p class="note">No rules point toward the empty last cell, and <code>overlap-join</code> makes the segments meet neatly at the corners this leaves.</p>
     <ul class="demo grid sparse">
       <li><b>Victor</b><q>Nothing is so painful to the human mind as a great and sudden change.</q></li>
@@ -371,7 +343,7 @@
       <li><b>Justine</b><q>The God of heaven forgive me!</q></li>
     </ul>
 
-    <h2>11. Spanning items: <code>normal</code> vs <code>intersection</code> vs <code>none</code></h2>
+    <h2>10. Spanning items: <code>normal</code> vs <code>intersection</code> vs <code>none</code></h2>
     <p class="note">The Creature's speech spans two columns. Watch where the rules start and stop.</p>
     <div class="demo spans normal">
       <p class="wide"><b>normal</b><q>Remember, that I am thy creature.</q></p><p><b>Victor</b>Begone!</p>
@@ -386,7 +358,7 @@
       <p><b>Victor</b>Cursed be the day.</p><p><b>Victor</b>Leave me.</p><p><b>Victor</b>I am inexorable.</p>
     </div>
 
-    <h2>12. Visual hierarchy: value lists and <code>repeat()</code></h2>
+    <h2>11. Visual hierarchy: value lists and <code>repeat()</code></h2>
     <p class="note">First: <code>repeat(auto, …)</code> fills gaps between fixed first and last column rules; row gaps use a double rule first, then solid. Second: <code>repeat(2, …)</code> repeats a rule for the first two column gaps before falling back to a dashed third.</p>
     <div class="demo lists">
       <p><b>Letter I</b>St. Petersburgh</p><p><b>Letter II</b>Archangel</p><p><b>Letter III</b>At sea</p><p><b>Letter IV</b>The ice</p>
@@ -397,7 +369,7 @@
       <p><b>Vol. I</b>Geneva</p><p><b>Vol. I</b>Ingolstadt</p><p><b>Vol. II</b>Chamounix</p><p><b>Vol. III</b>The Orkneys</p>
     </div>
 
-    <h2>13. <code>rule-overlap</code></h2>
+    <h2>12. <code>rule-overlap</code></h2>
     <p class="note">Wide, contrasting rules (exaggerated for illustration) show which axis paints on top at the crossings.</p>
     <div class="demo overlap col-over">
       <p><b>column-over-row</b>Geneva</p><p>Ingolstadt</p><p>The Orkneys</p><p>Archangel</p><p>The ice</p><p>Chamounix</p>
@@ -406,20 +378,20 @@
       <p><b>row-over-column</b>Geneva</p><p>Ingolstadt</p><p>The Orkneys</p><p>Archangel</p><p>The ice</p><p>Chamounix</p>
     </div>
 
-    <h2>14. Empty cells: <code>rule-visibility-items</code></h2>
+    <h2>13. Empty cells: <code>rule-visibility-items</code></h2>
     <p class="note"><code>all</code> paints rules next to empty cells, <code>around</code> if either side has an item, <code>between</code> only when both do.</p>
     <div class="demo empty all"><p class="victor"><b>all</b>Victor</p><p class="elizabeth">Elizabeth</p><p class="clerval">Clerval</p><p class="justine">Justine</p><p class="walton">Walton</p></div>
     <div class="demo empty around" style="margin-block-start: 1rem"><p class="victor"><b>around</b>Victor</p><p class="elizabeth">Elizabeth</p><p class="clerval">Clerval</p><p class="justine">Justine</p><p class="walton">Walton</p></div>
     <div class="demo empty between" style="margin-block-start: 1rem"><p class="victor"><b>between</b>Victor</p><p class="elizabeth">Elizabeth</p><p class="clerval">Clerval</p><p class="justine">Justine</p><p class="walton">Walton</p></div>
 
-    <h2>15. Reveal on interaction</h2>
+    <h2>14. Reveal on interaction</h2>
     <p class="note">The rules are invisible at rest and fade in faintly while the container is hovered or has focus inside it. The links keep their own hover and focus styles, so the active item stays dominant, and the fade is skipped when the user prefers reduced motion.</p>
     <nav class="demo reveal" aria-label="Chapters">
       <a href="#c1">Chapter I</a><a href="#c2">Chapter II</a><a href="#c3">Chapter III</a>
       <a href="#c4">Chapter IV</a><a href="#c5">Chapter V</a><a href="#c6">Chapter VI</a>
     </nav>
 
-    <h2>16. Writing modes: columns are the inline axis</h2>
+    <h2>15. Writing modes: columns are the inline axis</h2>
     <p class="note"><code>column-rule</code> (blue) always follows the inline axis; <code>row-rule</code> (red) the block axis.</p>
     <div class="demo rtl" lang="en">
       <p>Victor</p><p>Elizabeth</p><p>Clerval</p><p>Justine</p><p>Walton</p><p>Creature</p>
@@ -428,7 +400,7 @@
       <p>Victor</p><p>Elizabeth</p><p>Clerval</p><p>Justine</p><p>Walton</p><p>Creature</p>
     </div>
 
-    <h2>17. Fallback patterns</h2>
+    <h2>16. Fallback patterns</h2>
     <p class="note">First: single-column stack using a border on adjacent siblings when unsupported, with the gap halved so spacing matches. Second: fixed-track grid drawing lines with container <code>background</code> gradients when unsupported, without affecting layout.</p>
     <div class="demo fallback">
       <p>Nothing is so painful to the human mind as a great and sudden change.</p>
