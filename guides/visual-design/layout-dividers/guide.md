@@ -20,7 +20,7 @@ Walk top to bottom and stop at the first match.
 3. **The content flows in columns (multicol):** use `column-rule` on the multicol container.
 4. **Items are in a flex or grid container, including simple non-wrapping stacks:** use CSS gap decorations (`column-rule`, `row-rule`, `rule`) on the container. Rules paint centered in the gap, behind items, never change gap or container size, and stop at the container's content-box edges by default. They survive wrapping and reflow without `:last-child` or `:nth-child` resets, and hidden items don't leave orphan dividers.
 
-**DO NOT** inject `<li aria-hidden>`, `<div class="divider">`, or pseudo-elements purely as visual lines, and **DO NOT** put borders on items of a spaced or wrapping flex or grid layout (changes box size, needs `:last-child` resets, breaks on wrap) outside an `@supports not (...)` fallback.
+**DO NOT** inject `<li aria-hidden>`, `<div class="divider">`, or pseudo-elements purely as visual lines, and **DO NOT** use item borders as dividers in a flex or grid layout (changes box size, needs `:last-child` resets, breaks on wrap) outside an `@supports not (...)` fallback.
 
 The rest of this guide covers options 3 and 4.
 
