@@ -54,8 +54,8 @@ importers:
         specifier: ^0.4.17
         version: 0.4.17
       web-features:
-        specifier: ^3.48.0
-        version: 3.48.0
+        specifier: ^3.49.0
+        version: 3.49.0
     devDependencies:
       '@anthropic-ai/claude-code':
         specifier: ^2.1.332
@@ -1768,8 +1768,8 @@ packages:
     resolution: {integrity: sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg==}
     engines: {node: '>= 0.8'}
 
-  web-features@3.48.0:
-    resolution: {integrity: sha512-DGylVu/cuMJuumL5O4q7dwzid9aV8Hhtth/JXuc7WU5jZAwPpBRnhcypfIqNzwDgsoCNaTkrLdmT89eveubOUQ==}
+  web-features@3.49.0:
+    resolution: {integrity: sha512-A8ggHU7S/x1ZmgVI3fj+LjrDR7QN1kGWgkm3zhyloZzFFr3DdaOIyedSiX937+R/CoBFcyMJLK9baHAyxbjhWw==}
 
   webidl-conversions@3.0.1:
     resolution: {integrity: sha512-2JAn3z8AR6rjK8Sm8orRC0h/bcl/DqL7tRPdGZ4I1CjdF+EaMLmYxBHyXuKL849eucPFhvBoxMsflfOb8kxaeQ==}
@@ -3305,7 +3305,7 @@ snapshots:
 
   vary@1.1.2: {}
 
-  web-features@3.48.0: {}
+  web-features@3.49.0: {}
 
   webidl-conversions@3.0.1: {}
 
