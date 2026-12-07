@@ -3,7 +3,8 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import ghpages from 'gh-pages';
-import { buildDist, processSkills, type DistTag } from './build-dist.ts';
+import { buildDist } from './build-dist.ts';
+import { processGuides } from './build-guides.ts';
 import { updateReadmeWithFeaturesAndUseCases, getFeaturesAndUseCases } from './build-readme.ts';
 import { fileURLToPath } from 'node:url';
 import { minimatch } from 'minimatch';
@@ -27,6 +28,12 @@ export const GH_PUBLISH_PATTERNS = [
   '!**/skill-version.txt',
   '!THIRD_PARTY_NOTICES',
   '!skills/modern-web-guidance/package.json',
+];
+
+// This controls what is published to the `devsite` branch of
+// https://github.com/GoogleChrome/modern-web-guidance for Copybara DevSite sync.
+export const GH_DEVSITE_PUBLISH_PATTERNS = [
+  'guides/**/*',
 ];
 
 // Stripped allowlist for the `claude` branch tracked by claude.ai/directory/manage.
@@ -63,10 +70,7 @@ export function filterPublishFiles(files: string[], patterns: string[]): string[
 
 const isDryRun = process.argv.includes('--dry-run');
 
-export type { DistTag };
-
 export interface PublishOptions {
-  distTag: DistTag;
   explicitVersion?: string;
 }
 
@@ -77,26 +81,18 @@ export function parsePublishOptions(
   const { values } = parseArgs({
     args: argv,
     options: {
-      tag: { type: 'string' },
       version: { type: 'string' },
     },
     strict: false,
   });
 
-  const rawTag = (typeof values.tag === 'string' ? values.tag : (env.DIST_TAG ?? env.NPM_DIST_TAG))?.trim();
   const rawVersion = (typeof values.version === 'string' ? values.version : env.RELEASE_VERSION)?.trim();
-
-  const distTag = (rawTag || 'latest') as DistTag;
-  if (distTag !== 'latest' && distTag !== 'next') {
-    throw new Error(`Invalid dist-tag "${distTag}". Expected "latest" or "next".`);
-  }
-
   const explicitVersion = rawVersion ? rawVersion.replace(/^v/, '') : undefined;
   if (explicitVersion !== undefined && !/^\d+\.\d+\.\d+$/.test(explicitVersion)) {
     throw new Error(`Invalid explicit version "${rawVersion}". Expected X.Y.Z semver (e.g. 1.0.0).`);
   }
 
-  return { distTag, explicitVersion };
+  return { explicitVersion };
 }
 
 function incrementVersion(version: string): string {
@@ -158,8 +154,8 @@ export async function getNextVersion(getLatestTag = getLatestGitTag): Promise<st
 }
 
 async function publishBranchToDistributionRepo(
-  publishCliDir: string,
-  branch: 'main' | 'next' | 'claude',
+  publishDir: string,
+  branch: 'main' | 'claude' | 'devsite',
   message: string,
   opts: { tag?: string; src?: string[] } = {},
 ) {
@@ -170,7 +166,7 @@ async function publishBranchToDistributionRepo(
   ghpages.clean();
   await new Promise<void>((resolve, reject) => {
     ghpages.publish(
-      publishCliDir,
+      publishDir,
       {
         branch,
         repo: 'git@github.com:GoogleChrome/modern-web-guidance.git',
@@ -225,19 +221,7 @@ async function publishToDistributionRepo(
   publishCliDir: string,
   newVersion: string,
   latestTag: string,
-  distTag: DistTag = 'latest',
 ) {
-  if (distTag === 'next') {
-    console.log(`\nPublishing new dist/skills-cli/ to GoogleChrome/modern-web-guidance (next branch)...`);
-    await publishBranchToDistributionRepo(
-      publishCliDir,
-      'next',
-      `Release v${newVersion} (next)`,
-    );
-    console.log(`\n✅ Successfully published v${newVersion} to GoogleChrome/modern-web-guidance (next branch)!`);
-    return;
-  }
-
   const previousReleaseTag = getLatestDistributionReleaseTag(latestTag);
   console.log(`\nPublishing new dist/skills-cli/ to GoogleChrome/modern-web-guidance (main branch)...`);
   await publishBranchToDistributionRepo(
@@ -254,18 +238,6 @@ async function publishToDistributionRepo(
     `Release v${newVersion} (claude)`,
     { src: GH_CLAUDE_PUBLISH_PATTERNS },
   );
-
-  console.log(`Syncing GoogleChrome/modern-web-guidance (next branch) with v${newVersion}...`);
-  processSkills(publishCliDir, 'next');
-  try {
-    await publishBranchToDistributionRepo(
-      publishCliDir,
-      'next',
-      `Release v${newVersion}`,
-    );
-  } finally {
-    processSkills(publishCliDir, 'latest');
-  }
 
   const releaseNotes = await generateReleaseNotes({
     previousTag: previousReleaseTag,
@@ -285,6 +257,14 @@ async function publishToDistributionRepo(
     console.log(`Note: Could not automatically create GitHub release via gh CLI: ${err?.message || err}`);
   }
 
+  console.log(`\nPublishing built DevSite guides to GoogleChrome/modern-web-guidance (devsite branch)...`);
+  await publishBranchToDistributionRepo(
+    path.join(DIST_DIR, 'devsite'),
+    'devsite',
+    `Release v${newVersion} (devsite)`,
+    { src: GH_DEVSITE_PUBLISH_PATTERNS },
+  );
+
   console.log('\n--- Release Notes ---');
   console.log(releaseNotes);
 
@@ -296,23 +276,29 @@ async function publishToDistributionRepo(
  */
 export interface ValidateDeps {
   dryRun?: boolean;
-  distTag?: DistTag;
   embedChunks?: typeof embedGuideChunks;
   runBuildDist?: typeof buildDist;
+  runBuildDevsite?: (outputDir: string) => Promise<unknown>;
   runDistTests?: () => void;
+  runRagBenchmark?: () => void;
 }
 
 export async function validate(newVersion: string, deps: ValidateDeps = {}) {
   const {
     dryRun = isDryRun,
-    distTag = 'latest',
     embedChunks = embedGuideChunks,
     runBuildDist = buildDist,
+    runBuildDevsite = (outputDir) => processGuides({ target: 'devsite', outputDir }),
     runDistTests = () =>
       execSync('node --test src/build/dist.test.ts', {
         cwd: ROOT_DIR,
         stdio: 'inherit',
         env: { ...process.env, TEST_REPORTER: 'spec' },
+      }),
+    runRagBenchmark = () =>
+      execSync('node src/rag/benchmarks/bench-rag.ts --ci', {
+        cwd: ROOT_DIR,
+        stdio: 'inherit',
       }),
   } = deps;
   const publishCliDir = path.join(DIST_DIR, "skills-cli");
@@ -336,25 +322,33 @@ export async function validate(newVersion: string, deps: ValidateDeps = {}) {
     }
   }
 
-  console.log(`\nRebuilding distribution with version ${newVersion} (dist-tag: ${distTag})...`);
+  console.log(`\nRebuilding distribution with version ${newVersion}...`);
   const result = await runBuildDist({
     publishRoot: publishCliDir,
     version: newVersion,
     failOnMissingVectors: !dryRun,
-    distTag,
   });
   if (!result) {
     throw new Error("Build failed or was already in progress.");
   }
 
+  // Note: processGuides() returns true on cache hit and false on a fresh build (throws on error).
+  console.log(`\nBuilding DevSite guides...`);
+  await runBuildDevsite(path.join(DIST_DIR, 'devsite'));
+
   console.log(`\nVerifying built distribution with dist.test.ts suite...`);
   runDistTests();
+
+  if (!dryRun) {
+    console.log(`\nVerifying retrieval quality on public RAG benchmarks...`);
+    runRagBenchmark();
+  }
 
   return result;
 }
 
 async function main() {
-  const { distTag, explicitVersion } = parsePublishOptions();
+  const { explicitVersion } = parsePublishOptions();
   const latestTag = getLatestGitTag();
   let newVersion: string;
 
@@ -363,7 +357,7 @@ async function main() {
       throw new Error(`Version v${explicitVersion} has already been tagged!`);
     }
     newVersion = explicitVersion;
-    console.log(`Using explicit version override: ${newVersion} (dist-tag: ${distTag})`);
+    console.log(`Using explicit version override: ${newVersion}`);
   } else {
     newVersion = await getNextVersion();
     // Self-healing loop: ensure the version tag doesn't exist locally or on remote repos
@@ -373,7 +367,7 @@ async function main() {
     }
   }
 
-  const { skillsCount, skillNames } = await validate(newVersion, { distTag });
+  const { skillsCount, skillNames } = await validate(newVersion);
   const publishCliDir = path.join(DIST_DIR, "skills-cli");
 
   if (isDryRun) {
@@ -419,7 +413,7 @@ async function main() {
     // Update both the distribution bundle README and the source repo README
     const { featuresCount, useCasesCount } = updateReadmeWithFeaturesAndUseCases([ROOT_DIR, publishCliDir]);
 
-    await publishToDistributionRepo(publishCliDir, newVersion, latestTag, distTag);
+    await publishToDistributionRepo(publishCliDir, newVersion, latestTag);
 
     console.log('Committing automated documentation updates to source repo...');
     try {
