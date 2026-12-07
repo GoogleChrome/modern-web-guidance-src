@@ -203,7 +203,11 @@ input[type="range"].rating {
 `attr()` only reads the `value` attribute, so changes to the `.value` property (from script or any code that sets it programmatically) are not reflected and fire no `input` event. Set `--control-value` from `.value` on load and on `input`, and update `aria-valuetext` (and any visible `<output>`) alongside it to a human-readable string such as `"2.5 out of 5 stars"`.
 
 ```js
-const sync = () => range.style.setProperty('--control-value', range.value);
+const range = document.querySelector('input[type="range"].rating');
+const sync = () => {
+  range.style.setProperty('--control-value', range.value);
+  range.setAttribute('aria-valuetext', `${range.value} out of ${range.max} stars`);
+};
 sync();
 range.addEventListener('input', sync);
 ```
@@ -236,11 +240,12 @@ Optional: to show an existing average until the user rates, set `data-average="3
 
 {{ BASELINE_STATUS("attr") }}
 
-Where `attr()` is unsupported, `--min`, `--max`, `--step`, and `--control-value` on `<meter>` and `<input type="range">` are unset. Give them defaults in CSS so layout does not shift before script runs, then set them from the element's IDL properties only when the attribute is present, and use a `MutationObserver` to keep them in sync if the attributes change:
+Where `attr()` is unsupported, `--min`, `--max`, `--step`, and `--control-value` on `<meter>` and `<input type="range">` are unset. The fallback experience is feature detection with progressive enhancement: the CSS defaults render a default-scale rating immediately, and script then replaces them with the real attribute values. Give them defaults in CSS so layout does not shift before script runs, then set them from the element's IDL properties only when the attribute is present, and use a `MutationObserver` to keep them in sync if the attributes change:
 
 ```css
 @supports not (width: attr(value type(<number>), 0)) {
-  .rating {
+  .rating,
+  input[type="range"].rating {
     --min: 0;
     --max: 5;
     --step: 1;
