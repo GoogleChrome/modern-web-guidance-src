@@ -21,7 +21,10 @@ Shape the element itself with CSS instead of nesting extra elements, using image
 
 For clipping or masking content without shaping the element's outline, including animated reveals and soft or textured edges, see {{ GUIDE_REF("complex-shapes") }}. For masked notches or knockout cutouts, see {{ GUIDE_REF("shaped-cutouts") }}.
 
-Text inside `clip-path`, `mask-image`, and `border-shape` is still laid out in a rectangular box and does not wrap to the shape—give the shape enough padding to clear cutouts/tapered corners, or apply `clip-path`/`mask-image` to a pseudo-element or adjacent decorative element (see {{ GUIDE_REF("shaped-cutouts") }}) while keeping readable text in an unclipped container.
+## Notes that apply across different shapes
+
+- Text inside `corner-shape`, `border-shape`, `border-radius` is still laid out in a rectangular box and does not wrap to the shape. Give the shape enough padding to clear cutouts/tapered corners to prevent overflow.
+- If a shape can be produced with either `corner-shape` or `border-shape` prefer the former, as it supports variable border widths & colors, has slightly wider browser support, and often produces the same result with less code.
 
 ## Circles, ellipses, pills, and blobs
 
