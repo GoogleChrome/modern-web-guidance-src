@@ -60,7 +60,7 @@ Pick each property for the design goal it serves; leave it at its default when n
 
 {{ BASELINE_STATUS("gap-decorations") }}
 
-Fallbacks reuse the techniques from the decision tree above. In cases where dividers are purely decorative, one possibility is to not use a fallback at all: unsupported browsers render plain gaps and all content stays usable (graceful degradation).
+In cases where dividers are purely decorative, one possibility is to not use a fallback at all: unsupported browsers render plain gaps and all content stays usable (graceful degradation).
 
 If your use case requires visible dividers, a fallback is only robust for the simplest case, a single-column stack, where an adjacent-sibling border applies. Keep the gap non-zero and split it around the border so the spacing matches the rule, instead of adding padding or margin on top of the gap:
 
