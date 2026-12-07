@@ -3,15 +3,17 @@
 - An elliptical element uses `border-radius: 50%`.
 - An organic blob uses irregular horizontal and vertical corner radii that total `100%` along each side, set with slash syntax or `border-*-radius` longhands.
 - Any element that sets `corner-shape` to a non-default value (such as `squircle`, `bevel`, `scoop`, `notch`, or `superellipse()`) also has a non-zero `border-radius`.
+- A triangular element uses `corner-shape: bevel` with radii on two adjacent corners, whose sizes along the side they share total `100%`.
+- A diamond-shaped element uses `border-radius: 50%` together with `corner-shape: bevel`.
+- A slanted rectangle (parallelogram) uses `corner-shape: bevel` with equal radii on two diagonally opposite corners.
+- A rectangle with one pointed end and no rounded vertices uses `corner-shape: bevel` on the two corners of that end.
 - Any element that uses `border-shape` defines its outline with `polygon()` or `shape()`.
 - An element using `border-shape` keeps a visible `border` or `box-shadow` instead of relying on `clip-path`.
+- A polygon with rounded vertices uses `polygon(round <length>, ...)`.
+- A speech bubble draws its body and its tail as a single path in `border-shape`.
+- A speech bubble has extra padding on the side of its tail, so that its content does not overlap the tail.
 - When `border-shape` is unsupported, the element falls back to `clip-path` with the same outline, gated by `@supports not (border-shape: ...)`.
-- When `border-shape` is unsupported, the fallback element has a transparent border.
+- When `border-shape` is unsupported, the fallback element has no visible border.
 - When `border-shape` is unsupported, the fallback element has no `box-shadow`.
-- When `border-shape` is unsupported, the fallback element sets `border-radius: 0`.
-- A rounded polygon uses `polygon(round <length>, ...)` inside `clip-path`.
 - When `polygon(round ...)` is unsupported, the element uses a `polygon()` without `round`, with the rounded version gated by `@supports`.
-- An element clipped with `clip-path` has no `box-shadow` itself, and its shadow comes from `filter: drop-shadow()` on a wrapping ancestor.
-- A responsive curved cutout uses `clip-path: shape()` with percentage coordinates.
-- An element clipped with `clip-path: shape()` sets `border-radius: 0`.
-- When `shape()` is unsupported, the cutout uses a `polygon()` with the same overall outline, with the `shape()` version gated by `@supports`.
+- When `shape()` is unsupported, the fallback `clip-path` uses a `polygon()` with the same overall outline, with the `shape()` version gated by `@supports`.
