@@ -18,9 +18,7 @@ guides:
 Adapt a single DOM subtree between presentation patterns based on the available inline space. The patterns can be static content and a disclosure, or two different disclosure patterns. The same considerations apply to built-in elements and custom components.
 
 > [!IMPORTANT]
-> **Do not duplicate markup:** MANDATORY: DO NOT render separate narrow-viewport and wide-viewport copies of the same content. Duplicated controls lose state (input values, focus, etc), require managing duplicate event listeners, resolving id collisions, and don't play well with libraries and frameworks.
->
-> Instead, keep **one** semantic DOM subtree and adapt its presentation with a CSS conditional.
+> **MANDATORY: Do not duplicate markup:** DO NOT render separate copies of the same content intended to be shown under different conditions. Duplicated controls lose state (input values, focus, etc), require managing duplicate event listeners, resolving id collisions, and don't play well with libraries and frameworks. Instead, use **one** semantic DOM subtree and use the techniques below to adapt its presentation as needed.
 
 MANDATORY: Use a CSS conditional — `@container` for component-level adaptation or `@media` for page-wide layouts — to switch between presentations based on available space. Keep the threshold in CSS rather than repeating it in JavaScript.
 
