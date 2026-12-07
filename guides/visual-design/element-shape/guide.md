@@ -1,6 +1,6 @@
 ---
 name: element-shape
-description: Use CSS to shape elements with border radius, corner geometry, and custom outlines, or to clip and mask content.
+description: Give elements non-rectangular shapes such as triangles, circles, ellipses, polygons, and more, in a way that follows borders, shadows, and hit-testing.
 web-feature-ids:
   - border-shape
   - corner-shape
@@ -16,7 +16,7 @@ guides:
   - shaped-cutouts
 ---
 
-# Shape elements with CSS
+# Non-rectangular element shapes
 
 Shape the element itself with CSS instead of nesting extra elements, using images, or drawing SVG backgrounds. Pick the simplest tool that produces the outline, because only some tools also reshape the border and shadow.
 
