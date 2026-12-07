@@ -32,6 +32,7 @@ If a shape can be produced with either `corner-shape` or `border-shape` prefer t
 It supports variable border widths & colors, has slightly wider browser support, and often produces the same result with less code.
 
 `border-shape` can produce all shapes that `corner-shape` can, and more complex ones too.
+Use custom properties for any parameters that may be tweaked; this also makes the shape more readable.
 
 ## Circles, ellipses and other curved shapes
 
