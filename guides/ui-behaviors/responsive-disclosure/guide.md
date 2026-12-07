@@ -29,7 +29,7 @@ MANDATORY: Use a CSS conditional — `@container` for component-level adaptation
 Inspect the wrapper's accessibility semantics and whether its internals can be restyled:
 
 - **Switch with CSS** when the wrapper carries no accessibility semantics, or its semantics are appropriate in both patterns, and the required presentation can be styled. Static content is one possible presentation.
-- **Move the shared content** between appropriate wrappers when the original wrapper's semantics do not fit the other pattern, or a component's internals cannot be restyled. For example, a closed `<dialog>` displayed inline still exposes dialog semantics, so move the content out rather than displaying the dialog inline.
+- **Move the shared content** between appropriate wrappers when the original wrapper's semantics do not fit the other pattern, or a component's internals cannot be restyled. For example, a closed `<dialog>` still exposes dialog semantics (even with `display: contents`), which are not appropriate when displaying its contents inline in the page.
 
 These approaches can be combined: move the content for one switch and use CSS for another. Keep any shared labels in a single place too; if a label must appear in different wrappers, move it instead of duplicating it.
 
