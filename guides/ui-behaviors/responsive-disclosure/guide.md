@@ -54,7 +54,7 @@ When the presentation switch needs JavaScript (closing an overlay, moving conten
 
 ```js
 const readMode = () => getComputedStyle(disclosure).getPropertyValue('--mode').trim();
-let mode = readMode();
+let mode;
 
 // Observe the query container; for a viewport `@media` query, listen for window `resize` instead
 new ResizeObserver(() => {
@@ -65,7 +65,7 @@ new ResizeObserver(() => {
 }).observe(container);
 ```
 
-Read the mode on initialization as well, and run the handoff only when it changes. Scope each conditional's selector to its own indicator so it does not override nested indicators.
+`ResizeObserver` runs once when it starts observing, so the handoff covers the initial mode; for a viewport `@media` query, also read the mode on load. Run the handoff only when the mode changes. Scope each conditional's selector to its own indicator so it does not override nested indicators.
 
 Close an open overlay before switching using `hidePopover()` or `.close()`; leave a popover closed when switching from static content.
 

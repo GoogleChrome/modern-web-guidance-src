@@ -369,8 +369,10 @@
 
     @supports not selector(details::details-content) {
       @container details-stage (inline-size >= 520px) {
-        .disclosure-details summary {
-          display: none;
+        .disclosure-details {
+          & summary {
+            display: none;
+          }
         }
       }
     }
