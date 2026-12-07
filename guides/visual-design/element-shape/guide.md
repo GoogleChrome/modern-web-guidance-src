@@ -313,10 +313,18 @@ Gate the `shape()` version behind `@supports (clip-path: shape(from 0 0, line to
 
 {{ BASELINE_STATUS("shapes-polygon-round") }}
 
-If your Baseline target does not support `polygon(round <length>, ...)`, declare the plain `polygon()` first, and the rounded version inside `@supports (clip-path: polygon(round 10px, 0 0, 100% 0, 50% 100%))`.
-Do NOT rely on declaring both in the same rule: a declaration that contains `var()` is not dropped when it turns out to be unsupported, so the earlier one would not take effect.
+If your Baseline target does not support `polygon(round <length>, ...)` and sharp vertices are acceptable graceful degradation, you can move the rounding to a custom property that is only applied when rounded polygons are supported.
 
-Sharp vertices are typically acceptable graceful degradation. If rounding is essential, use `shape()` with an `arc` at each vertex instead.
+```css
+--polygon-rounding: ;
+--shape: polygon(var(--polygon-rounding) 0 0, 100% 0, 50% 100%);
+
+@supports (clip-path: polygon(round var(--polygon-rounding), 0 0, 100% 0, 50% 100%)) {
+	--polygon-rounding: round .3em, ; /* include the trailing comma! */
+}
+```
+
+If rounding is essential, use `shape()` with an `arc` at each vertex instead.
 
 ### `random()`
 
