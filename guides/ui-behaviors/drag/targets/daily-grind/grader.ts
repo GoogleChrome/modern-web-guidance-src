@@ -969,29 +969,26 @@ test.describe('drag Target Grader', () => {
       const found = await locatePanelAndHandle(page);
       expect(found).toBe(true);
 
-      const hiddenLiveCount = await page.evaluate(() => {
-        const regions = Array.from(document.querySelectorAll<HTMLElement>('[aria-live], [role="status"]'));
-        return regions.filter((el) => {
-          const r = el.getBoundingClientRect();
-          const cs = window.getComputedStyle(el);
-          return cs.display !== 'none' && cs.visibility !== 'hidden' && (r.width <= 2 || r.height <= 2 || cs.clipPath.includes('inset'));
-        }).length;
-      });
-      expect(hiddenLiveCount).toBeGreaterThan(0);
+      const getVisuallyHiddenLiveTexts = () =>
+        page.evaluate(() => {
+          const regions = Array.from(document.querySelectorAll<HTMLElement>('[aria-live], [role="status"]'));
+          return regions
+            .filter((el) => {
+              const r = el.getBoundingClientRect();
+              const cs = window.getComputedStyle(el);
+              return cs.display !== 'none' && cs.visibility !== 'hidden' && (r.width <= 2 || r.height <= 2 || cs.clipPath.includes('inset'));
+            })
+            .map((el) => (el.textContent || '').trim());
+        });
+
+      expect((await getVisuallyHiddenLiveTexts()).length).toBeGreaterThan(0);
 
       await page.locator('[data-grader-handle="true"]').focus();
       await page.keyboard.press('ArrowLeft');
 
       await expect.poll(async () => {
-        return page.evaluate(() => {
-          const regions = Array.from(document.querySelectorAll<HTMLElement>('[aria-live], [role="status"]'));
-          return regions.some((el) => {
-            const r = el.getBoundingClientRect();
-            const cs = window.getComputedStyle(el);
-            const isVisuallyHidden = cs.display !== 'none' && cs.visibility !== 'hidden' && (r.width <= 2 || r.height <= 2 || cs.clipPath.includes('inset'));
-            return isVisuallyHidden && (el.textContent || '').trim().length > 0;
-          });
-        });
+        const texts = await getVisuallyHiddenLiveTexts();
+        return texts.some((text) => text.length > 0);
       }).toBe(true);
     });
   });

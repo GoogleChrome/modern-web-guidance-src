@@ -53,11 +53,11 @@ test.describe('Spatial Navigation Target Grader', () => {
         };
 
         const roleSelector = Object.keys(EXPECTED_CHILD_ROLES)
-          .map((r) => `[role="${r}"]`)
+          .map((r) => `[role="${r}" i]`)
           .join(', ');
         const grid = document.querySelector('[data-spatial-nav], [data-spatial-navigation], .grid');
         const container =
-          (grid?.hasAttribute('role')
+          (grid?.matches(roleSelector)
             ? grid
             : grid?.closest(roleSelector) ?? grid?.querySelector(roleSelector)) ??
           document.querySelector(roleSelector);

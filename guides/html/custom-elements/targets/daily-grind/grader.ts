@@ -135,45 +135,40 @@ function collectAllRules(ruleList: Iterable<unknown>): unknown[] {
       const displayVal = r.style.getPropertyValue('display').trim();
       if (displayVal === 'none') return false;
 
+      // Require visibility: hidden (opacity: 0 alone leaves focusable descendants in tab order,
+      // and non-hiding rules like display: block do not prevent FOUC) plus a fail-open animation.
       const visibilityVal = r.style.getPropertyValue('visibility').trim();
-      const opacityVal = r.style.getPropertyValue('opacity').trim();
+      if (visibilityVal !== 'hidden') return false;
 
-      // opacity: 0 alone leaves focusable descendants in tab order and does not pass
-      if (opacityVal !== '' && parseFloat(opacityVal) < 1 && visibilityVal !== 'hidden') {
-        return false;
-      }
+      const animation = r.style.getPropertyValue('animation').trim();
+      const animationName = r.style.getPropertyValue('animation-name').trim();
+      const hasAnimation =
+        (animation.length > 0 && animation !== 'none') ||
+        (animationName.length > 0 && animationName !== 'none');
 
-      if (visibilityVal === 'hidden') {
-        const animation = r.style.getPropertyValue('animation').trim();
-        const animationName = r.style.getPropertyValue('animation-name').trim();
-        const hasAnimation =
-          (animation.length > 0 && animation !== 'none') ||
-          (animationName.length > 0 && animationName !== 'none');
+      const animationDelay = r.style.getPropertyValue('animation-delay').trim();
+      const timeTokens = animation
+        .split(/[\s,]+/)
+        .filter(token => /^(?:\d*\.\d+|\d+)(?:ms|s)$/i.test(token));
+      const hasDelay =
+        (timeTokens.length >= 2 && parseTimeMs(timeTokens[1]) > 0) ||
+        (animationDelay.length > 0 && parseTimeMs(animationDelay) > 0);
 
-        const animationDelay = r.style.getPropertyValue('animation-delay').trim();
-        const timeTokens = animation
-          .split(/[\s,]+/)
-          .filter(token => /^(?:\d*\.\d+|\d+)(?:ms|s)$/i.test(token));
-        const hasDelay =
-          (timeTokens.length >= 2 && parseTimeMs(timeTokens[1]) > 0) ||
-          (animationDelay.length > 0 && parseTimeMs(animationDelay) > 0);
+      if (!hasAnimation || !hasDelay) return false;
 
-        if (!hasAnimation || !hasDelay) return false;
-
-        const animTokens = `${animation} ${animationName}`
-          .split(/[\s,]+/)
-          .map(t => t.replace(/^["']|["']$/g, '').trim())
-          .filter(Boolean);
-        const matchingKeyframes = keyframesRules.filter(kf => animTokens.includes(kf.name));
-        const revealsVisibility = matchingKeyframes.some(kf =>
-          Array.from(kf.cssRules).some(
-            entry =>
-              entry instanceof CSSKeyframeRule &&
-              entry.style.getPropertyValue('visibility')?.trim() === 'visible',
-          ),
-        );
-        if (!revealsVisibility) return false;
-      }
+      const animTokens = `${animation} ${animationName}`
+        .split(/[\s,]+/)
+        .map(t => t.replace(/^["']|["']$/g, '').trim())
+        .filter(Boolean);
+      const matchingKeyframes = keyframesRules.filter(kf => animTokens.includes(kf.name));
+      const revealsVisibility = matchingKeyframes.some(kf =>
+        Array.from(kf.cssRules).some(
+          entry =>
+            entry instanceof CSSKeyframeRule &&
+            entry.style.getPropertyValue('visibility')?.trim() === 'visible',
+        ),
+      );
+      if (!revealsVisibility) return false;
 
       return true;
     });
