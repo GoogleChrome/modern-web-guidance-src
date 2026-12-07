@@ -14,11 +14,9 @@
 - When switching away from an open top-layer presentation, it closes before the content is handed off to the new presentation.
 - When switching from static content to an overlay, the overlay remains closed unless it must open to preserve focus.
 - Responsive mode switches do not run overlay or backdrop transitions.
-- When motion is not reduced, overlay transitions configured for user-initiated opening or closing run when those actions occur.
 - When focused inline content moves into a closed modal, the modal opens.
 - When shared content includes inputs, their values survive moves between wrappers.
-- When `moveBefore()` is supported and shared content is moved between connected wrappers in the same document, it is moved with `moveBefore()`.
-- Overlay entry/exit animations are gated behind `@media (prefers-reduced-motion: no-preference)`.
+- Overlay entry/exit transitions run only when `prefers-reduced-motion: no-preference` matches, and only for user-initiated opening or closing.
 - When `::details-content` is unsupported and a `<details>` disclosure is used, wide mode still shows the content statically (via `open` or by moving the content), and narrow mode restores the previous open or closed state.
 - When `moveBefore()` is unsupported and the shared content is moved, focus on a descendant is restored after the move.
 - Nested disclosures use their own mode rather than an ancestor's, because each indicator sets a default mode.
