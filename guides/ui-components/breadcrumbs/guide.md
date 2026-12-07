@@ -21,7 +21,7 @@ Breadcrumbs show where the user is in a site hierarchy and link to each ancestor
 
 This is not for switching between views of the same page (tabs) or for site-wide navigation (a navbar).
 
-{# Maintainer note: the tabs, navbar, element-shape and overflow-popup guides are still empty shells, so they are not linked. When they are written, link tabs and navbar from the first sentence, element-shape from "Shaped segments", and overflow-popup from "Optional UX enhancements". #}
+{# Maintainer note: the tabs, navbar and overflow-popup guides are still empty shells, so they are not linked. When they are written, link tabs and navbar from the first sentence, and overflow-popup from "Optional UX enhancements". #}
 
 ## 1. Semantics
 
@@ -54,7 +54,7 @@ This is not for switching between views of the same page (tabs) or for site-wide
 
 ### Shaped segments
 
-Pick the simplest technique that produces the shape, and use **one** shape per trail. The snippets are alternatives, not meant to be combined.
+Pick the simplest technique that produces the shape, and use **one** shape per trail. The snippets are alternatives, not meant to be combined. For other shapes and their fallbacks, see {{ GUIDE_REF("element-shape") }}.
 
 - Selectors are illustrative; use your own hook (`.breadcrumb` here). Scope to `> ol > li > a`.
 - Make the slant or point size responsive with `clamp()` and container units (`cqi`).
