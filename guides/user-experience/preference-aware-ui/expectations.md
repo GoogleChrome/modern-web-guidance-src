@@ -4,7 +4,10 @@
 - If the page has a theme control (a button, checkbox, radio group, or select that overrides the system color scheme), a theme chosen with it is already applied when the `body` element is first inserted into the DOM on reload.
 - If the page has a theme control, the user can use it to return to following the system preference, after which changing the emulated color scheme changes the page background color.
 - With `prefers-reduced-motion: reduce` emulated, both from page load and after switching at runtime, every animation or transition that changes `transform`, `translate`, `scale`, or `rotate` under `no-preference` is either not running or has a longer duration.
-- With `prefers-reduced-motion: reduce` emulated, every `video` element with the `autoplay` attribute is paused.
+- With `prefers-reduced-motion: reduce` emulated, both from page load and after switching at runtime, every `video` element that autoplays under `no-preference` is paused.
 - Currency amounts, dates, or numbers with a grouping or decimal separator rendered by the page are formatted differently under the `de-DE` browser locale than under `en-US`.
 - If the page has optional media (a `<video>`, a third-party `<iframe>`, or media inserted by script), then with Save-Data enabled (the `Save-Data: on` request header and `navigator.connection.saveData` set to `true`), that media's video file or embedded content isn't downloaded until the user asks for it; a `<video>` with `preload="none"` and no `autoplay` meets this.
 - When `navigator.connection` is undefined, page scripts execute without uncaught errors.
+- The document `<head>` includes `<meta name="text-scale" content="scale">`, and no stylesheet sets `font-size` on the `html` element or `:root`.
+- If the page has an indeterminate progress indicator that animates under `no-preference` (a `progress` element without a `value`, or an element with `role="progressbar"` and no `aria-valuenow`), it is still animating with `prefers-reduced-motion: reduce` emulated.
+- Every `video` element that starts playing without user action is `muted` and has the `controls` attribute or a visible pause button.

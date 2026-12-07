@@ -1,90 +1,54 @@
 ---
 name: preference-aware-ui
-description: Respect the user's color theme, reduced motion, locale, and data-saving preferences.
+description: Respect the user's color theme, reduced motion, text size, locale, and data-saving preferences.
 web-feature-ids:
   - prefers-color-scheme
   - color-scheme
   - light-dark
   - prefers-reduced-motion
+  - meta-text-scale
   - intl
   - network-information
   - savedata
-  - view-transitions
-  - cross-document-view-transitions
-  - nesting
 ---
 
 # Respect user preferences
 
-Users set their color scheme, motion, language, and data-saving preferences once, in the OS or browser. Read these signals at runtime instead of shipping one fixed experience.
-
-For the operating system's text-size preference, see {{ GUIDE_REF("respect-os-text-scale") }}.
+Users set their color scheme, motion, text size, language, and data-saving preferences once, in the OS or browser. Read these signals at runtime instead of shipping one fixed experience.
 
 ## Implementation
 
 ### Follow the system color scheme
 
-Declare light and dark theme support in HTML with `<meta name="color-scheme" content="light dark">` in `<head>` so the browser themes default canvas backgrounds, form controls, and scrollbars before CSS parses.
+Follow the user's system color scheme by default. Declare `<meta name="color-scheme" content="light dark">` in `<head>` so the browser themes the canvas, scrollbars, and form controls before your CSS loads, and set `color-scheme: light dark` on `:root`. Give every custom background, text, and border color a dark-mode value with `light-dark()` color tokens (colors only; see the caveats in the guides below).
 
-Define color tokens with `light-dark()`, which picks a value based on the computed `color-scheme`. For dark-mode images, accent colors, and scrollbars, see {{ GUIDE_REF("dark-mode") }}.
-
-```css
-:root {
-  color-scheme: light dark;
-  /* example values */
-  --surface: light-dark(#ffffff, #121212);
-  --text: light-dark(#1f1f1f, #e8e8e8);
-}
-body {
-  background-color: var(--surface);
-  color: var(--text);
-}
-```
-
-- In dark mode, keep backgrounds dark enough that white text has more contrast on them than black text, and make sure body text has at least a 4.5:1 contrast ratio against its background in both modes.
-- For subtrees requiring a fixed scheme regardless of the page default, see {{ GUIDE_REF("component-specific-light-dark-theme") }}.
-- Most sites should follow the system preference by default. If you add an in-page toggle, always include a way back to following the system, and restore a saved choice before first paint with an early inline `<script>` in `<head>` to avoid a flash of the wrong theme; see {{ GUIDE_REF("dark-mode-toggle") }}.
+- In both schemes, keep text at least 4.5:1 against its background (3:1 for large text) and keep dark-mode backgrounds dark enough that white text has more contrast than black text (WCAG 1.4.3).
+- Most sites don't need a persistent theme toggle in the header or navigation; if users need an override, put it on a settings surface. An override must include a way back to following the system preference, and must restore a saved choice with a small classic inline `<script>` in `<head>` (not `defer` or `type="module"`) so it applies before `body` renders. For the data model, the CSS mapping, and persistence, see {{ GUIDE_REF("dark-mode-toggle") }}.
+- For page-wide color tokens, dark-mode images, and customizing browser UI, see {{ GUIDE_REF("dark-mode") }}.
+- For subtrees that need a fixed color scheme regardless of the page default (and how inherited color tokens resolve inside them), see {{ GUIDE_REF("component-specific-light-dark-theme") }}.
+- For text and UI contrast requirements, Forced Colors Mode, and `prefers-contrast`, see {{ GUIDE_REF("color") }}.
 
 ### Reduce motion on request
 
-Tone down movement when the user requests reduced motion; see the discipline guide {{ GUIDE_REF("motion") }}. Remove decorative movement, but slow down indicators that must keep showing activity, such as spinners and indeterminate progress bars, instead of stopping them. Start with gentle feedback by default (such as a fade), and opt in to spatial motion only when the user expresses no preference:
+Handle `prefers-reduced-motion` per component instead of with a global reset. CSS media queries update on their own; in JavaScript, also handle the `change` event of `matchMedia('(prefers-reduced-motion: reduce)')`.
 
-```css
-.toast {
-  animation: fade-in 250ms ease-out;
-  @media (prefers-reduced-motion: no-preference) {
-    animation-name: toast-in;
-  }
-}
-@keyframes fade-in { from { opacity: 0; } }
-@keyframes toast-in { from { opacity: 0; transform: translateY(1rem); } }
-```
+- Start with static or gentle feedback (such as opacity fades) by default, and opt in to spatial motion (`transform`, `translate`, `scale`, `rotate`) only under `prefers-reduced-motion: no-preference` (WCAG 2.3.3).
+- Remove decorative movement when `reduce` matches, but slow down indicators that must keep showing activity (such as spinners or indeterminate progress bars) instead of stopping them.
+- Pause autoplaying `<video>` elements when `reduce` matches, and autoplay video only when it's `muted`. Whatever the motion preference, give media and animations that start automatically and last more than 5 seconds, such as autoplaying video or carousels, a visible, keyboard-operable pause control; the `controls` attribute is enough for `<video>` (WCAG 2.2.2).
+- For choosing between `no-preference` and `reduce` queries per component, see {{ GUIDE_REF("motion") }}.
+- For multi-page view transitions and gating them on motion preference, see {{ GUIDE_REF("cross-document-transitions") }}.
+- For single-page view transitions and their reduced-motion and focus rules, see {{ GUIDE_REF("same-document-transitions") }}.
+- For a script that pauses autoplaying video under reduced motion, and for deferring offscreen media, see {{ GUIDE_REF("lazy-load-video-and-audio") }}.
 
-- DO NOT use a universal reset such as `* { animation-duration: 0.01ms !important; }`, which breaks state transitions and can make changes more abrupt. Handle motion per component.
-- For view transitions, opt in only when motion is allowed: wrap `@view-transition` in `@media (prefers-reduced-motion: no-preference)` (see {{ GUIDE_REF("cross-document-transitions") }}) and skip `document.startViewTransition()` when `reduce` matches.
-- For JavaScript animations and videos with `autoplay`, react to runtime preference changes and pause playback when reduced motion is preferred:
+### Follow the OS text-size preference
 
-```js
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-
-function syncMotionPreference() {
-  for (const video of document.querySelectorAll('video[autoplay]')) {
-    if (reduceMotion.matches) video.pause();
-    else video.play().catch(() => {});
-  }
-}
-reduceMotion.addEventListener('change', syncMotionPreference);
-syncMotionPreference();
-```
-
-Provide a visible pause control for autoplaying videos (the `controls` attribute is enough) and persistent animations like carousels or canvas loops.
+Opt in with `<meta name="text-scale" content="scale">` in `<head>`, size text and text-coupled spacing in `rem` or `em`, let text containers grow, and don't set `font-size` on `:root` or `html`, so text follows the operating system's text-size setting (WCAG 1.4.4); see {{ GUIDE_REF("respect-os-text-scale") }}.
 
 ### Format for the user's locale
 
-Format numbers, currencies, and dates with `Intl`. Pass `navigator.languages`, the user's preferred languages in order, as the locale. DO NOT hardcode a locale like `'en-US'` or build date strings by hand:
+Format numbers, currencies, and dates with `Intl` using `navigator.languages`, the user's preferred languages in order. DO NOT hardcode a locale such as `'en-US'` or build date strings by hand, and take currency codes from your data rather than the user's locale:
 
 ```js
-// The currency comes from your data, not from the user's locale.
 const price = new Intl.NumberFormat(navigator.languages, { style: 'currency', currency: 'EUR' }).format(1234.5);
 const date = new Intl.DateTimeFormat(navigator.languages, { dateStyle: 'medium' }).format(new Date());
 ```
@@ -93,13 +57,17 @@ const date = new Intl.DateTimeFormat(navigator.languages, { dateStyle: 'medium' 
 
 When data saving is requested, avoid loading heavy, optional media:
 
-- On the server, when the request has `Save-Data: on`, omit autoplaying videos, high-resolution imagery, and third-party embeds. Send `Vary: Save-Data` on responses that change with the header, so caches don't serve the lighter page to everyone.
+- On the server, when the request has `Save-Data: on`, omit autoplaying videos, high-resolution imagery, and third-party embeds. Send `Vary: Save-Data` on responses that change with the header so caches don't serve the lighter page to everyone.
 - In the browser, do not insert optional media when `navigator.connection.saveData` is true; feature detection is covered in Fallback strategies below.
 - Set `preload="none"` and omit `autoplay` on optional `<video>` elements.
 
 ## Fallback strategies
 
-{{ FEATURE_FALLBACKS("light-dark") }}
+### Text scale
+
+{{ BASELINE_STATUS("meta-text-scale") }}
+
+Browsers without support ignore the opt-in and render at their default font size; users can still zoom the page.
 
 ### Save-Data
 
@@ -113,14 +81,3 @@ const saveData = Boolean(navigator.connection?.saveData);
 ```
 
 Browsers without support send neither signal, so they get the full page. To let those users save data too, optionally offer an in-page "lite mode" setting.
-
-### View transitions
-
-{{ BASELINE_STATUS("view-transitions") }}
-{{ BASELINE_STATUS("cross-document-view-transitions") }}
-
-Browsers without support ignore `@view-transition` and navigate without an animation. Call `document.startViewTransition()` only if it exists; otherwise run the DOM update directly.
-
-### CSS nesting
-
-{{ BASELINE_STATUS("nesting") }}
