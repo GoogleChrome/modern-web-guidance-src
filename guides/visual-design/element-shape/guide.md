@@ -197,16 +197,48 @@ border-shape: polygon(
 );
 ```
 
-## Speech bubbles and custom outlines
+Note that `round` will round every vertex, including the tip and the inside of the notch. If only some corners should be rounded, that does need `shape()` with `arc` commands for the rounding.
 
-Use `border-shape` with `polygon()` or `shape()` for outlines `corner-shape` can't make, such as speech bubbles with tails and notched ribbons. It shapes the border and `box-shadow` (an outer shadow is cast from the outer path) and clips overflow content to the inner shape, so keep a visible `border` or `box-shadow` on the element rather than relying on `clip-path`.
+If the notch is vertical, a similar technique can produce a ribbon shape.
 
-- Straight edges only (notched ribbons): `polygon()`. Any curves (speech bubbles with rounded corners, waves): `shape()`.
-- Use percentages for proportional geometry and fixed lengths (such as tail height or notch depth) for details that shouldn't scale with the element. Combine them with `calc()` when the geometry needs both, for example `calc(100% - var(--notch-depth))` to keep a notch depth fixed as the element resizes.
-- Put a value in a custom property only when it is reused, tuned per instance (for example tail height, notch size, or wave depth), or animated (register animated values with `@property` so they interpolate).
-- Reserve space for protruding parts (such as a tail) with padding so text doesn't collide with them.
-- `clip-path` clips the focus outline and ignores pointer events outside the shape.
-- Don't translate a shaped element on hover, because the moving hit area causes missed clicks.
+## Speech bubbles
+
+Draw the bubble and its tail as a single path with `border-shape: shape()`: a rounded rectangle with the tail's three points spliced into one edge.
+Do NOT draw the tail as a separate closed path. The border is drawn around each path separately, so the outlines would cross where the tail meets the body.
+
+Express the tail relative to its own base, so that moving it along the edge does not change its shape:
+
+```css
+--radius: 1em;
+--tail-width: 2em; /* width of the tail's base */
+--tail-height: 1.5em; /* how far the tip protrudes */
+--tail-position: 30%; /* center of the tail's base along the edge */
+--tail-skew: -1em; /* offset of the tip from the center of the base; 0 for a symmetric tail */
+--body-bottom: calc(100% - var(--tail-height));
+/* Keeps the tail's base clear of the rounded corners */
+--tail-x: clamp(var(--radius) + var(--tail-width) / 2, var(--tail-position), 100% - var(--radius) - var(--tail-width) / 2);
+
+padding-block-end: calc(1em + var(--tail-height)); /* regular padding + room for the tail */
+border-shape: shape(
+	from var(--radius) 0,
+	hline to calc(100% - var(--radius)),
+	arc to 100% var(--radius) of var(--radius) cw,
+	vline to calc(var(--body-bottom) - var(--radius)),
+	arc to calc(100% - var(--radius)) var(--body-bottom) of var(--radius) cw,
+	/* Tail */
+	hline to calc(var(--tail-x) + var(--tail-width) / 2),
+	line to calc(var(--tail-x) + var(--tail-skew)) 100%,
+	line to calc(var(--tail-x) - var(--tail-width) / 2) var(--body-bottom),
+	/* End tail */
+	hline to var(--radius),
+	arc to 0 calc(var(--body-bottom) - var(--radius)) of var(--radius) cw,
+	vline to var(--radius),
+	arc to var(--radius) 0 of var(--radius) cw,
+	close
+);
+```
+
+For a tail on a different side, splice the same three points into that edge instead, and move the extra padding to that side.
 
 ## Fallbacks
 
