@@ -21,4 +21,4 @@
 - Overlay entry/exit animations are gated behind `@media (prefers-reduced-motion: no-preference)`.
 - When `::details-content` is unsupported and a `<details>` disclosure is used, the summary stays visible and toggles the content at all widths.
 - When `moveBefore()` is unsupported and the shared content is moved, focus on a descendant is restored after the move.
-- When `@property` is unsupported, nested disclosures use their own mode rather than an ancestor's.
+- Nested disclosures use their own mode rather than an ancestor's, because each indicator sets a default mode.

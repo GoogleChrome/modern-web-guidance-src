@@ -7,7 +7,6 @@ web-feature-ids:
   - details
   - details-content
   - container-queries
-  - registered-custom-properties
   - move-before
 guides:
   - move-dom-element-without-losing-state
@@ -43,7 +42,30 @@ Use `destination.moveBefore(content, null)` to move the connected subtree betwee
 
 ## Coordinate overlay state and focus
 
-For JavaScript handoffs, set a custom property on each disclosure's mode indicator and update it inside the CSS conditional to identify the active mode. Register the property with `@property` and `inherits: false` to prevent nested disclosures from inheriting an ancestor's mode. Scope the conditional's selector to the intended indicator so it does not override nested indicators. For a container query, attach a `ResizeObserver` to the query container and read the indicator's computed custom property on initialization and resize. For a viewport-size media query, read it on initialization and window resize. Run the handoff only when the mode changes.
+When the presentation switch needs JavaScript (closing an overlay, moving content, restoring focus), let CSS stay the single source of truth for the threshold and have JavaScript read the active mode from it. Expose the mode as a custom property on each disclosure's element (its mode indicator), and always set a default on every indicator so a nested disclosure never inherits its ancestor's mode:
+
+```css
+.disclosure { --mode: narrow; }
+
+@container (inline-size >= 500px) { /* Example threshold */
+  .disclosure { --mode: wide; }
+}
+```
+
+```js
+const readMode = () => getComputedStyle(disclosure).getPropertyValue('--mode').trim();
+let mode = readMode();
+
+// Observe the query container; for a viewport `@media` query, listen for window `resize` instead
+new ResizeObserver(() => {
+  const next = readMode();
+  if (next === mode) return;
+  mode = next;
+  handoff(mode);
+}).observe(container);
+```
+
+Read the mode on initialization as well, and run the handoff only when it changes. Scope each conditional's selector to its own indicator so it does not override nested indicators.
 
 Close an open overlay before switching using `hidePopover()` or `.close()`; leave a popover closed when switching from static content.
 
@@ -82,9 +104,5 @@ If your Baseline target does not support `moveBefore()`, detect it with `'moveBe
 {{ BASELINE_STATUS("details-content") }}
 
 If your Baseline target does not support `::details-content`, keep the summary visible and retain the disclosure at all container widths. Use `@supports selector(details::details-content)` to apply the wide static presentation only when the pseudo-element is supported.
-
-{{ BASELINE_STATUS("registered-custom-properties") }}
-
-If your Baseline target does not support `@property`, set the default mode explicitly on each disclosure's indicator and scope the conditional's selector to that indicator, so nested disclosures still use their own mode.
 
 
