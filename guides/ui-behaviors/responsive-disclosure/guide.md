@@ -39,7 +39,7 @@ For example, to switch `<details>` to static content, hide `<summary>` with `dis
 
 ## Move content between wrappers
 
-Use `destination.moveBefore(content, null)` to move the connected subtree between wrappers in the same document without resetting its state. Keep controls and labels specific to a wrapper inside that wrapper rather than moving them with the shared content. See {{ GUIDE_REF("move-dom-element-without-losing-state") }} for more on moving stateful content.
+Use `destination.moveBefore(content, null)` to move the connected subtree between wrappers in the same document without resetting its state. Move only the shared content, such as the form fields or body text. Leave each wrapper's own chrome where it is: the dialog's close button and title stay in the `<dialog>`, and the open button stays in the inline layout. Moving them would show the wrong controls in the other pattern. See {{ GUIDE_REF("move-dom-element-without-losing-state") }} for more on moving stateful content.
 
 ## Coordinate overlay state and focus
 
