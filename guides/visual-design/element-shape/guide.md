@@ -242,52 +242,83 @@ For a tail on a different side, splice the same three points into that edge inst
 
 ## Fallbacks
 
-Store the full outline in one custom property (for example `--badge-shape: polygon(...)`) and reuse it in both `border-shape` and the `clip-path` fallback so the two can't drift apart.
+For each feature, pick the simplest fallback that still serves the design:
 
-{{ BASELINE_STATUS("corner-shape") }}
+1. **Do nothing** if the shape is decorative. Unsupported declarations are ignored, and the element renders as a rectangle or rounded rectangle.
+2. **Recreate the shape with `clip-path`** if the shape itself carries meaning (e.g. an arrow, or a speech bubble's tail).
 
-Declare `corner-shape` directly after `border-radius` without an `@supports` wrapper, and keep the `border-radius` meaningful on its own because it is the shape unsupported browsers render. For `squircle` and `superellipse()`, plain rounded corners are an acceptable graceful degradation. If they are not acceptable (for example a diamond that would render as a circle), gate the shape-specific `border-radius` inside `@supports (corner-shape: bevel)` so unsupported browsers keep a safe default.
+### Recreating a shape with `clip-path`
 
-{# Maintainer note: a speculative `corner` shorthand (combining `border-radius` and `corner-shape`) ships in Chrome 160. It is not documented or in the spec, so it is deliberately left out. Revisit once it is specced. #}
+`clip-path` only hides what is outside the shape, it does not reshape the element. Within the fallback:
 
-When a design depends on distinct non-rounded silhouettes (`bevel`, `notch`, or `scoop`), recreate them inside `@supports not (corner-shape: squircle)`: reset `border-radius: 0`, set `border-color: transparent`, and clear `box-shadow: none` so the cutout doesn't slice them off without adding extra wrapper elements (if a shadow is essential and the shape only styles a background, clip or mask a `::before` pseudo-element and apply `filter: drop-shadow()` on the element itself). Parameterize horizontal and vertical corner radii with custom properties clamped via `min(<radius>, 50%)` so the primary `border-radius` and fallback match:
+- Borders and box shadows are cut off, so make the border transparent and remove the `box-shadow`. If a shadow is essential, move the background and the `clip-path` to a `::before` pseudo-element, and apply `filter: drop-shadow()` to the element itself.
+- Focus outlines are cut off as well, so use a focus indicator that is drawn inside the shape (e.g. a negative `outline-offset`).
+- Anything that overflows the shape is clipped, including absolutely positioned descendants such as badges.
 
-- `bevel` and `notch`: clip angled or stepped corner cutouts with `clip-path: polygon(...)` (and add a `:dir(rtl)` override when replicating logical corner properties such as slanted tags).
-- `scoop`: cut concave corners with four corner `radial-gradient(ellipse var(--corner-x) var(--corner-y) at ..., transparent calc(100% - 1px), black 100%)` layers combined via `mask-composite: intersect` (`-webkit-mask-composite: source-in`).
-
-{{ BASELINE_STATUS("border-shape") }}
-
-If your Baseline target does not support `border-shape`, declare the `border-shape` outline inside `@supports (border-shape: circle(50%))` and provide a `clip-path` with the same outline inside `@supports not (border-shape: circle(50%))`. In the fallback, make the border color transparent, reset `border-radius: 0`, and clear `box-shadow: none` without adding extra wrapper elements (if a shadow is essential and the shape only styles a background, clip a `::before` pseudo-element and apply `filter: drop-shadow()` on the element itself). The fallback outline matches, but `clip-path` also clips the focus outline and ignores pointer events outside the shape.
+Store the shape in a custom property that both the shape and its fallback use, so they cannot drift apart:
 
 ```css
-.badge {
-  /* Example outline; one variable keeps border-shape and the clip-path fallback identical */
-  --badge-shape: polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%, 12% 50%);
-  border: 2px solid currentColor;
-  box-shadow: 0 10px 18px rgb(0 0 0 / 0.2); /* Example values */
-}
+.tag {
+	--shape: polygon(0 0, calc(100% - 1em) 0, 100% 50%, calc(100% - 1em) 100%, 0 100%);
 
-@supports (border-shape: circle(50%)) {
-  .badge { border-shape: var(--badge-shape); }
-}
+	@supports (border-shape: circle(50%)) {
+		border: 2px solid;
+		box-shadow: 0 0.5em 1em rgb(0 0 0 / 0.2);
+		border-shape: var(--shape);
+	}
 
-@supports not (border-shape: circle(50%)) {
-  .badge {
-    border-color: transparent;
-    border-radius: 0;
-    box-shadow: none;
-    clip-path: var(--badge-shape);
-  }
+	@supports not (border-shape: circle(50%)) {
+		clip-path: var(--shape);
+	}
 }
 ```
 
+
+### `border-shape`
+
+{{ BASELINE_STATUS("border-shape") }}
+
+If your Baseline target does not support `border-shape` and the shape is essential, use `clip-path`  inside `@supports not (border-shape: circle(50%))` as described above.
+The same shape value works in both properties.
+
+### `corner-shape`
+
+{{ BASELINE_STATUS("corner-shape") }}
+
+If the same `border-radius` with regular rounded/elliptical corners works as a fallback for your shape, you don't need to do anything: `corner-shape` will just be ignored in unsupporting browsers.
+Especially for `squircle` and `superellipse()`, plain rounded corners are typically acceptable graceful degradation.
+
+If a rectangle would be a better fallback, gate the `border-radius` behind `@supports (corner-shape: bevel)` (replace with the `corner-shape` value you are using).
+
+{# Maintainer note: a speculative `corner` shorthand (combining `border-radius` and `corner-shape`) ships in Chrome 160. It is not documented or in the spec, so it is deliberately left out. Revisit once it is specced. #}
+
+If the shape itself is essential, recreate it with `clip-path` inside `@supports not (corner-shape: bevel)`:
+
+- `bevel` and `notch` corners: use a `polygon()` with the same vertices.
+- `scoop` corners: use `shape()` with one inward `arc` per corner.
+
+Use the same custom properties for the corner sizes in both `border-radius` and the fallback shape.
+`border-radius` scales radii down when they would overlap, but coordinates in a shape are used as-is, so clamp each one (e.g. `min(var(--corner-size), 50%)`).
+If the `border-radius` uses logical properties, the fallback shape also needs to be mirrored under `:dir(rtl)`, since shape coordinates are always physical.
+
+
+### `shape()`
+
 {{ BASELINE_STATUS("shape-function") }}
 
-If your Baseline target does not support `shape()`, gate the `shape()` cutout with `@supports (clip-path: shape(from 0% 0%, line to 100% 100%))` and use a `polygon()` with the same overall outline (straight edges instead of curves) outside it.
+If your Baseline target does not support `shape()`, use a `polygon()` with the same overall outline in the `clip-path` fallback, replacing curves with straight edges.
+Gate the `shape()` version behind `@supports (clip-path: shape(from 0 0, line to 100% 100%))`.
+
+### Rounded polygons
 
 {{ BASELINE_STATUS("shapes-polygon-round") }}
 
-If your Baseline target does not support rounded polygons, declare the plain `polygon()` first and the `polygon(round <length>, ...)` version inside `@supports (clip-path: polygon(round 10px, 0 0, 100% 0, 50% 100%))`. Unsupported browsers render sharp vertices as graceful degradation; if rounded vertices are required, use `clip-path: shape()` as a higher-fidelity fallback where supported.
+If your Baseline target does not support `polygon(round <length>, ...)`, declare the plain `polygon()` first, and the rounded version inside `@supports (clip-path: polygon(round 10px, 0 0, 100% 0, 50% 100%))`.
+Do NOT rely on declaring both in the same rule: a declaration that contains `var()` is not dropped when it turns out to be unsupported, so the earlier one would not take effect.
+
+Sharp vertices are typically acceptable graceful degradation. If rounding is essential, use `shape()` with an `arc` at each vertex instead.
+
+### `random()`
 
 {{ BASELINE_STATUS("random-function") }}
 
