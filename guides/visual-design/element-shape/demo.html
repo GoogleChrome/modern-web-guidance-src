@@ -166,9 +166,14 @@
       }
 
       .section-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+        display: flex;
+        flex-wrap: wrap;
         gap: var(--space-md);
+
+        /* Panels in an incomplete last row grow to fill it */
+        & > * {
+          flex: 1 1 min(19rem, 100%);
+        }
       }
 
       .panel {
@@ -643,73 +648,9 @@
         }
       }
 
-      /* Hit-testing interactive buttons */
-      .hit-zone {
-        position: relative;
-        display: inline-grid;
-        place-items: center;
-        padding: var(--space-sm);
-        border: var(--stroke-thin) dashed var(--border-subtle);
-        border-radius: var(--space-xs);
-        background-color: var(--surface-card);
-        cursor: crosshair;
-      }
-
-      .shape-button {
-        font: inherit;
-        font-weight: 600;
-        cursor: pointer;
-        color: var(--accent-contrast);
-        background: var(--gradient-cool);
-        border: var(--stroke-thick) solid var(--accent-primary);
-        padding-block: 1rem;
-        padding-inline: 1.75rem;
-        transition: filter var(--duration-fast) var(--ease-standard);
-
-        &:hover:not(:disabled) {
-          filter: brightness(1.08);
-        }
-      }
-
-      .shape-button-diamond {
-        inline-size: 7.5rem;
-        block-size: 7.5rem;
-        padding: 0;
-        border-radius: 50%;
-        corner-shape: bevel;
-      }
-
-      /* Fallback: the focus outline would be clipped, so the focus indicator is drawn inside the shape */
-      @supports not (corner-shape: bevel) {
-        .shape-button-diamond {
-          border-color: transparent;
-          clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-        }
-
-        .shape-button-diamond:focus-visible {
-          outline: none;
-          background: var(--accent-primary);
-          text-decoration: underline;
-        }
-      }
-
-      .hit-readout {
-        margin: 0;
-        font-size: 0.88rem;
-        color: var(--ink-muted);
-        text-align: center;
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .shape-button {
-          transition: none;
-        }
-      }
-
       @media (forced-colors: active) {
         .shape-box,
-        .bubble,
-        .shape-button {
+        .bubble {
           clip-path: none;
           border: var(--stroke-medium) solid ButtonText;
           forced-color-adjust: auto;
@@ -724,7 +665,7 @@
       <h1>Modern CSS Element Shapes</h1>
       <p>
         Examples of shaping elements with <code>border-radius</code>, <code>corner-shape</code>, and
-        <code>border-shape</code>, so that borders, shadows, and pointer hit-testing follow the shape.
+        <code>border-shape</code>, so that borders, shadows, and outlines follow the shape.
         Drag the sliders to tweak the custom properties each shape is built from.
       </p>
       <ul class="support-list" id="support-list" aria-label="Browser support status"></ul>
@@ -907,38 +848,26 @@
           </figure>
         </div>
       </section>
-
-      <section class="panel">
-        <header class="panel-header">
-          <h2>6. Shaped Hit-Testing &amp; Focus</h2>
-          <p>Click inside the dashed bounding box vs. inside the diamond. Corners outside the shape ignore clicks and pass them to the box behind.</p>
-        </header>
-        <div class="stage">
-          <div class="hit-zone" id="hit-zone" title="Dashed bounding box">
-            <button type="button" class="shape-button shape-button-diamond" id="shape-btn">Diamond</button>
-          </div>
-        </div>
-        <p class="hit-readout" id="hit-readout" aria-live="polite">Click the diamond or a corner of the dashed box.</p>
-      </section>
     </div>
   </main>
 
   <script type="module">
-    const features = [
-      ['corner-shape', () => CSS.supports('corner-shape', 'squircle')],
-      ['border-shape', () => CSS.supports('border-shape', 'circle(50%)')],
-      ['polygon(round ...)', () => CSS.supports('clip-path', 'polygon(round 10px, 0 0, 100% 0, 50% 100%)')],
-      ['shape()', () => CSS.supports('clip-path', 'shape(from 0% 0%, line to 100% 100%)')],
-      ['random()', () => CSS.supports('width', 'random(1px, 2px)')]
-    ];
+    // Feature → a declaration that only parses where the feature is supported
+    const features = {
+      'corner-shape': 'corner-shape: squircle',
+      'border-shape': 'border-shape: circle(50%)',
+      'polygon(round ...)': 'clip-path: polygon(round 10px, 0 0, 100% 0, 50% 100%)',
+      'shape()': 'clip-path: shape(from 0% 0%, line to 100% 100%)',
+      'random()': 'width: random(1px, 2px)'
+    };
 
     const supportList = document.getElementById('support-list');
-    for (const [label, check] of features) {
-      const li = document.createElement('li');
-      li.className = 'support-item';
-      li.dataset.supported = String(check());
-      li.textContent = `${label}: ${check() ? 'supported' : 'not supported'}`;
-      supportList.append(li);
+    for (const [label, declaration] of Object.entries(features)) {
+      const supported = CSS.supports(declaration);
+      supportList.insertAdjacentHTML(
+        'beforeend',
+        `<li class="support-item" data-supported="${supported}">${label}: ${supported ? 'supported' : 'not supported'}</li>`
+      );
     }
 
     // Each slider sets the custom property it is named after on the shape in the same figure
@@ -955,22 +884,6 @@
       input.addEventListener('input', update);
       update();
     }
-
-    const hitZone = document.getElementById('hit-zone');
-    const shapeBtn = document.getElementById('shape-btn');
-    const hitReadout = document.getElementById('hit-readout');
-    let shapeHits = 0;
-    let outsideHits = 0;
-
-    hitZone.addEventListener('click', (event) => {
-      if (event.target === shapeBtn) {
-        shapeHits += 1;
-        hitReadout.textContent = `Hit inside diamond (${shapeHits} inside, ${outsideHits} outside).`;
-      } else {
-        outsideHits += 1;
-        hitReadout.textContent = `Missed diamond — corner hit passed to wrapper (${shapeHits} inside, ${outsideHits} outside).`;
-      }
-    });
   </script>
 </body>
 </html>
