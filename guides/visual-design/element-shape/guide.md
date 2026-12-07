@@ -8,8 +8,6 @@ web-feature-ids:
   - shapes-polygon-round
   - shape-function
   - random-function
-draft: blocked
-draft-reason: "See https://github.com/GoogleChrome/modern-web-guidance-src/pull/3647#pullrequestreview-6200326405"
 ---
 
 # Non-rectangular element shapes
