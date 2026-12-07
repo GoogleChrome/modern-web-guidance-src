@@ -200,7 +200,13 @@ input[type="range"].rating {
 }
 ```
 
-For `--control-value`, the `attr()` only provides the initial default. To track the live value, listen to the `input` event and set `--control-value` to the element's `.value` property on the element directly. Also update `aria-valuetext` (and any visible `<output>`) to a human-readable string such as `"2.5 out of 5 stars"`.
+`attr()` only reads the `value` attribute, so changes to the `.value` property (from script or any code that sets it programmatically) are not reflected and fire no `input` event. Set `--control-value` from `.value` on load and on `input`, and update `aria-valuetext` (and any visible `<output>`) alongside it to a human-readable string such as `"2.5 out of 5 stars"`.
+
+```js
+const sync = () => range.style.setProperty('--control-value', range.value);
+sync();
+range.addEventListener('input', sync);
+```
 
 Preview the rating on pointer hover by setting `--pointer-x` to the pointer's position along the input, normalized from `0` to `1` and measured from the right on RTL pages. Skip touch and disabled inputs, and clear the property on `input` and `blur` as well as when the pointer leaves, so keyboard changes are not masked by a lingering preview.
 
