@@ -6,14 +6,10 @@ web-feature-ids:
   - corner-shape
   - border-radius
   - shapes-polygon-round
-  - clip-path
   - shape-function
   - random-function
 draft: blocked
 draft-reason: "See https://github.com/GoogleChrome/modern-web-guidance-src/pull/3647#pullrequestreview-6200326405"
-guides:
-  - clipping-and-masking
-  - shaped-cutouts
 ---
 
 # Non-rectangular element shapes
