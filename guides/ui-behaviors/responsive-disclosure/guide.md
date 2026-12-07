@@ -1,6 +1,6 @@
 ---
 name: responsive-disclosure
-description: Adapt content between static and progressive disclosure patterns, or between disclosure patterns, based on available space.
+description: Create UIs that adapt between different progressive disclosure patterns (dropdown menus, drawers, dialogs, details elements, etc) or static content and progressive disclosure, based on available space, modality, or other factors.
 web-feature-ids:
   - popover
   - dialog
