@@ -8,6 +8,7 @@ web-feature-ids:
   - shapes-polygon-round
   - clip-path
   - shape-function
+  - random-function
 draft: blocked
 draft-reason: "See https://github.com/GoogleChrome/modern-web-guidance-src/pull/3647#pullrequestreview-6200326405"
 guides:
@@ -26,12 +27,49 @@ For clipping or masking content without shaping the element's outline, including
 - Text inside `corner-shape`, `border-shape`, `border-radius` is still laid out in a rectangular box and does not wrap to the shape. Give the shape enough padding to clear cutouts/tapered corners to prevent overflow.
 - If a shape can be produced with either `corner-shape` or `border-shape` prefer the former, as it supports variable border widths & colors, has slightly wider browser support, and often produces the same result with less code.
 
-## Circles, ellipses, pills, and blobs
+## Circles, ellipses and other curved shapes
 
 - Circle: `border-radius: 50%` with `aspect-ratio: 1`, so the computed width equals the height.
 - Pill: `border-radius: calc(infinity * 1px)`, never a large fixed pixel value.
 - Ellipse: `border-radius: 50%`; on a non-square element, this makes an ellipse.
-- Organic blob: use irregular horizontal and vertical corner radii. Set them with slash syntax (`horizontal radii / vertical radii`) or the `border-*-radius` longhands; make the radii along each side add up to `100%` so the curves meet without straight segments.
+- Soft, iOS-style rounded corners: `corner-shape: squircle`.
+
+### Irregular blobs
+
+Use irregular horizontal and vertical corner radii, with different percentages across each corner. Set them with slash syntax (`horizontal radii / vertical radii`) or the `border-*-radius` longhands. Ensure the radii along each side add up to `100%` so the curves meet without straight segments.
+
+#### Optional: Introducing randomness across multiple blobs
+
+While using the same hardcoded percentages can create organic-looking shapes, they all look the same. You can use `random()` to generate them per element.
+
+Important: To ensure we get a different random value for each side, and that opponent sides add up to 100%, we need to use registered custom properties so that `random()` is resolved at the custom property declaration, not the `border-radius` one(s).
+
+```css
+/* Same for --blob-right, --blob-bottom, --blob-left` */
+@property --blob-top {
+	syntax: "<percentage>";
+	inherits: false;
+	initial-value: 30%; /* Use different initial values for each property, e.g. 35%, 40%, 45% */
+}
+```
+
+Do NOT use `random()` in `initial-value`; it is not computationally independent, and is thus invalid.
+Instead, use it directly on the element:
+
+```css
+.blob {
+	--blob-top: random(25%, 75%);
+	--blob-right: random(25%, 75%);
+	--blob-bottom: random(25%, 75%);
+	--blob-left: random(25%, 75%);
+
+	border-top-left-radius: var(--blob-top) var(--blob-left);
+	border-top-right-radius: calc(100% - var(--blob-top)) var(--blob-right);
+	border-bottom-right-radius: calc(100% - var(--blob-bottom)) calc(100% - var(--blob-right));
+	border-bottom-left-radius: var(--blob-bottom) calc(100% - var(--blob-left));
+}
+```
+
 
 ## Triangles, diamonds, slanted rectangles, and polygons
 
@@ -43,7 +81,6 @@ Use `corner-shape` when its corner geometry matches the intended outline; use `b
 - Parallelogram or arrow/chevron point: `corner-shape: bevel` with a horizontal radius of the slant or point and a vertical radius of `100%` (slant) or `50%` (arrow), using logical corner properties so RTL mirrors. This keeps per-side border widths, colors, and styles.
 - Octagon or chamfered box: a fixed `border-radius` with `corner-shape: bevel`.
 - Ticket or coupon edges: `corner-shape: scoop` or `notch` with a fixed `border-radius`.
-- Soft, iOS-style rounded corners: `corner-shape: squircle`.
 
 ## Speech bubbles and custom outlines
 
@@ -112,3 +149,8 @@ If your Baseline target does not support `shape()`, gate the `shape()` cutout wi
 {{ BASELINE_STATUS("shapes-polygon-round") }}
 
 If your Baseline target does not support rounded polygons, declare the plain `polygon()` first and the `polygon(round <length>, ...)` version inside `@supports (clip-path: polygon(round 10px, 0 0, 100% 0, 50% 100%))`. Unsupported browsers render sharp vertices as graceful degradation; if rounded vertices are required, use `clip-path: shape()` as a higher-fidelity fallback where supported.
+
+{{ BASELINE_STATUS("random-function") }}
+
+If the `random()` function isn't supported, the declarations will be ignored and the initial values will take effect, so they also double as fallbacks.
+If randomness is essential, use JS `Math.random()` to generate the `--blob-top` etc values and set them on the element.
