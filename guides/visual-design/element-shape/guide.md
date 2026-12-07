@@ -79,16 +79,123 @@ Instead, use it directly on the element:
 ```
 
 
-## Triangles, diamonds, slanted rectangles, and polygons
+## Polygons, including triangles, diamonds, slanted rectangles
 
-Use `corner-shape` when its corner geometry matches the intended outline; use `border-shape` with `polygon()` when you need to place polygon vertices directly. Borders, shadows, and outlines follow `corner-shape`.
+Use `corner-shape: bevel` when `border-radius` when the polygon can be oriented so that every vertex lies on its bounding box (`rotate` can then restore the intended orientation). This covers all triangles, all convex quadrilaterals, and some convex polygons with 5–8 sides.
+Use longhands to make complex `border-radius` more readable, and use logical properties (e.g. `border-start-start-radius`) if the shape should mirror in RTL.
 
-- Triangle: use `corner-shape: bevel` when its geometry fits, or define the three vertices with `border-shape: polygon(50% 0, 0 100%, 100% 100%)`.
-- Slanted tag or slanted rectangle: asymmetric radii on opposite corners (via `border-radius` shorthand or corner properties such as `border-start-start-radius` and `border-end-end-radius`) with `corner-shape: bevel`.
-- Diamond: `border-radius: 50%` with `corner-shape: bevel`.
-- Parallelogram or arrow/chevron point: `corner-shape: bevel` with a horizontal radius of the slant or point and a vertical radius of `100%` (slant) or `50%` (arrow), using logical corner properties so RTL mirrors. This keeps per-side border widths, colors, and styles.
-- Octagon or chamfered box: a fixed `border-radius` with `corner-shape: bevel`.
-- Ticket or coupon edges: `corner-shape: scoop` or `notch` with a fixed `border-radius`.
+Use `border-shape: polygon()` otherwise, or together with `round` for rounded polygons (which `corner-shape: bevel` cannot do).
+Round polygon vertices with `polygon(round <length>, ...)`. This only allows a single radius value for all vertices. For different radii on different vertices, you would still need a `shape()` with `arc` segments for each vertex.
+
+### Triangles
+
+For a triangle with the base at the bottom, set the element's width to the base length and its height to the triangle's height, then position the apex along the top edge:
+
+```css
+--apex-x: 30%; /* apex position from the left, as a percentage of the base (0%–100%) */
+border-top-left-radius: var(--apex-x) 100%;
+border-top-right-radius: calc(100% - var(--apex-x)) 100%;
+corner-shape: bevel;
+```
+
+`50%` gives an isosceles triangle. `0%` and `100%` give right triangles with the right angle at the bottom left and bottom right respectively. The apex cannot overhang the base, so for an obtuse triangle use its longest side as the base.
+
+The element's aspect ratio (base / height) and the apex position together determine the triangle's shape.
+E.g. `aspect-ratio: 2 / sqrt(3)` with `--apex-x: 50%` creates an equilateral triangle.
+
+### Diamonds
+
+Set the element's width and height to the lengths of the diagonals, then:
+
+```css
+border-radius: 50%;
+corner-shape: bevel;
+```
+
+`aspect-ratio: 1` creates a perfect diamond.
+
+### Slanted rectangles (parallelograms)
+
+If the slant is known as a horizontal offset (how far the top edge is shifted relative to the bottom edge), use it directly as the horizontal radius:
+
+```css
+--slant-offset-x: 20px;
+border-top-left-radius: var(--slant-offset-x) 100%;
+border-bottom-right-radius: var(--slant-offset-x) 100%;
+corner-shape: bevel;
+```
+
+If it is known as an angle, the offset also depends on the element's proportions. One way to pin those down is the ratio of the horizontal side to the slanted side:
+
+```css
+--angle: 60deg; /* acute interior angle */
+--side-ratio: 2; /* horizontal side / slanted side */
+--offset: calc(100% * cos(var(--angle)) / (var(--side-ratio) + cos(var(--angle))));
+
+aspect-ratio: calc((var(--side-ratio) + cos(var(--angle))) / sin(var(--angle)));
+border-top-left-radius: var(--offset) 100%;
+border-bottom-right-radius: var(--offset) 100%;
+corner-shape: bevel;
+```
+
+## Tickets or coupons
+
+For uniform scoop edges on all four corners: Use a fixed `border-radius` with `corner-shape: scoop`.
+For scoop cutouts in the middle of the left and right side, use `border-shape` like so:
+
+```css
+--ticket-scoop-radius: 1em;
+border-shape: shape(
+	from 0 0, hline to 100%,
+	vline to calc(50% - var(--ticket-scoop-radius)),
+	arc to 100% calc(50% + var(--ticket-scoop-radius)) of var(--ticket-scoop-radius) ccw,
+	vline to 100%, hline to 0,
+	vline to calc(50% + var(--ticket-scoop-radius)),
+	arc to 0 calc(50% - var(--ticket-scoop-radius)) of var(--ticket-scoop-radius) ccw,
+	close
+);
+```
+
+## Arrows, chevrons, pointers
+
+For a rectangle with one pointed end (e.g. tags, "next" buttons) and no rounding, use `corner-shape`:
+
+```css
+--slant-offset-x: 1em;
+corner-shape: bevel;
+border-top-right-radius: var(--slant-offset-x) 50%;
+border-bottom-right-radius: var(--slant-offset-x) 50%;
+```
+
+You can combine this with `notch` corners on the other side to create an arrow shaft as well:
+
+```css
+--head-length: 1em;
+--shaft-thickness: 40%; /* relative to the element's height */
+--shaft-inset: calc((100% - var(--shaft-thickness)) / 2);
+
+corner-shape: notch bevel bevel notch; /* top-left, top-right, bottom-right, bottom-left */
+border-top-left-radius: calc(100% - var(--head-length)) var(--shaft-inset);
+border-bottom-left-radius: calc(100% - var(--head-length)) var(--shaft-inset);
+border-top-right-radius: var(--head-length) 50%;
+border-bottom-right-radius: var(--head-length) 50%;
+```
+
+If rounding is desired, and/or a notch at the back, use `border-shape` instead:
+
+```css
+--slant-offset-x: 1em;
+--radius: 0.2em;
+border-shape: polygon(
+	round var(--radius),
+	0 0,
+	calc(100% - var(--slant-offset-x)) 0,
+	100% 50%,
+	calc(100% - var(--slant-offset-x)) 100%,
+	0 100%,
+	var(--slant-offset-x) 50% /* notch at the back; omit this vertex for a flat back */
+);
+```
 
 ## Speech bubbles and custom outlines
 
@@ -100,14 +207,6 @@ Use `border-shape` with `polygon()` or `shape()` for outlines `corner-shape` can
 - Reserve space for protruding parts (such as a tail) with padding so text doesn't collide with them.
 - `clip-path` clips the focus outline and ignores pointer events outside the shape.
 - Don't translate a shaped element on hover, because the moving hit area causes missed clicks.
-
-## Rounded polygons
-
-- Use `border-shape` when the element's outline, border, and shadow should follow the shape.
-- Use `clip-path` when clipping content is the goal.
-- An element clipped with `clip-path` must not carry its own `box-shadow` because the clip cuts it off; put `filter: drop-shadow()` on a wrapping ancestor instead (`border-shape` reshapes `box-shadow` directly, and `filter: drop-shadow()` works on it too).
-- Round polygon vertices with `polygon(round <length>, ...)` in `clip-path`.
-- For a responsive curved cutout, use `clip-path: shape()` with percentage coordinates and reset `border-radius: 0` alongside the `shape()` declaration so fallback rounded corners don't interfere with the cutout.
 
 ## Fallbacks
 
