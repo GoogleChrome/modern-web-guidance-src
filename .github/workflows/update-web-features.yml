@@ -75,13 +75,13 @@ jobs:
         run: |
           pnpm update web-features
 
-      - name: Regenerate feature-to-groups cache for ATL triage
-        run: node src/ci/generate-feature-to-groups.ts
-
-      - name: Validate repository guide impact after web-features bump
+      - name: Auto-graduate clean tmp-* features and validate repository guide impact
         id: validate-web-feature-update
         continue-on-error: true
-        run: node src/ci/validate-after-web-feature-update.ts
+        run: node src/ci/validate-after-web-feature-update.ts --fix
+
+      - name: Regenerate feature-to-groups cache for ATL triage
+        run: node src/ci/generate-feature-to-groups.ts
 
       - name: Generate GitHub App token
         if: ${{ vars.GH_APP_ID != '' }}
@@ -107,8 +107,9 @@ jobs:
           title: "chore(deps): bump web-features package"
           body: |
             Automated check for `web-features` updates across `/`, `/src`, and `/guides`.
-            
+
             CI workflow checks will automatically run on this PR to report if any guidance macros, tests, or features require updates.
+            ${{ steps.validate-web-feature-update.outputs.pr_body_notes }}
           branch: "auto/web-features-update"
           delete-branch: true
           labels: "dependencies"
