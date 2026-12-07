@@ -129,21 +129,18 @@ The browser provides a suite of 24 methods (6 actions, each with 4 variations) t
 
 #### Example: Streaming a Fetch Response
 
-You can pipe fetch responses directly into the DOM without manual chunk handling.
+You can pipe `fetch()` responses directly into a target element without manual chunk handling.
 
 ```javascript
-const main = document.querySelector('main');
-const response = await fetch('/api/partial-update');
-
 // Pipe the stream directly into the element
 await response.body
   .pipeThrough(new TextDecoderStream())
-  .pipeTo(main.streamHTML());
+  .pipeTo(target.streamHTML());
 
 // Or use the `textStream()` convenience method which streams directly without needing the intermediate `TextDecoderStream()` step
 await response
   .textStream()
-  .pipeTo(main.streamHTML())
+  .pipeTo(target.streamHTML())
 ```
 
 ## Use Case Reference Matrix
