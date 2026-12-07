@@ -204,7 +204,7 @@ On `input` (and on initial load), set `--control-value` on `range` to `range.val
 
 Preview the rating on pointer hover by setting a normalized `--pointer-x` (`0` to `1`, clamped from `(event.clientX - left) / width`, or `(right - event.clientX) / width` when `getComputedStyle(range).direction === 'rtl'`, via `range.getBoundingClientRect()`) on `pointermove`—skipping `event.pointerType === 'touch'` and `range.disabled`—and calling `range.style.removeProperty('--pointer-x')` on `pointerleave`, `pointercancel`, `blur` (on `range` and `window`), and `input` (so keyboard changes are not masked by a lingering hover preview).
 
-<!-- Maintainer note: because CSS computes --_preview-value solely from --pointer-x, this script can be replaced directly with CSS pointer-animations-1 (animation-timeline: pointer(...)) once supported. -->
+{# Maintainer note: because CSS computes --_preview-value solely from --pointer-x, this script can be replaced directly with CSS pointer-animations-1 (animation-timeline: pointer(...)) once supported. #}
 
 Optional: to show an existing average until the user rates, set `data-average="3.7"` on `input[type="range"].rating` (since `--control-value` is not constrained by `step`, the displayed average does not need to be quantized to it), override `--color-star-filled: var(--color-star-average)` on `.rating[data-average]:not([data-edited]):not(:hover)` with a distinct color, and initialize `--control-value` and `aria-valuetext` (e.g. `"Not rated, average 3.7 out of 5 stars"`) from `dataset.average` until the first `input` sets `range.dataset.edited = ''`.
 
