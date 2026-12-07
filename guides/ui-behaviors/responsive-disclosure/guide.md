@@ -37,6 +37,16 @@ Use the CSS conditional to change the presentation and show only the controls ap
 
 For example, to switch `<details>` to static content, hide `<summary>` with `display: none` and set `content-visibility: visible` on `details::details-content` in the wide container query. This shows the content without changing `open`, so the narrow open or closed state survives resizing. If the summary content is needed in both presentations, either duplicate it and hide the non-relevant copy (if short, static content) or move it using the approach in the next section.
 
+## Move content between wrappers
+
+Use `destination.moveBefore(content, null)` to move the connected subtree between wrappers in the same document without resetting its state. Keep controls and labels specific to a wrapper inside that wrapper rather than moving them with the shared content. See {{ GUIDE_REF("move-dom-element-without-losing-state") }} for more on moving stateful content.
+
+## Coordinate overlay state and focus
+
+For JavaScript handoffs, set a custom property on each disclosure's mode indicator and update it inside the CSS conditional to identify the active mode. Register the property with `@property` and `inherits: false` to prevent nested disclosures from inheriting an ancestor's mode. Scope the conditional's selector to the intended indicator so it does not override nested indicators. For a container query, attach a `ResizeObserver` to the query container and read the indicator's computed custom property on initialization and resize. For a viewport-size media query, read it on initialization and window resize. Run the handoff only when the mode changes.
+
+Close an open overlay before switching using `hidePopover()` or `.close()`; leave a popover closed when switching from static content.
+
 To switch a `[popover]` to static content, scope any narrow `display` override to `:popover-open` so the closed popover stays hidden. In the wide container query, hide the disclosure controls, undo the UA `[popover]` chrome, and set the wide layout `display`. Ensure it overrides conflicting author styles, including polyfill rules if used:
 
 ```css
@@ -52,16 +62,6 @@ To switch a `[popover]` to static content, scope any narrow `display` override t
   }
 }
 ```
-
-## Move content between wrappers
-
-Use `destination.moveBefore(content, null)` to move the connected subtree between wrappers in the same document without resetting its state. Keep controls and labels specific to a wrapper inside that wrapper rather than moving them with the shared content. See {{ GUIDE_REF("move-dom-element-without-losing-state") }} for more on moving stateful content.
-
-## Coordinate overlay state and focus
-
-For JavaScript handoffs, set a custom property on each disclosure's mode indicator and update it inside the CSS conditional to identify the active mode. Register the property with `@property` and `inherits: false` to prevent nested disclosures from inheriting an ancestor's mode. Scope the conditional's selector to the intended indicator so it does not override nested indicators. For a container query, attach a `ResizeObserver` to the query container and read the indicator's computed custom property on initialization and resize. For a viewport-size media query, read it on initialization and window resize. Run the handoff only when the mode changes.
-
-Close an open overlay before switching using `hidePopover()` or `.close()`; leave a popover closed when switching from static content.
 
 If using transitions, disable them for responsive switches, including the backdrop. Disable them in wide CSS; in narrow CSS, enable popover transitions only for `:popover-open` or a flag set on user-initiated close. Clear the flag when the exit finishes or is canceled. This prevents a CSS-triggered transition before the resize callback. Gate overlay entry/exit transitions inside `@media (prefers-reduced-motion: no-preference)`.
 
