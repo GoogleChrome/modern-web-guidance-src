@@ -103,6 +103,6 @@ If your Baseline target does not support `moveBefore()`, detect it with `'moveBe
 
 {{ BASELINE_STATUS("details-content") }}
 
-If your Baseline target does not support `::details-content`, keep the summary visible and retain the disclosure at all container widths. Use `@supports selector(details::details-content)` to apply the wide static presentation only when the pseudo-element is supported.
+If your Baseline target does not support `::details-content`, apply the wide static presentation with JavaScript instead of keeping the disclosure at every width. Set `open` on the `<details>` and hide the `<summary>` in wide mode, remembering each `open` state so narrow mode can restore it. Alternatively, move the shared content out of the `<details>` into a static wrapper, which preserves the narrow state without storing it. Use `@supports selector(details::details-content)` to keep the CSS-only path for browsers that support it.
 
 

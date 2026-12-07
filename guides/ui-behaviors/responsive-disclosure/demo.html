@@ -367,6 +367,14 @@
       }
     }
 
+    @supports not selector(details::details-content) {
+      @container details-stage (inline-size >= 520px) {
+        .disclosure-details summary {
+          display: none;
+        }
+      }
+    }
+
     /* =========================================================================
        2. Static to popover (with CSS Anchor Positioning enhancement)
        ========================================================================= */
@@ -1116,15 +1124,23 @@
 
     bindStageControls(
       'details-stage',
-      (mode) => (mode === 'wide'
-        ? (CSS.supports('selector(details::details-content)') ? 'Wide (Static)' : 'Wide (Details)')
-        : 'Narrow (Details)'),
+      (mode) => (mode === 'wide' ? 'Wide (Static)' : 'Narrow (Details)'),
       (mode) => {
-        const isStatic = mode === 'wide' && CSS.supports('selector(details::details-content)');
+        const isStatic = mode === 'wide';
+        const hasDetailsContent = CSS.supports('selector(details::details-content)');
         detailsStage.querySelectorAll('.disclosure-details').forEach((details) => {
           const label = details.querySelector('.details-shared-label');
           const destination = details.querySelector(isStatic ? '.details-static-label' : 'summary');
           moveSharedContent(destination, label);
+          if (!hasDetailsContent) {
+            if (isStatic) {
+              details.dataset.narrowOpen = details.open;
+              details.open = true;
+            } else if (details.dataset.narrowOpen) {
+              details.open = details.dataset.narrowOpen === 'true';
+              delete details.dataset.narrowOpen;
+            }
+          }
         });
         if (isStatic && focusedSummary &&
             (document.activeElement === focusedSummary || document.activeElement === document.body)) {

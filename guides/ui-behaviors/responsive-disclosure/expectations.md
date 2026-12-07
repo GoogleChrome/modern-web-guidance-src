@@ -19,6 +19,6 @@
 - When shared content includes inputs, their values survive moves between wrappers.
 - When `moveBefore()` is supported and shared content is moved between connected wrappers in the same document, it is moved with `moveBefore()`.
 - Overlay entry/exit animations are gated behind `@media (prefers-reduced-motion: no-preference)`.
-- When `::details-content` is unsupported and a `<details>` disclosure is used, the summary stays visible and toggles the content at all widths.
+- When `::details-content` is unsupported and a `<details>` disclosure is used, wide mode still shows the content statically (via `open` or by moving the content), and narrow mode restores the previous open or closed state.
 - When `moveBefore()` is unsupported and the shared content is moved, focus on a descendant is restored after the move.
 - Nested disclosures use their own mode rather than an ancestor's, because each indicator sets a default mode.
