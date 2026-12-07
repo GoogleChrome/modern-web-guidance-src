@@ -242,7 +242,7 @@ For a tail on a different side, splice the same three points into that edge inst
 
 For each feature, pick the simplest fallback that still serves the design:
 
-1. **Do nothing** if the shape is decorative. Unsupported declarations are ignored, and the element renders as a rectangle or rounded rectangle.
+1. **Do nothing** if the shape is decorative and the default fallback (a rectangle, with or without rounding) is acceptable.
 2. **Recreate the shape with `clip-path`** if the shape itself carries meaning (e.g. an arrow, or a speech bubble's tail).
 
 ### Recreating a shape with `clip-path`
