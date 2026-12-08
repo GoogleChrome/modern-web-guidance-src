@@ -80,7 +80,7 @@ Instead, use it directly on the element:
 
 ## Polygons, including triangles, diamonds, slanted rectangles
 
-Use `corner-shape: bevel` when `border-radius` when the polygon can be oriented so that every vertex lies on its bounding box (`rotate` can then restore the intended orientation). This covers all triangles, all convex quadrilaterals, and some convex polygons with 5–8 sides.
+Use `corner-shape: bevel` with `border-radius` when the polygon can be oriented so that every vertex lies on its bounding box (`rotate` can then restore the intended orientation). This covers all triangles, all convex quadrilaterals, and some convex polygons with 5–8 sides.
 Use longhands to make complex `border-radius` more readable, and use logical properties (e.g. `border-start-start-radius`) if the shape should mirror in RTL.
 
 Use `border-shape: polygon()` otherwise, or together with `round` for rounded polygons (which `corner-shape: bevel` cannot do).
