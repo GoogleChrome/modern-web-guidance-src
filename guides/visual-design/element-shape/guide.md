@@ -318,7 +318,7 @@ If your Baseline target does not support `polygon(round <length>, ...)` and shar
 --polygon-rounding: ;
 --shape: polygon(var(--polygon-rounding) 0 0, 100% 0, 50% 100%);
 
-@supports (clip-path: polygon(round var(--polygon-rounding), 0 0, 100% 0, 50% 100%)) {
+@supports (clip-path: polygon(round 5px, 0 0, 100% 0, 50% 100%)) {
 	--polygon-rounding: round .3em, ; /* include the trailing comma! */
 }
 ```
