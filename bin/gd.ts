@@ -269,7 +269,7 @@ async function main() {
       console.error(cRed(`Put ${misplaced} after the command: gd ${command} [paths...] [options]`));
       process.exit(1);
     }
-    const result = await runLegacyScanCli(process.argv.slice(commandIndex + 1));
+    const result = await runLegacyScanCli(values.help ? ['--help'] : process.argv.slice(commandIndex + 1));
     writeLegacyScanCliResult(result);
     process.exit(result.exitCode);
   }

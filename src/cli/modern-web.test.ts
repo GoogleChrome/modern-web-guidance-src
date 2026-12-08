@@ -448,6 +448,19 @@ describe('modern-web CLI', () => {
     }
   });
 
+  it('gd prints legacy-scan help when --help comes before or after the command', () => {
+    const gdPath = path.resolve(import.meta.dirname, '../../bin/gd.ts');
+    for (const args of [['--help', 'legacy-scan'], ['-h', 'analyze'], ['legacy-scan', '--help']]) {
+      const res = spawnSync('node', [gdPath, ...args], {
+        cwd: os.tmpdir(),
+        encoding: 'utf8',
+        env: { ...process.env, NO_COLOR: '1' },
+      });
+      assert.strictEqual(res.status, 0, `${args.join(' ')}: ${res.stderr}`);
+      assert.match(res.stdout, /^Usage: modern-web-guidance legacy-scan \[paths\.\.\.\] \[options\]/, args.join(' '));
+    }
+  });
+
   it('gd rejects legacy-scan options placed before the command', () => {
     const gdPath = path.resolve(import.meta.dirname, '../../bin/gd.ts');
     for (const args of [
