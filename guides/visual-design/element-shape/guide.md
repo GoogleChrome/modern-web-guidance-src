@@ -52,7 +52,7 @@ While using the same hardcoded percentages can create organic-looking shapes, th
 Important: To ensure we get a different random value for each side, and that opponent sides add up to 100%, we need to use registered custom properties so that `random()` is resolved at the custom property declaration, not the `border-radius` one(s).
 
 ```css
-/* Same for --blob-right, --blob-bottom, --blob-left` */
+/* Same for --blob-right, --blob-bottom, --blob-left */
 @property --blob-top {
 	syntax: "<percentage>";
 	inherits: false;
