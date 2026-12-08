@@ -277,7 +277,7 @@ Store the shape in a custom property that both the shape and its fallback use, s
 
 {{ BASELINE_STATUS("border-shape") }}
 
-If your Baseline target does not support `border-shape` and the shape is essential, use `clip-path`  inside `@supports not (border-shape: circle(50%))` as described above.
+If your Baseline target does not support `border-shape` and the shape is essential, use `clip-path` inside `@supports not (border-shape: circle(50%))` as described above.
 The same shape value works in both properties.
 
 ### `corner-shape`
