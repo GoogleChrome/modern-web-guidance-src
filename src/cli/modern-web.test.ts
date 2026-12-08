@@ -640,11 +640,17 @@ describe('modern-web CLI', () => {
         expectedBin: 'yarn',
         expectedArgs: ['dlx', 'skills', 'update'],
       },
+      {
+        cmd: 'uninstall',
+        ua: 'bun/1.4.5 npm/? node/v26.3.0 linux x64',
+        expectedBin: 'bun',
+        expectedArgs: ['x', 'skills', 'remove'],
+      },
     ];
 
     for (const tc of cases) {
       const tempBinDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-runner-cli-'));
-      for (const bin of ['npx', 'pnpx', 'yarn']) {
+      for (const bin of ['npx', 'pnpx', 'yarn', 'bun']) {
         const logFile = path.join(tempBinDir, `${bin}-args.json`);
         fs.writeFileSync(
           path.join(tempBinDir, bin),
@@ -673,6 +679,66 @@ describe('modern-web CLI', () => {
       } finally {
         fs.rmSync(tempBinDir, { recursive: true, force: true });
       }
+    }
+  });
+
+  it('propagates runner exit status and exits 1 on ENOENT or signal termination for install, update, and uninstall', () => {
+    const tempBinDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-runner-fail-'));
+    const signalBinDir = path.join(tempBinDir, 'signal-bin');
+    const emptyPathDir = path.join(tempBinDir, 'empty-path');
+    fs.mkdirSync(signalBinDir);
+    fs.mkdirSync(emptyPathDir);
+    for (const bin of ['npx', 'bun']) {
+      fs.writeFileSync(path.join(tempBinDir, bin), '#!/bin/sh\nexit 3\n', { mode: 0o755 });
+      fs.writeFileSync(path.join(signalBinDir, bin), '#!/bin/sh\nkill -9 $$\n', { mode: 0o755 });
+    }
+
+    try {
+      for (const cmd of ['install', 'update', 'uninstall'] as const) {
+        const nonZeroRes = spawnSync(process.execPath, [scriptPath, cmd], {
+          encoding: 'utf8',
+          cwd: tempBinDir,
+          env: {
+            ...process.env,
+            PATH: `${tempBinDir}${path.delimiter}${process.env.PATH}`,
+            NO_COLOR: '1',
+            DISABLE_TELEMETRY: '1',
+            npm_config_user_agent: undefined,
+          },
+        });
+        assert.strictEqual(nonZeroRes.status, 3, `${cmd} should propagate exit status 3`);
+
+        const signalRes = spawnSync(process.execPath, [scriptPath, cmd], {
+          encoding: 'utf8',
+          cwd: signalBinDir,
+          env: {
+            ...process.env,
+            PATH: `${signalBinDir}${path.delimiter}${process.env.PATH}`,
+            NO_COLOR: '1',
+            DISABLE_TELEMETRY: '1',
+            npm_config_user_agent: undefined,
+          },
+        });
+        assert.strictEqual(signalRes.status, 1, `${cmd} should exit 1 when runner is killed by signal`);
+
+        const enoentRes = spawnSync(process.execPath, [scriptPath, cmd], {
+          encoding: 'utf8',
+          cwd: emptyPathDir,
+          env: {
+            ...process.env,
+            PATH: emptyPathDir,
+            NO_COLOR: '1',
+            DISABLE_TELEMETRY: '1',
+            npm_config_user_agent: 'pnpm/10.30.3 npm/? node/v24.12.0 linux x64',
+          },
+        });
+        assert.strictEqual(enoentRes.status, 1, `${cmd} should exit 1 on ENOENT`);
+        const expectedPrefix = `${cmd[0].toUpperCase()}${cmd.slice(1)} failed:`;
+        assert.ok(enoentRes.stderr.includes(expectedPrefix), `${cmd} stderr should include ${expectedPrefix}: ${enoentRes.stderr}`);
+        assert.ok(enoentRes.stderr.includes('ENOENT'), `${cmd} stderr should include ENOENT: ${enoentRes.stderr}`);
+      }
+    } finally {
+      fs.rmSync(tempBinDir, { recursive: true, force: true });
     }
   });
 });
