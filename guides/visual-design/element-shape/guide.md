@@ -25,7 +25,7 @@ There is also a form that takes two `<shape>` values, one for the inner border e
 `corner-shape` works together with `border-radius`: `border-radius` defines the sizing, while `corner-shape` defines the shape of the corners (`round` being the default).
 Note that `corner-shape` allows different shapes per corner.
 
-Unlike older methods based on `clip-path`, which cuts them off, borders, shadows, and outlines follow the shape with all three.
+Unlike clip-path, which cuts off borders, shadows, and outlines, all three follow the shape.
 Note that content inside the element is still laid out in a rectangular box and does not automatically conform to the element's non-rectangular shape. Give the shape enough padding to prevent overflow.
 
 If a shape can be produced with either `corner-shape` or `border-shape` prefer the former.
