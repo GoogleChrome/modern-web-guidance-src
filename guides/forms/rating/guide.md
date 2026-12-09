@@ -10,7 +10,6 @@ web-feature-ids:
   - light-dark
   - round-mod-rem
   - dir-pseudo
-  - gradient-interpolation
 guides:
   - icons
 ---
