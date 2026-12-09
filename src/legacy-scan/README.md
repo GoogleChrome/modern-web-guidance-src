@@ -30,7 +30,7 @@ npx -y modern-web-guidance@latest legacy-scan [paths...] [options]
 | `--json` | Flag | Output machine-readable JSON format for AI coding agents. |
 | `--guide <guideId>` | String | Restrict analysis to a single guide ID (e.g. `--guide autofill-sign-in-form`). |
 | `--include-docs-and-tests` | Flag | Include documentation, example, demo, and test files (skipped by default). |
-| `--max-files <count>` | String | Maximum eligible files to scan (default: `5000`; `0` for unlimited). Applies to each directory path separately. |
+| `--max-files <count>` | String | Maximum eligible files to scan (default: `5000`; `0` for unlimited). One budget shared by every directory path. Files passed explicitly are always scanned, even when the budget is used up. |
 | `--skill-version <version>` | String | Passed by the bundled agent skill to report its version for update checks. Not meant for manual use. |
 | `-h, --help` | Flag | Display CLI usage information and exit. |
 
@@ -118,7 +118,7 @@ Coding agents receive structured JSON containing exact file coordinates, message
 
 When the scan hits the `--max-files` cap with remaining unread candidates, the JSON payload also includes `"truncatedByMaxFiles": true` and `"eligibleFileCount": <total>`, and `note` explicitly warns about partial coverage with the `--max-files 0` / subdirectory hint.
 
-`"targets"` lists every path that was passed (`["."]` when none is), with exact repeats listed once. When several paths are passed, every one is scanned. Finding `file` paths are then relative to the current working directory (absolute for paths outside it) instead of relative to the scanned directory, and the file counts are summed across paths.
+`"targets"` lists every path that was passed (`["."]` when none is), with exact repeats listed once. When several paths are passed, every one is scanned. Finding `file` paths are then relative to the current working directory (absolute for paths outside it) instead of relative to the scanned directory, and the file counts cover all paths, counting each file once.
 
 ---
 
