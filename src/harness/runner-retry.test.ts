@@ -262,7 +262,7 @@ if (homes.length === 1) process.kill(process.pid, 'SIGKILL');
   }
 });
 
-test('run.mjs: records TIMEOUT (15m) in generation_failed.json when all attempts time out without wrapper writing it', () => {
+test('run.mjs: records TIMEOUT (25m) in generation_failed.json when all attempts time out without wrapper writing it', () => {
   const tempDir = createTempDir();
   try {
     const graderPath = path.join(tempDir, 'grader.ts');
@@ -281,14 +281,16 @@ test('run.mjs: records TIMEOUT (15m) in generation_failed.json when all attempts
     generateTransientPackage(tempDir, agentScript, 'dummy prompt', 'guided', tempDir, 'test-task', 'test-guide', graderPath);
     patchRunnerDelay(tempDir);
     const runMjsPath = path.join(tempDir, 'run.mjs');
-    fs.writeFileSync(runMjsPath, fs.readFileSync(runMjsPath, 'utf8').replace('timeout: 900000', 'timeout: 200'));
+    const runMjs = fs.readFileSync(runMjsPath, 'utf8');
+    assert.ok(runMjs.includes('timeout: 1500000'), 'run.mjs should default to 25m (1500000ms) timeout');
+    fs.writeFileSync(runMjsPath, runMjs.replace('timeout: 1500000', 'timeout: 200'));
 
     const runResult = spawnSync(process.execPath, ['run.mjs'], { cwd: tempDir, encoding: 'utf8' });
     assert.notStrictEqual(runResult.status, 0, 'Timed-out run.mjs should not exit 0');
 
     const failureData = JSON.parse(fs.readFileSync(path.join(tempDir, 'generation_failed.json'), 'utf8'));
-    assert.strictEqual(failureData.exitCode, 'TIMEOUT (15m)');
-    assert.match(failureData.stderr, /timed out/i);
+    assert.strictEqual(failureData.exitCode, 'TIMEOUT (25m)');
+    assert.strictEqual(failureData.stderr, 'Agent timed out after 25 minutes');
   } finally {
     removeTempDir(tempDir);
   }

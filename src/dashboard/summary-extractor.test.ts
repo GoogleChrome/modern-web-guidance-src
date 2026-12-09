@@ -229,6 +229,23 @@ test('extractJobSummary counts distinct base-app tasks and excludes infra errors
     assert.strictEqual(summary.efficiencyStats.runtime.unguidedTimeouts, 1);
     assert.strictEqual(summary.efficiencyStats.runtime.guidedTimeouts, 0);
 });
+test('extractJobSummary uses 25m runtime threshold for timeout counting', () => {
+    const summary = extractJobSummary('job-timeout-threshold', {
+        results: {
+            'daily-grind - popover - guided': [{
+                ...mockTrial(2, 2),
+                runtime: { agentRuntime: 1200000, graderRuntime: 5000 }, // 20m: completed within 25m cap
+            }],
+            'daily-grind - popover - unguided': [{
+                ...mockTrial(1, 2),
+                runtime: { agentRuntime: 1500000, graderRuntime: 5000 }, // 25m: at timeout threshold
+            }],
+        },
+    } as never);
+    assert.ok(summary);
+    assert.strictEqual(summary.efficiencyStats.runtime.guidedTimeouts, 0);
+    assert.strictEqual(summary.efficiencyStats.runtime.unguidedTimeouts, 1);
+});
 test('extractJobSummary emits Spotlight slices only for featured guides, aligned by check id', () => {
     const trial = (checks: Array<[string, boolean]>, extra: Record<string, unknown> = {}) => ({
         runNumber: 1,

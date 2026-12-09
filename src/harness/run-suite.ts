@@ -7,7 +7,13 @@ import { evaluateSuite } from './evaluate.ts';
 import { baseAppsDir, rootDir, suitesDir } from '../core/paths.ts';
 import { getTaskMap, resolveTaskGraderPath, ZERO_PASSRATE_PATCH_FILE, type TaskInfo } from '../core/guide-validation.ts';
 import { applyPatchSync, initGitRepo } from '../core/patch-utils.ts';
-import { getGraderScriptContent, ISOLATED_HOME_ENV } from './lib/agent-shared.ts';
+import {
+  AGENT_TIMEOUT_CODE,
+  AGENT_TIMEOUT_MESSAGE,
+  AGENT_TIMEOUT_MS,
+  getGraderScriptContent,
+  ISOLATED_HOME_ENV,
+} from './lib/agent-shared.ts';
 import { ensureGuidedEvalDist } from './lib/eval-dist.ts';
 import {
   ALLOWED_ENV_PREFIXES,
@@ -505,7 +511,7 @@ while (attempts < maxAttempts) {
   // Assign the isolated HOME here so it is removed even if the timeout kills the agent
   // wrapper before its own cleanup runs.
   const isolatedHome = '/tmp/ghh-' + ${JSON.stringify(path.basename(agentScript).replace(/-agent\.ts$/, ''))} + '-' + randomUUID().slice(0, 8);
-  result = spawnSync(process.execPath, args, { stdio: 'inherit', cwd: ${JSON.stringify(process.cwd())}, timeout: 900000, env: { ...env, ${ISOLATED_HOME_ENV}: isolatedHome } });
+  result = spawnSync(process.execPath, args, { stdio: 'inherit', cwd: ${JSON.stringify(process.cwd())}, timeout: ${AGENT_TIMEOUT_MS}, env: { ...env, ${ISOLATED_HOME_ENV}: isolatedHome } });
   try {
     fs.rmSync(isolatedHome, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   } catch (cleanupErr) {
@@ -551,9 +557,9 @@ if (result.status === 0) {
   const timedOut = result.error?.code === 'ETIMEDOUT';
   fs.writeFileSync(failureFile, JSON.stringify({
     agentName: path.basename(${JSON.stringify(agentScript)}),
-    exitCode: timedOut ? 'TIMEOUT (15m)' : result.status,
+    exitCode: timedOut ? ${JSON.stringify(AGENT_TIMEOUT_CODE)} : result.status,
     stderr: timedOut
-      ? 'Agent timed out after 15 minutes'
+      ? ${JSON.stringify(AGENT_TIMEOUT_MESSAGE)}
       : 'Agent execution failed unexpectedly during setup or wrapper invocation',
     stdout: ''
   }, null, 2));

@@ -178,6 +178,12 @@ export function setupIsolatedShellProfiles(homeDir: string, shimDir: string): vo
 /** Env var through which run.mjs assigns the isolated HOME path for each agent attempt. */
 export const ISOLATED_HOME_ENV = 'GD_ISOLATED_HOME';
 
+/** Per-attempt agent generation timeout shared by run.mjs and runCliAgentCommand. */
+export const AGENT_TIMEOUT_MINUTES = 25;
+export const AGENT_TIMEOUT_MS = AGENT_TIMEOUT_MINUTES * 60 * 1000;
+export const AGENT_TIMEOUT_CODE = `TIMEOUT (${AGENT_TIMEOUT_MINUTES}m)`;
+export const AGENT_TIMEOUT_MESSAGE = `Agent timed out after ${AGENT_TIMEOUT_MINUTES} minutes`;
+
 /**
  * Creates a unique isolated HOME directory in /tmp.
  * @param prefix The prefix for the directory name
@@ -648,20 +654,20 @@ export async function runCliAgentCommand(
       } catch (e) {
         console.error(`Failed to copy results from ${workDir} to ${targetDir}:`, e);
       }
-      throw new Error(`${agentName} exited with code ${timedOut ? 'TIMEOUT (15m)' : exitCode}`);
+      throw new Error(`${agentName} exited with code ${timedOut ? AGENT_TIMEOUT_CODE : exitCode}`);
     }
 
     copyResultsToTarget(workDir, targetDir);
   } catch (err: any) {
     console.error(`Error in runCliAgentCommand:`, err);
-    const finalExitCode = timedOut ? 'TIMEOUT (15m)' : recordedExit;
+    const finalExitCode = timedOut ? AGENT_TIMEOUT_CODE : recordedExit;
     const errMessage = err instanceof Error ? err.message : String(err);
 
     // Save generation failure info so results collector registers early failure
     try {
       const failureFile = path.join(targetDir, 'generation_failed.json');
       const rawFailureStderr = (timedOut && !stderrData)
-        ? 'Agent timed out after 15 minutes'
+        ? AGENT_TIMEOUT_MESSAGE
         : (!timedOut && recordedExit === 0)
           ? (stderrData ? `${errMessage}\n\n${stderrData}` : errMessage)
           : (stderrData || errMessage);
