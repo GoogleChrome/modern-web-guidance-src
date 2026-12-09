@@ -246,12 +246,15 @@ Where `attr()` is unsupported, `--min`, `--max`, `--step`, and `--control-value`
 
 ```css
 @supports not (width: attr(value type(<number>), 0)) {
-  .rating,
-  /* Same specificity as the range input's attr() rule, so place this after it and these defaults win */
-  input[type="range"].rating {
+  .rating {
     --min: 0;
     --max: 5;
     --step: 1;
+    --control-value: var(--min);
+  }
+
+  /* A range input starts at the midpoint; a meter starts at its min */
+  input[type="range"].rating {
     --control-value: calc(var(--min) + (var(--max) - var(--min)) / 2);
   }
 }
