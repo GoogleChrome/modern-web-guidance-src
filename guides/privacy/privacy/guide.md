@@ -165,6 +165,7 @@ document.getElementById('play-btn').addEventListener('click', function() {
   const iframe = document.createElement('iframe');
   iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1`;
   iframe.allowFullscreen = true;
+  iframe.title = 'Video player';
   container.replaceChildren(iframe);
 });
 </script>
