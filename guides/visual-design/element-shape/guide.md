@@ -140,17 +140,41 @@ corner-shape: bevel;
 ## Tickets or coupons
 
 For uniform scoop edges on all four corners: Use a fixed `border-radius` with `corner-shape: scoop`.
-For scoop cutouts in the middle of the left and right side, use `border-shape` like so:
+For scoop cutouts in the middle of the left and right side, use `border-shape` to draw a rectangle with arcs for the scoops:
 
 ```css
 --ticket-scoop-radius: 1em;
 border-shape: shape(
-	from 0 0, hline to 100%,
+	from 0 0,
+	hline to 100%,
 	vline to calc(50% - var(--ticket-scoop-radius)),
 	arc to 100% calc(50% + var(--ticket-scoop-radius)) of var(--ticket-scoop-radius) ccw,
 	vline to 100%, hline to 0,
 	vline to calc(50% + var(--ticket-scoop-radius)),
 	arc to 0 calc(50% - var(--ticket-scoop-radius)) of var(--ticket-scoop-radius) ccw,
+	close
+);
+```
+
+IMPORTANT: This assumes the scoop radius never exceeds half the element's height; beyond that, the outline overshoots the top and bottom edges.
+Use it when you control both (e.g. a radius in `em` on an element whose height is driven by its text).
+
+If the radius is set independently and cannot be guaranteed to be within bounds, clamp it to half the height so the scoops shrink to fit instead.
+Using `of min(var(--ticket-scoop-radius), 50%)` will not work: a percentage there resolves against a length derived from both the width and the height, so it cannot express half the height.
+Instead, control it via the endpoints, and use a tiny nonzero radius (e.g. `1px`) for the arc itself, which the browser will automatically scale up to match the endpoints.
+
+```css
+--ticket-scoop-radius: 1em;
+/* Only use in vertical coordinates, where 50% is half the element's height */
+--ticket-scoop-clamped: min(var(--ticket-scoop-radius), 50%);
+border-shape: shape(
+	from 0 0,
+	hline to 100%,
+	vline to calc(50% - var(--ticket-scoop-clamped)),
+	arc to 100% calc(50% + var(--ticket-scoop-clamped)) of 1px ccw,
+	vline to 100%, hline to 0,
+	vline to calc(50% + var(--ticket-scoop-clamped)),
+	arc to 0 calc(50% - var(--ticket-scoop-clamped)) of 1px ccw,
 	close
 );
 ```
