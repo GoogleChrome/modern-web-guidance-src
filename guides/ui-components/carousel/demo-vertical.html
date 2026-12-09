@@ -70,11 +70,11 @@
      */
     /* --current is deliberately not defined here: without JavaScript no slide is parked, so DOM order applies and the carousel starts on slide 1 */
     .carousel-track > :first-child {
-      order: clamp(0, var(--current) - (var(--children-count, sibling-count()) - 3), 1);
+      order: clamp(0, var(--current) - max(var(--children-count, sibling-count()) - 3, 1), 1);
     }
 
     .carousel-track > :last-child {
-      order: calc(-1 * clamp(0, 2 - var(--current), 1));
+      order: calc(-1 * clamp(0, min(2, var(--children-count, sibling-count()) - 2) - var(--current), 1));
     }
 
     @media (prefers-reduced-motion: no-preference) {
