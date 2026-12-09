@@ -19,9 +19,9 @@ guides:
 
 Breadcrumbs show where the user is in a site hierarchy and link to each ancestor page.
 
-This is not for switching between views of the same page (tabs) or for site-wide navigation (a navbar).
+This is not for switching between views of the same page (see {{ GUIDE_REF("tabs") }}) or for site-wide navigation (see {{ GUIDE_REF("navbar") }}).
 
-{# Maintainer note: the tabs, navbar and overflow-popup guides are still empty shells, so they are not linked. When they are written, link tabs and navbar from the first sentence, and overflow-popup from "Optional UX enhancements". #}
+{# Maintainer note: the overflow-popup guide is still an empty shell, so it is not linked. When it is written, link it from "Optional UX enhancements". #}
 
 ## 1. Semantics
 
