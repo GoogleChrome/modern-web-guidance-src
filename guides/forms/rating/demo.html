@@ -228,6 +228,20 @@
       font-variant-numeric: tabular-nums;
     }
 
+    @supports not (width: attr(value type(<number>), 0)) {
+      .rating {
+        --min: 0;
+        --max: 5;
+        --step: 1;
+        --control-value: var(--min);
+      }
+
+      /* A range input starts at the midpoint; a meter starts at its min */
+      input[type="range"].rating {
+        --control-value: calc(var(--min) + (var(--max) - var(--min)) / 2);
+      }
+    }
+
     @media (forced-colors: active) {
       .rating {
         --color-star-filled: light-dark(CanvasText, Highlight);
