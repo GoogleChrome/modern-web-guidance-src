@@ -42,15 +42,8 @@ export const environmentConfig: EnvironmentConfig = {
   antigravityGcpProject: process.env.ANTIGRAVITY_GCP_PROJECT || undefined,
 };
 
-export const DEFAULT_AGENT_TIMEOUT_MS = 25 * 60 * 1000;
-
-export function validateAgentTimeoutMs(value: unknown): number {
-  if (value === undefined) return DEFAULT_AGENT_TIMEOUT_MS;
-  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
-    throw new RangeError(`agentTimeoutMs must be a positive integer, got: ${String(value)}`);
-  }
-  return value;
-}
+export const AGENT_TIMEOUT_MINUTES = 25;
+export const AGENT_TIMEOUT_MS = AGENT_TIMEOUT_MINUTES * 60 * 1000;
 
 export const defaultSuiteConfig: SuiteConfig = {
   name: null,
@@ -59,13 +52,10 @@ export const defaultSuiteConfig: SuiteConfig = {
   skillsToEnable: ['modern-web-guidance'],
   agent: Agents.ANTIGRAVITY_CLI,
   workerCount: undefined,
-  agentTimeoutMs: DEFAULT_AGENT_TIMEOUT_MS,
 };
 
 export function mergeSuiteConfig(overrides: Partial<SuiteConfig>): SuiteConfig {
-  const merged = { ...defaultSuiteConfig, ...overrides };
-  merged.agentTimeoutMs = validateAgentTimeoutMs(merged.agentTimeoutMs);
-  return merged;
+  return { ...defaultSuiteConfig, ...overrides };
 }
 
 export async function resolveSuiteConfig(configPath?: string): Promise<SuiteConfig> {
@@ -109,7 +99,6 @@ export interface SuiteConfig {
   skillsToEnable: string[];
   agent: string;
   workerCount?: number;
-  agentTimeoutMs?: number;
 }
 
 export const config = {

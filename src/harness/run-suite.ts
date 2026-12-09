@@ -2,17 +2,12 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { spawn, spawnSync } from 'child_process';
-import { Agents, DEFAULT_AGENT_TIMEOUT_MS, defaultSuiteConfig, mergeSuiteConfig, validateAgentTimeoutMs, type SuiteConfig } from './config.ts';
+import { AGENT_TIMEOUT_MINUTES, AGENT_TIMEOUT_MS, Agents, defaultSuiteConfig, mergeSuiteConfig, type SuiteConfig } from './config.ts';
 import { evaluateSuite } from './evaluate.ts';
 import { baseAppsDir, rootDir, suitesDir } from '../core/paths.ts';
 import { getTaskMap, resolveTaskGraderPath, ZERO_PASSRATE_PATCH_FILE, type TaskInfo } from '../core/guide-validation.ts';
 import { applyPatchSync, initGitRepo } from '../core/patch-utils.ts';
-import {
-  AGENT_TIMEOUT_ENV,
-  formatAgentTimeout,
-  getGraderScriptContent,
-  ISOLATED_HOME_ENV,
-} from './lib/agent-shared.ts';
+import { getGraderScriptContent, ISOLATED_HOME_ENV } from './lib/agent-shared.ts';
 import { ensureGuidedEvalDist } from './lib/eval-dist.ts';
 import {
   ALLOWED_ENV_PREFIXES,
@@ -205,19 +200,7 @@ export async function runSuite(options: RunSuiteOptions = {}) {
             });
             continue;
           }
-          generateTransientPackage(
-            targetDir,
-            agentScript,
-            promptContent,
-            runType,
-            workspaceBaseAppDir,
-            taskName,
-            guideName,
-            graderPath,
-            taskInfo.baseApp,
-            taskInfo.baselineTarget,
-            suiteConfig.agentTimeoutMs ?? DEFAULT_AGENT_TIMEOUT_MS
-          );
+          generateTransientPackage(targetDir, agentScript, promptContent, runType, workspaceBaseAppDir, taskName, guideName, graderPath, taskInfo.baseApp, taskInfo.baselineTarget);
           pnpmWorkspacePackages.push(`${guideName}/${taskName}/${runType}`);
         }
       }
@@ -459,14 +442,11 @@ export function generateTransientPackage(
   guideName: string,
   graderPath: string,
   _baseApp: string = 'daily-grind',
-  baselineTarget?: string,
-  agentTimeoutMs: number = DEFAULT_AGENT_TIMEOUT_MS
+  baselineTarget?: string
 ) {
   if (!fs.existsSync(targetDir)) {
     fs.mkdirSync(targetDir, { recursive: true });
   }
-  const validatedTimeoutMs = validateAgentTimeoutMs(agentTimeoutMs);
-  const timeoutInfo = formatAgentTimeout(validatedTimeoutMs);
 
   // Generate grade.mjs using shared function
   const gradeScript = getGraderScriptContent(targetDir, graderPath, guideName, baselineTarget);
@@ -525,7 +505,7 @@ while (attempts < maxAttempts) {
   // Assign the isolated HOME here so it is removed even if the timeout kills the agent
   // wrapper before its own cleanup runs.
   const isolatedHome = '/tmp/ghh-' + ${JSON.stringify(path.basename(agentScript).replace(/-agent\.ts$/, ''))} + '-' + randomUUID().slice(0, 8);
-  result = spawnSync(process.execPath, args, { stdio: 'inherit', cwd: ${JSON.stringify(process.cwd())}, timeout: ${JSON.stringify(validatedTimeoutMs)}, env: { ...env, ${ISOLATED_HOME_ENV}: isolatedHome, ${AGENT_TIMEOUT_ENV}: ${JSON.stringify(String(validatedTimeoutMs))} } });
+  result = spawnSync(process.execPath, args, { stdio: 'inherit', cwd: ${JSON.stringify(process.cwd())}, timeout: ${AGENT_TIMEOUT_MS}, env: { ...env, ${ISOLATED_HOME_ENV}: isolatedHome } });
   try {
     fs.rmSync(isolatedHome, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   } catch (cleanupErr) {
@@ -571,9 +551,9 @@ if (result.status === 0) {
   const timedOut = result.error?.code === 'ETIMEDOUT';
   fs.writeFileSync(failureFile, JSON.stringify({
     agentName: path.basename(${JSON.stringify(agentScript)}),
-    exitCode: timedOut ? ${JSON.stringify(timeoutInfo.code)} : result.status,
+    exitCode: timedOut ? 'TIMEOUT (${AGENT_TIMEOUT_MINUTES}m)' : result.status,
     stderr: timedOut
-      ? ${JSON.stringify(timeoutInfo.message)}
+      ? 'Agent timed out after ${AGENT_TIMEOUT_MINUTES} minutes'
       : 'Agent execution failed unexpectedly during setup or wrapper invocation',
     stdout: ''
   }, null, 2));

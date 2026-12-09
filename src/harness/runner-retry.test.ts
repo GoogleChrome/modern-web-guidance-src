@@ -5,8 +5,7 @@ import path from 'path';
 import os from 'os';
 import { spawnSync } from 'child_process';
 import { generateTransientPackage } from './run-suite.ts';
-import { DEFAULT_AGENT_TIMEOUT_MS, mergeSuiteConfig } from './config.ts';
-import { AGENT_TIMEOUT_ENV, formatAgentTimeout } from './lib/agent-shared.ts';
+import { AGENT_TIMEOUT_MINUTES, AGENT_TIMEOUT_MS } from './config.ts';
 
 function createTempDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'runner-retry-test-'));
@@ -284,61 +283,15 @@ test('run.mjs: records default timeout in generation_failed.json when all attemp
     patchRunnerDelay(tempDir);
     const runMjsPath = path.join(tempDir, 'run.mjs');
     const runMjs = fs.readFileSync(runMjsPath, 'utf8');
-    assert.ok(runMjs.includes(`timeout: ${DEFAULT_AGENT_TIMEOUT_MS}`), 'run.mjs should use DEFAULT_AGENT_TIMEOUT_MS by default');
-    assert.ok(runMjs.includes(`${AGENT_TIMEOUT_ENV}: ${JSON.stringify(String(DEFAULT_AGENT_TIMEOUT_MS))}`), 'run.mjs should pass GD_AGENT_TIMEOUT_MS to the wrapper');
-    fs.writeFileSync(runMjsPath, runMjs.replace(`timeout: ${DEFAULT_AGENT_TIMEOUT_MS}`, 'timeout: 200'));
+    assert.ok(runMjs.includes(`timeout: ${AGENT_TIMEOUT_MS}`), 'run.mjs should use AGENT_TIMEOUT_MS');
+    fs.writeFileSync(runMjsPath, runMjs.replace(`timeout: ${AGENT_TIMEOUT_MS}`, 'timeout: 200'));
 
     const runResult = spawnSync(process.execPath, ['run.mjs'], { cwd: tempDir, encoding: 'utf8' });
     assert.notStrictEqual(runResult.status, 0, 'Timed-out run.mjs should not exit 0');
 
-    const expected = formatAgentTimeout(DEFAULT_AGENT_TIMEOUT_MS);
     const failureData = JSON.parse(fs.readFileSync(path.join(tempDir, 'generation_failed.json'), 'utf8'));
-    assert.strictEqual(failureData.exitCode, expected.code);
-    assert.strictEqual(failureData.stderr, expected.message);
-  } finally {
-    removeTempDir(tempDir);
-  }
-});
-
-test('run.mjs: threads custom agentTimeoutMs into spawnSync timeout, wrapper env, and failure message', () => {
-  const tempDir = createTempDir();
-  try {
-    const graderPath = path.join(tempDir, 'grader.ts');
-    fs.writeFileSync(graderPath, '// mock grader');
-    const agentScript = path.join(tempDir, 'mock-agent.js');
-    fs.writeFileSync(agentScript, 'setTimeout(() => {}, 60000);', 'utf8');
-
-    generateTransientPackage(tempDir, agentScript, 'dummy prompt', 'guided', tempDir, 'test-task', 'test-guide', graderPath, 'daily-grind', undefined, 600000);
-    patchRunnerDelay(tempDir);
-    const runMjsPath = path.join(tempDir, 'run.mjs');
-    const runMjs = fs.readFileSync(runMjsPath, 'utf8');
-    assert.ok(runMjs.includes('timeout: 600000'));
-    assert.ok(runMjs.includes(`${AGENT_TIMEOUT_ENV}: "600000"`));
-    fs.writeFileSync(runMjsPath, runMjs.replace('timeout: 600000', 'timeout: 200'));
-
-    const runResult = spawnSync(process.execPath, ['run.mjs'], { cwd: tempDir, encoding: 'utf8' });
-    assert.notStrictEqual(runResult.status, 0);
-
-    const failureData = JSON.parse(fs.readFileSync(path.join(tempDir, 'generation_failed.json'), 'utf8'));
-    assert.strictEqual(failureData.exitCode, 'TIMEOUT (10m)');
-    assert.strictEqual(failureData.stderr, 'Agent timed out after 10 minutes');
-  } finally {
-    removeTempDir(tempDir);
-  }
-});
-
-test('agentTimeoutMs validation rejects non-positive, non-integer, and non-numeric values', () => {
-  const tempDir = createTempDir();
-  try {
-    const graderPath = path.join(tempDir, 'grader.ts');
-    const agentScript = path.join(tempDir, 'mock-agent.js');
-    for (const invalid of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, '600000; process.exit(0)' as unknown as number]) {
-      assert.throws(() => mergeSuiteConfig({ agentTimeoutMs: invalid }), RangeError);
-      assert.throws(
-        () => generateTransientPackage(tempDir, agentScript, 'dummy', 'guided', tempDir, 'task', 'guide', graderPath, 'daily-grind', undefined, invalid),
-        RangeError,
-      );
-    }
+    assert.strictEqual(failureData.exitCode, `TIMEOUT (${AGENT_TIMEOUT_MINUTES}m)`);
+    assert.strictEqual(failureData.stderr, `Agent timed out after ${AGENT_TIMEOUT_MINUTES} minutes`);
   } finally {
     removeTempDir(tempDir);
   }

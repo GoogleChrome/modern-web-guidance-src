@@ -5,17 +5,14 @@ import os from 'os';
 import path from 'path';
 import { spawn, spawnSync } from 'child_process';
 import {
-  AGENT_TIMEOUT_ENV,
   copyResultsToTarget,
   createWorkDir,
-  formatAgentTimeout,
   getAgentCommandAndArgs,
   getGraderScriptContent,
-  resolveAgentTimeoutMs,
   runCliAgentCommand,
   sanitizeAgentChildEnv,
 } from './agent-shared.ts';
-import { Agents, DEFAULT_AGENT_TIMEOUT_MS } from '../config.ts';
+import { AGENT_TIMEOUT_MINUTES, Agents } from '../config.ts';
 import { DETECTED_AGENT_ENV_VARS, determineAgent } from '../../cli/telemetry/detect-agent.ts';
 import { initGitRepo } from '../../core/patch-utils.ts';
 import { DEFAULT_GUIDED_MWGRC } from '../../core/feature-gates.ts';
@@ -219,10 +216,8 @@ describe('runCliAgentCommand', () => {
       main();
     `);
 
-    const childEnv: NodeJS.ProcessEnv = { ...process.env, [UNSAFE_NO_SANDBOX_ENV]: '1' };
-    delete childEnv[AGENT_TIMEOUT_ENV];
     const wrapper = spawn(process.execPath, [wrapperScript], {
-      env: childEnv,
+      env: { ...process.env, [UNSAFE_NO_SANDBOX_ENV]: '1' },
       stdio: 'inherit'
     });
     const exitPromise = new Promise<number | null>((resolve) => wrapper.on('exit', (code) => resolve(code)));
@@ -238,91 +233,15 @@ describe('runCliAgentCommand', () => {
       const status = await exitPromise;
       assert.strictEqual(status, 1);
       assert.ok(fs.existsSync(finallyMarker), 'Caller finally block must run to export trajectories on SIGTERM timeout');
-      const expected = formatAgentTimeout(DEFAULT_AGENT_TIMEOUT_MS);
       const failureData = JSON.parse(fs.readFileSync(path.join(targetDir, 'generation_failed.json'), 'utf8'));
-      assert.strictEqual(failureData.exitCode, expected.code);
-      assert.strictEqual(failureData.stderr, expected.message);
+      assert.strictEqual(failureData.exitCode, `TIMEOUT (${AGENT_TIMEOUT_MINUTES}m)`);
+      assert.strictEqual(failureData.stderr, `Agent timed out after ${AGENT_TIMEOUT_MINUTES} minutes`);
       const childPid = Number(fs.readFileSync(pidFile, 'utf8'));
       assert.throws(() => process.kill(childPid, 0), /ESRCH/, 'Timed-out child process must be killed');
     } finally {
       if (wrapper.exitCode === null) wrapper.kill('SIGKILL');
       fs.rmSync(tempDir, { recursive: true, force: true });
     }
-  });
-
-  test('formats SIGTERM timeout message from GD_AGENT_TIMEOUT_MS when set', async () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-shared-custom-timeout-'));
-    const workDir = path.join(tempDir, 'work');
-    const targetDir = path.join(tempDir, 'target');
-    fs.mkdirSync(workDir, { recursive: true });
-    fs.mkdirSync(targetDir, { recursive: true });
-    const pidFile = path.join(tempDir, 'child.pid');
-    const wrapperScript = path.join(tempDir, 'wrapper.ts');
-
-    const agentSharedPath = path.resolve(import.meta.dirname, 'agent-shared.ts');
-    fs.writeFileSync(wrapperScript, `
-      import { runCliAgentCommand } from ${JSON.stringify(agentSharedPath)};
-      runCliAgentCommand(
-        process.execPath,
-        ['-e', 'require("fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000);'],
-        ${JSON.stringify(workDir)},
-        ${JSON.stringify(targetDir)},
-        'TestAgent',
-        'unguided'
-      ).catch(() => { process.exitCode = 1; });
-    `);
-
-    const wrapper = spawn(process.execPath, [wrapperScript], {
-      env: { ...process.env, [UNSAFE_NO_SANDBOX_ENV]: '1', GD_AGENT_TIMEOUT_MS: '600000' },
-      stdio: 'inherit'
-    });
-    const exitPromise = new Promise<number | null>((resolve) => wrapper.on('exit', (code) => resolve(code)));
-
-    try {
-      const deadline = Date.now() + 5000;
-      while (!(fs.existsSync(pidFile) && fs.statSync(pidFile).size > 0) && wrapper.exitCode === null && Date.now() < deadline) {
-        await new Promise((r) => setTimeout(r, 20));
-      }
-      assert.ok(fs.existsSync(pidFile));
-      wrapper.kill('SIGTERM');
-
-      assert.strictEqual(await exitPromise, 1);
-      const failureData = JSON.parse(fs.readFileSync(path.join(targetDir, 'generation_failed.json'), 'utf8'));
-      assert.strictEqual(failureData.exitCode, 'TIMEOUT (10m)');
-      assert.strictEqual(failureData.stderr, 'Agent timed out after 10 minutes');
-    } finally {
-      if (wrapper.exitCode === null) wrapper.kill('SIGKILL');
-      fs.rmSync(tempDir, { recursive: true, force: true });
-    }
-  });
-
-  test('resolveAgentTimeoutMs parses positive env values and falls back to DEFAULT_AGENT_TIMEOUT_MS', () => {
-    assert.strictEqual(resolveAgentTimeoutMs({ [AGENT_TIMEOUT_ENV]: '600000' }), 600000);
-    assert.strictEqual(resolveAgentTimeoutMs({}), DEFAULT_AGENT_TIMEOUT_MS);
-    assert.strictEqual(resolveAgentTimeoutMs({ [AGENT_TIMEOUT_ENV]: '' }), DEFAULT_AGENT_TIMEOUT_MS);
-    assert.strictEqual(resolveAgentTimeoutMs({ [AGENT_TIMEOUT_ENV]: '0' }), DEFAULT_AGENT_TIMEOUT_MS);
-    assert.strictEqual(resolveAgentTimeoutMs({ [AGENT_TIMEOUT_ENV]: '-500' }), DEFAULT_AGENT_TIMEOUT_MS);
-    assert.strictEqual(resolveAgentTimeoutMs({ [AGENT_TIMEOUT_ENV]: 'abc' }), DEFAULT_AGENT_TIMEOUT_MS);
-    assert.strictEqual(resolveAgentTimeoutMs({ [AGENT_TIMEOUT_ENV]: 'Infinity' }), DEFAULT_AGENT_TIMEOUT_MS);
-  });
-
-  test('formatAgentTimeout formats sub-minute and minute durations cleanly', () => {
-    assert.deepStrictEqual(formatAgentTimeout(200), {
-      code: 'TIMEOUT (1s)',
-      message: 'Agent timed out after 1 seconds',
-    });
-    assert.deepStrictEqual(formatAgentTimeout(45_000), {
-      code: 'TIMEOUT (45s)',
-      message: 'Agent timed out after 45 seconds',
-    });
-    assert.deepStrictEqual(formatAgentTimeout(59_500), {
-      code: 'TIMEOUT (1m)',
-      message: 'Agent timed out after 1 minutes',
-    });
-    assert.deepStrictEqual(formatAgentTimeout(600_000), {
-      code: 'TIMEOUT (10m)',
-      message: 'Agent timed out after 10 minutes',
-    });
   });
 
   test('strips harness, pnpm, and host AI-agent environment leaks while preserving provider config and applying overrides', async () => {
