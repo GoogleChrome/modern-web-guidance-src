@@ -2,11 +2,15 @@
 - A pill-shaped element uses `calc(infinity * 1px)` as its `border-radius`, not a large fixed pixel value.
 - An elliptical element uses `border-radius: 50%`.
 - An organic blob uses irregular horizontal and vertical corner radii that total `100%` along each side, set with slash syntax or `border-*-radius` longhands.
+- An organic blob whose radii are randomized sets `random()` on registered `<percentage>` custom properties, which its `border-radius` then references, instead of using `random()` directly in `border-radius`.
 - Any element that sets `corner-shape` to a non-default value (such as `squircle`, `bevel`, `scoop`, `notch`, or `superellipse()`) also has a non-zero `border-radius`.
 - A triangular element uses `corner-shape: bevel` with radii on two adjacent corners, whose sizes along the side they share total `100%`.
 - A diamond-shaped element uses `border-radius: 50%` together with `corner-shape: bevel`.
 - A slanted rectangle (parallelogram) uses `corner-shape: bevel` with equal radii on two diagonally opposite corners.
 - A rectangle with one pointed end and no rounded vertices uses `corner-shape: bevel` on the two corners of that end.
+- An arrow with a shaft and no rounded vertices uses `corner-shape` with `notch` on the two corners of its shaft end and `bevel` on the two corners of its head.
+- A ticket or coupon with scooped corners uses `corner-shape: scoop`.
+- A ticket or coupon with scoop cutouts in the middle of two opposite sides draws each cutout as an `arc` in a `border-shape: shape()`.
 - Any element that uses `border-shape` defines its outline with `polygon()` or `shape()`.
 - An element using `border-shape` keeps a visible `border` or `box-shadow` instead of relying on `clip-path`.
 - A polygon with rounded vertices uses `polygon(round <length>, ...)`.
