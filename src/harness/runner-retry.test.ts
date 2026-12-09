@@ -283,6 +283,7 @@ test('run.mjs: records TIMEOUT (25m) in generation_failed.json when all attempts
     const runMjsPath = path.join(tempDir, 'run.mjs');
     const runMjs = fs.readFileSync(runMjsPath, 'utf8');
     assert.ok(runMjs.includes('timeout: 1500000'), 'run.mjs should default to 25m (1500000ms) timeout');
+    assert.ok(runMjs.includes('GD_AGENT_TIMEOUT_MS: "1500000"'), 'run.mjs should pass GD_AGENT_TIMEOUT_MS to the wrapper');
     fs.writeFileSync(runMjsPath, runMjs.replace('timeout: 1500000', 'timeout: 200'));
 
     const runResult = spawnSync(process.execPath, ['run.mjs'], { cwd: tempDir, encoding: 'utf8' });
@@ -291,6 +292,33 @@ test('run.mjs: records TIMEOUT (25m) in generation_failed.json when all attempts
     const failureData = JSON.parse(fs.readFileSync(path.join(tempDir, 'generation_failed.json'), 'utf8'));
     assert.strictEqual(failureData.exitCode, 'TIMEOUT (25m)');
     assert.strictEqual(failureData.stderr, 'Agent timed out after 25 minutes');
+  } finally {
+    removeTempDir(tempDir);
+  }
+});
+
+test('run.mjs: threads custom agentTimeoutMs into spawnSync timeout, wrapper env, and failure message', () => {
+  const tempDir = createTempDir();
+  try {
+    const graderPath = path.join(tempDir, 'grader.ts');
+    fs.writeFileSync(graderPath, '// mock grader');
+    const agentScript = path.join(tempDir, 'mock-agent.js');
+    fs.writeFileSync(agentScript, 'setTimeout(() => {}, 60000);', 'utf8');
+
+    generateTransientPackage(tempDir, agentScript, 'dummy prompt', 'guided', tempDir, 'test-task', 'test-guide', graderPath, 'daily-grind', undefined, 600000);
+    patchRunnerDelay(tempDir);
+    const runMjsPath = path.join(tempDir, 'run.mjs');
+    const runMjs = fs.readFileSync(runMjsPath, 'utf8');
+    assert.ok(runMjs.includes('timeout: 600000'));
+    assert.ok(runMjs.includes('GD_AGENT_TIMEOUT_MS: "600000"'));
+    fs.writeFileSync(runMjsPath, runMjs.replace('timeout: 600000', 'timeout: 200'));
+
+    const runResult = spawnSync(process.execPath, ['run.mjs'], { cwd: tempDir, encoding: 'utf8' });
+    assert.notStrictEqual(runResult.status, 0);
+
+    const failureData = JSON.parse(fs.readFileSync(path.join(tempDir, 'generation_failed.json'), 'utf8'));
+    assert.strictEqual(failureData.exitCode, 'TIMEOUT (10m)');
+    assert.strictEqual(failureData.stderr, 'Agent timed out after 10 minutes');
   } finally {
     removeTempDir(tempDir);
   }

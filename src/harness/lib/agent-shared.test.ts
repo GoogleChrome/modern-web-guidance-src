@@ -244,6 +244,52 @@ describe('runCliAgentCommand', () => {
     }
   });
 
+  test('formats SIGTERM timeout message from GD_AGENT_TIMEOUT_MS when set', async () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-shared-custom-timeout-'));
+    const workDir = path.join(tempDir, 'work');
+    const targetDir = path.join(tempDir, 'target');
+    fs.mkdirSync(workDir, { recursive: true });
+    fs.mkdirSync(targetDir, { recursive: true });
+    const pidFile = path.join(tempDir, 'child.pid');
+    const wrapperScript = path.join(tempDir, 'wrapper.ts');
+
+    const agentSharedPath = path.resolve(import.meta.dirname, 'agent-shared.ts');
+    fs.writeFileSync(wrapperScript, `
+      import { runCliAgentCommand } from ${JSON.stringify(agentSharedPath)};
+      runCliAgentCommand(
+        process.execPath,
+        ['-e', 'require("fs").writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000);'],
+        ${JSON.stringify(workDir)},
+        ${JSON.stringify(targetDir)},
+        'TestAgent',
+        'unguided'
+      ).catch(() => { process.exitCode = 1; });
+    `);
+
+    const wrapper = spawn(process.execPath, [wrapperScript], {
+      env: { ...process.env, [UNSAFE_NO_SANDBOX_ENV]: '1', GD_AGENT_TIMEOUT_MS: '600000' },
+      stdio: 'inherit'
+    });
+    const exitPromise = new Promise<number | null>((resolve) => wrapper.on('exit', (code) => resolve(code)));
+
+    try {
+      const deadline = Date.now() + 5000;
+      while (!(fs.existsSync(pidFile) && fs.statSync(pidFile).size > 0) && wrapper.exitCode === null && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      assert.ok(fs.existsSync(pidFile));
+      wrapper.kill('SIGTERM');
+
+      assert.strictEqual(await exitPromise, 1);
+      const failureData = JSON.parse(fs.readFileSync(path.join(targetDir, 'generation_failed.json'), 'utf8'));
+      assert.strictEqual(failureData.exitCode, 'TIMEOUT (10m)');
+      assert.strictEqual(failureData.stderr, 'Agent timed out after 10 minutes');
+    } finally {
+      if (wrapper.exitCode === null) wrapper.kill('SIGKILL');
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
   test('strips harness, pnpm, and host AI-agent environment leaks while preserving provider config and applying overrides', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-shared-env-'));
     const workDir = path.join(tempDir, 'work');

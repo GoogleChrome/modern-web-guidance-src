@@ -42,6 +42,8 @@ export const environmentConfig: EnvironmentConfig = {
   antigravityGcpProject: process.env.ANTIGRAVITY_GCP_PROJECT || undefined,
 };
 
+export const DEFAULT_AGENT_TIMEOUT_MS = 25 * 60 * 1000;
+
 export const defaultSuiteConfig: SuiteConfig = {
   name: null,
   numRuns: 1,
@@ -49,6 +51,7 @@ export const defaultSuiteConfig: SuiteConfig = {
   skillsToEnable: ['modern-web-guidance'],
   agent: Agents.ANTIGRAVITY_CLI,
   workerCount: undefined,
+  agentTimeoutMs: DEFAULT_AGENT_TIMEOUT_MS,
 };
 
 export function mergeSuiteConfig(overrides: Partial<SuiteConfig>): SuiteConfig {
@@ -96,6 +99,7 @@ export interface SuiteConfig {
   skillsToEnable: string[];
   agent: string;
   workerCount?: number;
+  agentTimeoutMs?: number;
 }
 
 export const config = {

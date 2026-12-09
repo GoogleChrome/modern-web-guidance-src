@@ -1,7 +1,7 @@
 import { getTrialStats, isInfraErrorTrial, isUnguidedLeakTrial, getEligibleTaskIds, parseResultKey, calculateChartData, median, getTokenBreakdown, getAgentRuntimeMs, sanitizeReasoningEffort } from './utils.js';
 import { A11Y_SUBCATEGORIES, classifyCheck } from './a11y-classifier.js';
 import { SHOWCASE_GUIDE_IDS } from './showcase-config.js';
-// Keep in sync with AGENT_TIMEOUT_MS in src/harness/lib/agent-shared.ts (cannot import .ts in browser ESM).
+// Keep in sync with DEFAULT_AGENT_TIMEOUT_MS in src/harness/config.ts (cannot import .ts in browser ESM).
 const TIMEOUT_MS = 1500000;
 
 /**

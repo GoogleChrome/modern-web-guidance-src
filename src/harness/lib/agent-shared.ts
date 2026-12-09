@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { execSync, spawn, type SpawnOptions } from 'child_process';
-import { Agents, type SuiteConfig } from '../config.ts';
+import { Agents, DEFAULT_AGENT_TIMEOUT_MS, type SuiteConfig } from '../config.ts';
 import {
   ALLOWED_CHILD_ENV_KEYS,
   ALLOWED_ENV_PREFIXES,
@@ -178,11 +178,22 @@ export function setupIsolatedShellProfiles(homeDir: string, shimDir: string): vo
 /** Env var through which run.mjs assigns the isolated HOME path for each agent attempt. */
 export const ISOLATED_HOME_ENV = 'GD_ISOLATED_HOME';
 
-/** Per-attempt agent generation timeout shared by run.mjs and runCliAgentCommand. */
-export const AGENT_TIMEOUT_MINUTES = 25;
-export const AGENT_TIMEOUT_MS = AGENT_TIMEOUT_MINUTES * 60 * 1000;
-export const AGENT_TIMEOUT_CODE = `TIMEOUT (${AGENT_TIMEOUT_MINUTES}m)`;
-export const AGENT_TIMEOUT_MESSAGE = `Agent timed out after ${AGENT_TIMEOUT_MINUTES} minutes`;
+/** Env var through which run.mjs passes the per-attempt timeout (ms) to the agent wrapper. */
+export const AGENT_TIMEOUT_ENV = 'GD_AGENT_TIMEOUT_MS';
+
+export function resolveAgentTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
+  const parsed = Number(env[AGENT_TIMEOUT_ENV]);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_AGENT_TIMEOUT_MS;
+}
+
+export function formatAgentTimeout(timeoutMs: number): { code: string; message: string } {
+  if (timeoutMs < 60_000) {
+    const secs = Math.max(1, Math.round(timeoutMs / 1000));
+    return { code: `TIMEOUT (${secs}s)`, message: `Agent timed out after ${secs} seconds` };
+  }
+  const mins = Math.round(timeoutMs / 60_000);
+  return { code: `TIMEOUT (${mins}m)`, message: `Agent timed out after ${mins} minutes` };
+}
 
 /**
  * Creates a unique isolated HOME directory in /tmp.
@@ -654,20 +665,22 @@ export async function runCliAgentCommand(
       } catch (e) {
         console.error(`Failed to copy results from ${workDir} to ${targetDir}:`, e);
       }
-      throw new Error(`${agentName} exited with code ${timedOut ? AGENT_TIMEOUT_CODE : exitCode}`);
+      const timeoutInfo = timedOut ? formatAgentTimeout(resolveAgentTimeoutMs()) : null;
+      throw new Error(`${agentName} exited with code ${timeoutInfo ? timeoutInfo.code : exitCode}`);
     }
 
     copyResultsToTarget(workDir, targetDir);
   } catch (err: any) {
     console.error(`Error in runCliAgentCommand:`, err);
-    const finalExitCode = timedOut ? AGENT_TIMEOUT_CODE : recordedExit;
+    const timeoutInfo = timedOut ? formatAgentTimeout(resolveAgentTimeoutMs()) : null;
+    const finalExitCode = timeoutInfo ? timeoutInfo.code : recordedExit;
     const errMessage = err instanceof Error ? err.message : String(err);
 
     // Save generation failure info so results collector registers early failure
     try {
       const failureFile = path.join(targetDir, 'generation_failed.json');
-      const rawFailureStderr = (timedOut && !stderrData)
-        ? AGENT_TIMEOUT_MESSAGE
+      const rawFailureStderr = (timeoutInfo && !stderrData)
+        ? timeoutInfo.message
         : (!timedOut && recordedExit === 0)
           ? (stderrData ? `${errMessage}\n\n${stderrData}` : errMessage)
           : (stderrData || errMessage);
