@@ -82,7 +82,9 @@ Define custom properties for `--star-size` (at least `3rem` so each half star is
 
 ### Distinct filled and empty star icons
 
-When empty and filled stars use different icons (such as an outlined star and a solid star), define `--icon-star-empty` and `--icon-star-filled` with matching outer silhouettes (e.g., identical `viewBox` and `stroke-width` so half stars align cleanly) and composite three `mask` layers. Keep `attr()`-derived values (`--_fill-stop` in `--_mask-clip` and `--_offset` in `mask-position`) out of the custom properties holding the icon `url()`s (otherwise `attr()` tainting drops the `url()` layers), and apply the composite `mask` directly on `meter.rating` and the range track pseudo-elements:
+When empty and filled stars use different icons (such as an outlined star and a solid star), define `--icon-star-empty` and `--icon-star-filled` with matching outer silhouettes (e.g., identical `viewBox` and `stroke-width` so half stars align cleanly). Composite three `mask` layers, because one image can't show two icons: the empty icon across the whole row, a hard-stop gradient clipping at `--_fill-stop`, and the filled icon, which the clip limits to the filled portion.
+
+Keep `attr()`-derived values (`--_fill-stop` in `--_mask-clip` and `--_offset` in `mask-position`) out of the custom properties holding the icon `url()`s, otherwise `attr()` tainting drops the `url()` layers. Apply the composite `mask` directly on `meter.rating` and the range track pseudo-elements:
 
 ```css
 .rating {
