@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>Content-Sized Iframes Demo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 2rem 1rem;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      line-height: 1.5;
+    }
+
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: 1.5rem;
+    }
+
+    p.lead {
+      color: #475569;
+      margin-bottom: 1.5rem;
+    }
+
+    .embed {
+      /* Give the frame a definite width. The embedded content is laid out at this width. */
+      width: 100%;
+      border: 0;
+      padding: 0;
+      display: block;
+      /* Fallback height for browsers without frame-sizing, used until the fallback script reports a height. */
+      height: 300px;
+    }
+
+    @supports (frame-sizing: content-height) {
+      .embed {
+        height: auto; /* MANDATORY: remove the fixed height so the content height applies. */
+        /* Opt in: use the embedded document's content height as the iframe's natural height. */
+        frame-sizing: content-height;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Content-Sized Iframe Demo</h1>
+    <p class="lead">
+      The iframe below uses <code>frame-sizing: content-height</code> on the host
+      <code>&lt;iframe&gt;</code> and <code>&lt;meta name="responsive-embedded-sizing"&gt;</code> +
+      <code>window.requestResize()</code> inside the embedded document so it fits its content without an inner scrollbar.
+    </p>
+
+    <iframe
+      id="demo-frame"
+      class="embed"
+      title="Resizable box demo"
+      srcdoc="<!doctype html>
+<html lang=&quot;en&quot;>
+<head>
+  <meta charset=&quot;UTF-8&quot;>
+  <meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;>
+  <meta name=&quot;responsive-embedded-sizing&quot; content=&quot;allow-origins=*&quot;>
+  <title>Embedded Resizable Box</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    /* DO NOT size html/body with viewport units (vh/dvh/svh) or height: 100%. */
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      line-height: 1.5;
+    }
+    body {
+      padding: 8px;
+    }
+    .box {
+      min-height: 220px;
+      padding: 16px;
+      background: #f1f5f9;
+      border: 2px dashed #94a3b8;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    p {
+      margin: 0;
+      color: #334155;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid #64748b;
+      background: #ffffff;
+      color: #0f172a;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:focus-visible {
+      outline: 2px solid #0f172a;
+      outline-offset: 2px;
+    }
+    button.primary {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class=&quot;box&quot; id=&quot;box&quot;>
+    <p>
+      This box lives inside an embedded document. Use the buttons below to change its height,
+      or resize the browser window to reflow this text. The host iframe follows the content height
+      without showing an inner scrollbar.
+    </p>
+    <div class=&quot;controls&quot;>
+      <button type=&quot;button&quot; class=&quot;primary&quot; id=&quot;grow-btn&quot;>Grow</button>
+      <button type=&quot;button&quot; id=&quot;shrink-btn&quot;>Shrink</button>
+    </div>
+  </div>
+
+  <script type=&quot;module&quot;>
+    export function requestFrameResize() {
+      if (typeof window.requestResize !== 'function') return;
+      try {
+        window.requestResize();
+      } catch {
+        // Not embedded or not opted in: there is nothing to resize.
+      }
+    }
+
+    // Fallback height reporting when native frame-sizing is not supported.
+    if (window.parent !== window && (typeof CSS === 'undefined' || !CSS.supports('frame-sizing', 'content-height'))) {
+      const reportHeight = () => {
+        window.parent.postMessage(
+          { type: 'embed-height', height: document.documentElement.offsetHeight },
+          window.origin,
+        );
+      };
+      new ResizeObserver(reportHeight).observe(document.documentElement);
+    }
+
+    // Catch height changes not triggered directly by script (such as text reflow on width change).
+    new ResizeObserver(() => requestFrameResize()).observe(document.documentElement);
+
+    const box = document.getElementById('box');
+    const growBtn = document.getElementById('grow-btn');
+    const shrinkBtn = document.getElementById('shrink-btn');
+
+    let height = 220;
+    const STEP = 120;
+    const MIN_HEIGHT = 160;
+
+    function updateHeight(nextHeight) {
+      height = Math.max(MIN_HEIGHT, nextHeight);
+      box.style.minHeight = `${height}px`;
+      requestFrameResize();
+    }
+
+    growBtn.addEventListener('click', () => updateHeight(height + STEP));
+    shrinkBtn.addEventListener('click', () => updateHeight(height - STEP));
+  </script>
+</body>
+</html>"
+    ></iframe>
+  </main>
+
+  <script type="module">
+    const frame = document.getElementById('demo-frame');
+
+    // Fallback listener on the embedding page when native frame-sizing is unavailable.
+    if (typeof CSS === 'undefined' || !CSS.supports('frame-sizing', 'content-height')) {
+      window.addEventListener('message', (event) => {
+        if (event.origin !== window.origin || event.source !== frame.contentWindow) return;
+        if (event.data?.type !== 'embed-height' || !Number.isFinite(event.data.height)) return;
+        frame.style.height = `${Math.ceil(event.data.height)}px`;
+      });
+    }
+  </script>
+</body>
+</html>
