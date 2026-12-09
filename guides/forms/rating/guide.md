@@ -47,7 +47,7 @@ Define custom properties for `--star-size` (at least `3rem` so each half star is
   inline-size: calc(var(--star-size) * var(--max));
   block-size: var(--star-size);
   /* Hard stop at offset + display-value fills partial and half stars */
-  --_stars-bg: linear-gradient(var(--_dir) in oklch,
+  --_stars-bg: linear-gradient(var(--_dir),
       var(--color-star-filled) calc(var(--_offset) + var(--_display-value) * var(--star-size)),
       var(--color-star-empty) 0);
   --_stars-mask: var(--icon-star) 0 0 / var(--star-size) var(--star-size) repeat-x;
@@ -87,7 +87,7 @@ When empty and filled stars use different icons (such as an outlined star and a 
 ```css
 .rating {
   --_fill-stop: calc(var(--_offset) + var(--_display-value) * var(--star-size));
-  --_stars-bg: linear-gradient(var(--_dir) in oklch,
+  --_stars-bg: linear-gradient(var(--_dir),
       var(--color-star-filled) var(--_fill-stop),
       var(--color-star-empty) 0);
   --_mask-empty: var(--icon-star-empty) 0 0 / var(--star-size) var(--star-size) repeat-x;
