@@ -247,6 +247,7 @@ Where `attr()` is unsupported, `--min`, `--max`, `--step`, and `--control-value`
 ```css
 @supports not (width: attr(value type(<number>), 0)) {
   .rating,
+  /* Same specificity as the range input's attr() rule, so place this after it and these defaults win */
   input[type="range"].rating {
     --min: 0;
     --max: 5;
