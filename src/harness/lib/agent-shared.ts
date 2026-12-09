@@ -187,11 +187,11 @@ export function resolveAgentTimeoutMs(env: NodeJS.ProcessEnv = process.env): num
 }
 
 export function formatAgentTimeout(timeoutMs: number): { code: string; message: string } {
-  if (timeoutMs < 60_000) {
-    const secs = Math.max(1, Math.round(timeoutMs / 1000));
+  const secs = Math.max(1, Math.round(timeoutMs / 1000));
+  if (secs < 60) {
     return { code: `TIMEOUT (${secs}s)`, message: `Agent timed out after ${secs} seconds` };
   }
-  const mins = Math.round(timeoutMs / 60_000);
+  const mins = Math.round(secs / 60);
   return { code: `TIMEOUT (${mins}m)`, message: `Agent timed out after ${mins} minutes` };
 }
 
@@ -591,6 +591,7 @@ export async function runCliAgentCommand(
   let stdoutData = '';
   let stderrData = '';
   let timedOut = false;
+  let timeoutInfo: { code: string; message: string } | null = null;
   let recordedExit = -1;
 
   const killChildGroup = (sig: NodeJS.Signals = 'SIGKILL') => {
@@ -665,14 +666,16 @@ export async function runCliAgentCommand(
       } catch (e) {
         console.error(`Failed to copy results from ${workDir} to ${targetDir}:`, e);
       }
-      const timeoutInfo = timedOut ? formatAgentTimeout(resolveAgentTimeoutMs()) : null;
+      timeoutInfo = timedOut ? formatAgentTimeout(resolveAgentTimeoutMs()) : null;
       throw new Error(`${agentName} exited with code ${timeoutInfo ? timeoutInfo.code : exitCode}`);
     }
 
     copyResultsToTarget(workDir, targetDir);
   } catch (err: any) {
     console.error(`Error in runCliAgentCommand:`, err);
-    const timeoutInfo = timedOut ? formatAgentTimeout(resolveAgentTimeoutMs()) : null;
+    if (timedOut && !timeoutInfo) {
+      timeoutInfo = formatAgentTimeout(resolveAgentTimeoutMs());
+    }
     const finalExitCode = timeoutInfo ? timeoutInfo.code : recordedExit;
     const errMessage = err instanceof Error ? err.message : String(err);
 

@@ -44,6 +44,14 @@ export const environmentConfig: EnvironmentConfig = {
 
 export const DEFAULT_AGENT_TIMEOUT_MS = 25 * 60 * 1000;
 
+export function validateAgentTimeoutMs(value: unknown): number {
+  if (value === undefined) return DEFAULT_AGENT_TIMEOUT_MS;
+  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
+    throw new RangeError(`agentTimeoutMs must be a positive integer, got: ${String(value)}`);
+  }
+  return value;
+}
+
 export const defaultSuiteConfig: SuiteConfig = {
   name: null,
   numRuns: 1,
@@ -55,7 +63,9 @@ export const defaultSuiteConfig: SuiteConfig = {
 };
 
 export function mergeSuiteConfig(overrides: Partial<SuiteConfig>): SuiteConfig {
-  return { ...defaultSuiteConfig, ...overrides };
+  const merged = { ...defaultSuiteConfig, ...overrides };
+  merged.agentTimeoutMs = validateAgentTimeoutMs(merged.agentTimeoutMs);
+  return merged;
 }
 
 export async function resolveSuiteConfig(configPath?: string): Promise<SuiteConfig> {
