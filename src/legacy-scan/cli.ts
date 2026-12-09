@@ -364,21 +364,19 @@ export async function runLegacyScanCli(
   args: readonly string[],
   options?: CliExecutionOptions,
 ): Promise<CliResult> {
-  const cleanArgs = (args[0] === 'legacy-scan' || args[0] === 'analyze') ? args.slice(1) : args;
-
   let parsed: ReturnType<typeof parseArgs>;
   try {
     parsed = parseArgs({
-      args: [...cleanArgs],
+      args: [...args],
       options: CLI_PARSE_OPTIONS,
       allowPositionals: true,
       strict: true,
     });
   } catch (err: unknown) {
     const error = err instanceof Error ? err.message : String(err);
-    const isJson = cleanArgs.includes('--json');
-    const positionals = cleanArgs.filter(
-      (a, i) => !a.startsWith('-') && !STRING_OPTION_FLAGS.has(cleanArgs[i - 1] ?? ''),
+    const isJson = args.includes('--json');
+    const positionals = args.filter(
+      (a, i) => !a.startsWith('-') && !STRING_OPTION_FLAGS.has(args[i - 1] ?? ''),
     );
     return errorCliResult(error, isJson, positionals.length > 0 ? positionals : ['.']);
   }

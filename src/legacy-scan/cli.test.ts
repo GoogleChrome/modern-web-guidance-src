@@ -40,15 +40,9 @@ describe('runLegacyScanCli', () => {
     assert.match(res1.output, /Usage: modern-web-guidance legacy-scan/);
     assert.equal(res1.output, `${CLI_HELP}\n`);
 
-    const res2 = await runLegacyScanCli(['legacy-scan', '-h']);
+    const res2 = await runLegacyScanCli(['-h']);
     assert.equal(res2.exitCode, 0);
-    assert.match(res2.output, /Usage: modern-web-guidance legacy-scan/);
     assert.equal(res2.output, `${CLI_HELP}\n`);
-
-    const res3 = await runLegacyScanCli(['analyze', '-h']);
-    assert.equal(res3.exitCode, 0);
-    assert.match(res3.output, /Usage: modern-web-guidance legacy-scan/);
-    assert.equal(res3.output, `${CLI_HELP}\n`);
   });
 
   it('handles non-existent target path with error and exit code 1', async () => {
@@ -198,7 +192,7 @@ describe('runLegacyScanCli', () => {
 }`;
       await writeFile(join(testDir, 'accordion.css'), cssContent, 'utf8');
 
-      const res = await runLegacyScanCli(['legacy-scan', testDir]);
+      const res = await runLegacyScanCli([testDir]);
       assert.equal(res.exitCode, 0);
 
       assert.match(res.output, /Modern Web Guidance legacy-scan —/);
@@ -1179,6 +1173,21 @@ describe('runLegacyScanCli', () => {
         assert.equal(mixed.data?.eligibleFileCount, 3);
         assert.equal(mixed.data?.truncatedByMaxFiles, true);
         assert.deepEqual(findingFiles(mixed.data), ['a/one.html', 'c.html']);
+      });
+    });
+
+    it('scans a first path named after the command', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['analyze/SignIn.html', 'legacy-scan/SignIn.html', 'app/SignIn.html']);
+
+        const res = await runLegacyScanCli(['analyze', 'app', ...JSON_ARGS], { cwd: dir });
+        assert.equal(res.exitCode, 0);
+        assert.deepEqual(res.data?.targets, ['analyze', 'app']);
+        assert.deepEqual(findingFiles(res.data), ['analyze/SignIn.html', 'app/SignIn.html']);
+
+        const single = await runLegacyScanCli(['legacy-scan', ...JSON_ARGS], { cwd: dir });
+        assert.deepEqual(single.data?.targets, ['legacy-scan']);
+        assert.equal(single.data?.totalFindings, 1);
       });
     });
 
