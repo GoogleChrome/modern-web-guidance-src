@@ -66,6 +66,7 @@
      * (order: -1); at or one step from the last slide, park the first slide after it (order: 1). The
      * neighbor is already in place before scrolling reaches an end, so the previous and next buttons never
      * disable. Only the first and last slides ever get `order`.
+     * With exactly 3 slides, park only at the first and last index: at the middle slide both neighbors are already in place.
      * The script sets --children-count only where sibling-count() is unsupported.
      */
     /* --current is deliberately not defined here: without JavaScript no slide is parked, so DOM order applies and the carousel starts on slide 1 */
