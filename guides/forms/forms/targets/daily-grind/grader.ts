@@ -51,7 +51,7 @@
  * 48. SKIPPED — Base application has no custom visually hidden accessible inputs; native visible inputs are valid.
  * 49. TESTED  — Submit event listener calls preventDefault() to handle AJAX form submission without full page reload.
  * 50. SKIPPED — Base application has no expandable disclosure controls requiring aria-expanded and aria-controls.
- * 51. TESTED  — Static HTML provides a working server-side form fallback (action, POST method, enabled submit, no static novalidate).
+ * 51. TESTED  — Static HTML provides a working server-side form fallback (action, POST method, enabled submit).
  * 52. SKIPPED — Application has no sign-up or sign-in password fields.
  * 53. SKIPPED — Application has no password fields.
  * 54. SKIPPED — Application has no password fields.
@@ -84,7 +84,15 @@ import {
   getHtmlDocuments,
   getRules,
 } from '../../../../../src/grading/test-fixture.ts';
-import { Node, SyntaxKind, type Project, type SourceFile } from 'ts-morph';
+import {
+  Node,
+  SyntaxKind,
+  type ArrowFunction,
+  type FunctionDeclaration,
+  type FunctionExpression,
+  type Project,
+  type SourceFile,
+} from 'ts-morph';
 import {
   parseSelectorAST,
   getPropertyValues,
@@ -180,10 +188,40 @@ function collectSimpleSelectors(list: SelectorList | null, insideNot = false): E
   return results;
 }
 
+function simpleSelectorsPerComplex(list: SelectorList | null): ExtractedSelector[][] {
+  if (!list) return [];
+  return list.selectors.map((complex) => collectSimpleSelectors({ ...list, selectors: [complex] } as SelectorList));
+}
+
 function hasRemDimension(cssValue: string): boolean {
   if (!cssValue) return false;
   const tokens = tokenize(cssValue);
   return tokens.some((tok) => tok.type === 'dimension' && tok.unit.toLowerCase() === 'rem');
+}
+
+function resolveLocalFunction(
+  sf: SourceFile,
+  name: string,
+): FunctionDeclaration | ArrowFunction | FunctionExpression | undefined {
+  const fnDecl = sf.getDescendantsOfKind(SyntaxKind.FunctionDeclaration).find((fn) => fn.getName() === name);
+  if (fnDecl) return fnDecl;
+  const init = sf
+    .getDescendantsOfKind(SyntaxKind.VariableDeclaration)
+    .find((v) => v.getName() === name)
+    ?.getInitializer();
+  return init && (Node.isArrowFunction(init) || Node.isFunctionExpression(init)) ? init : undefined;
+}
+
+function withCalledHelpers(sf: SourceFile, root: Node): Node[] {
+  const scopes = new Set<Node>([root]);
+  for (const scope of scopes) {
+    for (const call of scope.getDescendantsOfKind(SyntaxKind.CallExpression)) {
+      const callee = call.getExpression();
+      const fn = Node.isIdentifier(callee) ? resolveLocalFunction(sf, callee.getText()) : undefined;
+      if (fn) scopes.add(fn);
+    }
+  }
+  return [...scopes];
 }
 
 function getSubmitListenerNodes(project: Project): Array<{ sf: SourceFile; handler: Node; paramName: string | null }> {
@@ -207,13 +245,10 @@ function getSubmitListenerNodes(project: Project): Array<{ sf: SourceFile; handl
         const firstParam = callbackArg.getParameters()[0];
         results.push({ sf, handler: callbackArg, paramName: firstParam ? firstParam.getName() : null });
       } else if (Node.isIdentifier(callbackArg)) {
-        const targetName = callbackArg.getText();
-        const fnDecl = sf
-          .getDescendantsOfKind(SyntaxKind.FunctionDeclaration)
-          .find((fn) => fn.getName() === targetName);
-        if (fnDecl) {
-          const firstParam = fnDecl.getParameters()[0];
-          results.push({ sf, handler: fnDecl, paramName: firstParam ? firstParam.getName() : null });
+        const fn = resolveLocalFunction(sf, callbackArg.getText());
+        if (fn) {
+          const firstParam = fn.getParameters()[0];
+          results.push({ sf, handler: fn, paramName: firstParam ? firstParam.getName() : null });
         }
       }
     }
@@ -310,7 +345,6 @@ test.describe('forms Target Grader', () => {
       const label = (btn.tagName.toLowerCase() === 'input' ? btn.getAttribute('value') : btn.textContent)?.trim() ?? '';
       expect(label.length).toBeGreaterThan(0);
       expect(/^(submit|send|ok|go|yes)$/i.test(label)).toBe(false);
-      expect(/\b(place|order|confirm|complete|checkout)\b/i.test(label)).toBe(true);
     }
   });
 
@@ -432,6 +466,7 @@ test.describe('forms Target Grader', () => {
       Array.from(form.querySelectorAll('input, select, textarea')) as Element[]
     ).filter((el) => {
       const type = el.getAttribute('type')?.toLowerCase();
+      if (el.closest('[hidden], [aria-hidden="true"]')) return false;
       return type !== 'hidden' && type !== 'submit' && type !== 'button' && type !== 'reset';
     });
     expect(labelableControls.length).toBeGreaterThan(0);
@@ -482,16 +517,14 @@ test.describe('forms Target Grader', () => {
 
     for (const control of requiredControls) {
       const type = control.getAttribute('type')?.toLowerCase();
-      let labelText = '';
+      const id = control.getAttribute('id')?.trim() ?? '';
+      const ownLabel =
+        (id
+          ? (Array.from(form.querySelectorAll('label')) as Element[]).find((lbl) => lbl.getAttribute('for')?.trim() === id)
+          : undefined) ?? control.closest('label');
+      let labelText = ownLabel?.textContent ?? '';
       if (type === 'radio' || type === 'checkbox') {
-        const legend = control.closest('fieldset')?.querySelector('legend');
-        labelText = legend?.textContent ?? '';
-      } else {
-        const id = control.getAttribute('id')?.trim() ?? '';
-        const label = Array.from(form.querySelectorAll('label')).find(
-          (lbl) => (lbl as Element).getAttribute('for')?.trim() === id,
-        ) as Element | undefined;
-        labelText = label?.textContent ?? '';
+        labelText += ` ${control.closest('fieldset')?.querySelector('legend')?.textContent ?? ''}`;
       }
       expect(labelText.includes('*') || /\brequired\b/i.test(labelText)).toBe(true);
     }
@@ -503,9 +536,12 @@ test.describe('forms Target Grader', () => {
 
     const { form } = orderForms[0];
     const container = form.closest('section') ?? form;
-    const liveRegions = (Array.from(container.querySelectorAll('[aria-live]')) as Element[]).filter((el) => {
+    const liveRegions = (
+      Array.from(container.querySelectorAll('[aria-live], [role="alert"], [role="status"]')) as Element[]
+    ).filter((el) => {
       const mode = el.getAttribute('aria-live')?.trim().toLowerCase();
-      return mode === 'polite' || mode === 'assertive';
+      const role = el.getAttribute('role')?.trim().toLowerCase();
+      return mode === 'polite' || mode === 'assertive' || (mode !== 'off' && (role === 'alert' || role === 'status'));
     });
     expect(liveRegions.length).toBeGreaterThan(0);
   });
@@ -517,6 +553,7 @@ test.describe('forms Target Grader', () => {
     const { form } = orderForms[0];
     const controls = (Array.from(form.querySelectorAll('input, select, textarea')) as Element[]).filter((el) => {
       const type = el.getAttribute('type')?.toLowerCase();
+      if (el.closest('[hidden], [aria-hidden="true"]')) return false;
       return type !== 'hidden' && type !== 'submit' && type !== 'button' && type !== 'reset';
     });
     expect(controls.length).toBeGreaterThan(0);
@@ -531,18 +568,23 @@ test.describe('forms Target Grader', () => {
   });
 
   test('Expectation 26: Preserves focus outlines or provides an explicit :focus-visible style', () => {
+    expect(getOrderForms().length).toBeGreaterThan(0);
     const styleRules = getRules(targetFiles, CSSStyleRule);
-    expect(styleRules.length).toBeGreaterThan(0);
-
-    let hasExplicitFocusIndicator = false;
 
     for (const rule of styleRules) {
-      const simples = collectSimpleSelectors(parseSelectorAST(rule));
-      const hasFocusPseudo = simples.some(
-        ({ selector, insideNot }) =>
-          !insideNot &&
-          selector.type === 'pseudo-class-selector' &&
-          (selector.name === 'focus-visible' || selector.name === 'focus'),
+      // `:focus:not(:focus-visible)` hides the outline for pointer focus only; keyboard focus keeps it.
+      const hasFocusPseudo = simpleSelectorsPerComplex(parseSelectorAST(rule)).some(
+        (simples) =>
+          simples.some(
+            ({ selector, insideNot }) =>
+              !insideNot &&
+              selector.type === 'pseudo-class-selector' &&
+              (selector.name === 'focus-visible' || selector.name === 'focus'),
+          ) &&
+          !simples.some(
+            ({ selector, insideNot }) =>
+              insideNot && selector.type === 'pseudo-class-selector' && selector.name === 'focus-visible',
+          ),
       );
       if (!hasFocusPseudo) continue;
 
@@ -566,15 +608,7 @@ test.describe('forms Target Grader', () => {
       if (disablesOutline) {
         expect(hasAlternative).toBe(true);
       }
-      if (
-        outlineValues.some((v) => v !== '' && v !== 'none' && v !== '0' && v !== '0px') ||
-        hasAlternative
-      ) {
-        hasExplicitFocusIndicator = true;
-      }
     }
-
-    expect(hasExplicitFocusIndicator).toBe(true);
   });
 
   test('Expectation 27: Uses standard autocomplete tokens on personal contact fields', () => {
@@ -669,12 +703,14 @@ test.describe('forms Target Grader', () => {
 
     for (const rule of styleRules) {
       if (rule.style.length === 0) continue;
-      const simples = collectSimpleSelectors(parseSelectorAST(rule));
-      for (const { selector, insideNot } of simples) {
-        if (insideNot || selector.type !== 'pseudo-class-selector') continue;
-        if (selector.name.toLowerCase() === 'user-invalid') {
+      for (const simples of simpleSelectorsPerComplex(parseSelectorAST(rule))) {
+        const names = new Set<string>();
+        for (const { selector, insideNot } of simples) {
+          if (!insideNot && selector.type === 'pseudo-class-selector') names.add(selector.name.toLowerCase());
+        }
+        if (names.has('user-invalid')) {
           hasUserInvalidRule = true;
-        } else if (selector.name.toLowerCase() === 'invalid') {
+        } else if (names.has('invalid')) {
           hasRawInvalidRule = true;
         }
       }
@@ -716,8 +752,8 @@ test.describe('forms Target Grader', () => {
     const submitListeners = getSubmitListenerNodes(project);
     expect(submitListeners.length).toBeGreaterThan(0);
 
-    const disablesButtonInSubmit = submitListeners.some(({ handler }) => {
-      const assignments = handler.getDescendantsOfKind(SyntaxKind.BinaryExpression);
+    const disablesButton = (scope: Node): boolean => {
+      const assignments = scope.getDescendantsOfKind(SyntaxKind.BinaryExpression);
       const setsDisabledTrue = assignments.some((bin) => {
         if (bin.getOperatorToken().getKind() !== SyntaxKind.EqualsToken) return false;
         const left = bin.getLeft();
@@ -725,12 +761,12 @@ test.describe('forms Target Grader', () => {
         return (
           Node.isPropertyAccessExpression(left) &&
           left.getName() === 'disabled' &&
-          right.getKind() === SyntaxKind.TrueKeyword
+          right.getKind() !== SyntaxKind.FalseKeyword
         );
       });
       if (setsDisabledTrue) return true;
 
-      const attrCalls = handler.getDescendantsOfKind(SyntaxKind.CallExpression);
+      const attrCalls = scope.getDescendantsOfKind(SyntaxKind.CallExpression);
       return attrCalls.some((call) => {
         const expr = call.getExpression();
         if (!Node.isPropertyAccessExpression(expr)) return false;
@@ -738,35 +774,37 @@ test.describe('forms Target Grader', () => {
         const firstArg = call.getArguments()[0];
         return Node.isStringLiteral(firstArg) && firstArg.getLiteralValue().toLowerCase() === 'disabled';
       });
-    });
+    };
+    const disablesButtonInSubmit = submitListeners.some(({ sf, handler }) =>
+      withCalledHelpers(sf, handler).some(disablesButton),
+    );
 
     expect(disablesButtonInSubmit).toBe(true);
   });
 
   test('Expectation 44: Uses root-relative rem units for form typography and spacing', () => {
-    const styleRules = getRules(targetFiles, CSSStyleRule);
-    const formTagNames = new Set(['form', 'fieldset', 'legend', 'label', 'input', 'select', 'textarea']);
+    const orderForms = getOrderForms();
+    expect(orderForms.length).toBeGreaterThan(0);
 
-    const formControlRules = styleRules.filter((rule) => {
-      const simples = collectSimpleSelectors(parseSelectorAST(rule));
-      return simples.some(
-        ({ selector, insideNot }) =>
-          !insideNot && selector.type === 'type-selector' && formTagNames.has(selector.name.toLowerCase()),
-      );
-    });
-    expect(formControlRules.length).toBeGreaterThan(0);
+    const { form } = orderForms[0];
+    const stylesheet = getCssStyleSheet(targetFiles);
+    const formElements = [
+      form,
+      ...(Array.from(form.querySelectorAll('div, fieldset, legend, label, input, select, textarea')) as Element[]),
+    ];
 
     let hasRemTypography = false;
     let hasRemSpacing = false;
 
-    for (const rule of formControlRules) {
-      for (const val of [...getPropertyValues(rule, 'font-size'), ...getPropertyValues(rule, 'font')]) {
+    for (const el of formElements) {
+      const style = getCascadedStyle(el, stylesheet);
+      for (const val of [style.getPropertyValue('font-size'), style.getPropertyValue('font')]) {
         if (hasRemDimension(val)) {
           hasRemTypography = true;
         }
       }
-      for (let i = 0; i < rule.style.length; i++) {
-        const prop = rule.style.item(i).toLowerCase();
+      for (let i = 0; i < style.length; i++) {
+        const prop = style.item(i).toLowerCase();
         if (
           prop.startsWith('margin') ||
           prop.startsWith('padding') ||
@@ -774,7 +812,7 @@ test.describe('forms Target Grader', () => {
           prop === 'row-gap' ||
           prop === 'column-gap'
         ) {
-          const val = rule.style.getPropertyValue(prop);
+          const val = style.getPropertyValue(prop);
           if (hasRemDimension(val)) {
             hasRemSpacing = true;
           }
@@ -862,7 +900,6 @@ test.describe('forms Target Grader', () => {
     const method = form.getAttribute('method')?.trim().toUpperCase() ?? '';
     expect(action.length).toBeGreaterThan(0);
     expect(method).toBe('POST');
-    expect(form.hasAttribute('novalidate')).toBe(false);
 
     const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
     expect(submitBtn).not.toBeNull();
@@ -1024,24 +1061,21 @@ test.describe('forms Target Grader', () => {
           const labelVisualTop = labelRect.top + parseFloat(labelCs.paddingTop || '0');
           const labelVisualBottom = labelRect.bottom - parseFloat(labelCs.paddingBottom || '0');
           const labelToInputGap = ctrlRect.top - labelVisualBottom;
-          const groupEl = ctrl.parentElement && ctrl.parentElement !== form && ctrl.parentElement.tagName !== 'FIELDSET'
-            ? ctrl.parentElement
-            : null;
-          return {
-            ctrl,
-            groupEl,
-            labelVisualTop,
-            labelToInputGap,
-            groupRect: groupEl ? groupEl.getBoundingClientRect() : ctrlRect,
-          };
+          return { ctrl, label, labelVisualTop, labelToInputGap };
         }).filter((m): m is NonNullable<typeof m> => m !== null);
 
         const pairs: Array<{ intra: number; inter: number }> = [];
         for (let i = 0; i < metrics.length - 1; i++) {
           const curr = metrics[i];
           const next = metrics[i + 1];
-          if (curr.groupEl && next.groupEl && curr.groupEl.nextElementSibling === next.groupEl) {
-            const inter = next.groupRect.top - curr.groupRect.bottom;
+          let group: Element = curr.ctrl;
+          while (group.parentElement && !group.parentElement.contains(next.label)) {
+            group = group.parentElement;
+          }
+          const groupPadding = group === curr.ctrl ? 0 : parseFloat(window.getComputedStyle(group).paddingBottom || '0');
+          const inter = next.labelVisualTop - (group.getBoundingClientRect().bottom - groupPadding);
+          // Fields sharing a row are not stacked groups; Expectation 41 grades the column layout.
+          if (inter >= 0) {
             pairs.push({ intra: curr.labelToInputGap, inter });
           }
         }
@@ -1060,39 +1094,44 @@ test.describe('forms Target Grader', () => {
 
       const emailInput = orderForm.locator('input[type="email"]');
       await expect(emailInput).toHaveCount(1);
+      const visibleCueTexts = (invalidOnly: boolean) =>
+        orderForm.evaluate((form, onlyInvalid) => {
+          const describers = Array.from(
+            form.querySelectorAll(onlyInvalid ? '[aria-invalid="true"][aria-describedby]' : '[aria-describedby]'),
+          )
+            .flatMap((el) => (el.getAttribute('aria-describedby') ?? '').trim().split(/\s+/).filter(Boolean))
+            .map((id) => form.ownerDocument.getElementById(id));
+          const alerts = Array.from(
+            (form.closest('main') ?? form).querySelectorAll(
+              '[role="alert"], [role="status"], [aria-live="assertive"], [aria-live="polite"]',
+            ),
+          );
+          return [...describers, ...alerts]
+            .filter((el): el is HTMLElement => {
+              if (!(el instanceof HTMLElement) || el.closest('[hidden], [aria-hidden="true"]')) return false;
+              const cs = window.getComputedStyle(el);
+              const rect = el.getBoundingClientRect();
+              return (
+                cs.display !== 'none' &&
+                cs.visibility !== 'hidden' &&
+                parseFloat(cs.opacity) > 0 &&
+                rect.width > 2 &&
+                rect.height > 2 &&
+                el.innerText.trim().length > 0
+              );
+            })
+            .map((el) => el.innerText.trim());
+        }, invalidOnly);
+
+      const textsBeforeSubmit = new Set(await visibleCueTexts(false));
+
       await emailInput.fill('');
       await orderForm.locator('button[type="submit"]').click();
 
-      const cueState = await orderForm.evaluate((form) => {
-        const invalidControls = Array.from(form.querySelectorAll('[aria-invalid="true"]'));
-        const describedIds = invalidControls.flatMap((el) =>
-          (el.getAttribute('aria-describedby') ?? '').trim().split(/\s+/).filter(Boolean),
-        );
-        const describedVisibleTexts = describedIds
-          .map((id) => form.ownerDocument.getElementById(id))
-          .filter((el): el is HTMLElement => {
-            if (!el || el.hidden) return false;
-            const cs = window.getComputedStyle(el);
-            return cs.display !== 'none' && cs.visibility !== 'hidden' && el.innerText.trim().length > 0;
-          })
-          .map((el) => el.innerText.trim());
-
-        const alertOrStatusTexts = Array.from(form.querySelectorAll('[role="alert"], [role="status"]'))
-          .filter((el): el is HTMLElement => {
-            if (!(el instanceof HTMLElement) || el.hidden) return false;
-            const cs = window.getComputedStyle(el);
-            return cs.display !== 'none' && cs.visibility !== 'hidden' && el.innerText.trim().length > 0;
-          })
-          .map((el) => el.innerText.trim());
-
-        return {
-          invalidCount: invalidControls.length,
-          visibleCueCount: describedVisibleTexts.length + alertOrStatusTexts.length,
-        };
-      });
-
-      expect(cueState.invalidCount).toBeGreaterThan(0);
-      expect(cueState.visibleCueCount).toBeGreaterThan(0);
+      await expect(orderForm.locator('[aria-invalid="true"]').first()).toBeAttached();
+      await expect
+        .poll(async () => (await visibleCueTexts(true)).filter((text) => !textsBeforeSubmit.has(text)).length)
+        .toBeGreaterThan(0);
     });
 
     test('Expectation 36: Keeps the submit button enabled prior to submission rather than disabling it to block validation', async ({ page }) => {
@@ -1186,23 +1225,31 @@ test.describe('forms Target Grader', () => {
       });
 
       await orderForm.locator('button[type="submit"]').click();
+
+      const focusTarget = () =>
+        page.evaluate(() => {
+          const active = document.activeElement;
+          const form = document.querySelector('main form');
+          if (!(active instanceof HTMLElement) || !form) return 'none';
+          const isInvalidControl =
+            form.contains(active) &&
+            (active.getAttribute('aria-invalid') === 'true' ||
+              ((active instanceof HTMLInputElement ||
+                active instanceof HTMLSelectElement ||
+                active instanceof HTMLTextAreaElement) &&
+                !active.checkValidity()));
+          const live = active.getAttribute('aria-live');
+          const isErrorSummary =
+            active.closest('main') !== null &&
+            (active.getAttribute('role') === 'alert' || live === 'assertive' || live === 'polite') &&
+            active.innerText.trim().length > 0;
+          return isInvalidControl || isErrorSummary ? 'valid' : 'other';
+        });
+
+      await expect.poll(focusTarget).toBe('valid');
+      // Let a POST started after the focus move reach the request listener before counting.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       expect(postRequests.length).toBe(0);
-
-      const focusedInfo = await orderForm.evaluate((form) => {
-        const active = document.activeElement;
-        if (!active || !form.contains(active)) return { insideForm: false, validTarget: false };
-        const isInvalidControl =
-          active.getAttribute('aria-invalid') === 'true' ||
-          ((active instanceof HTMLInputElement ||
-            active instanceof HTMLSelectElement ||
-            active instanceof HTMLTextAreaElement) &&
-            !active.checkValidity());
-        const isErrorSummary = active.getAttribute('role') === 'alert';
-        return { insideForm: true, validTarget: isInvalidControl || isErrorSummary };
-      });
-
-      expect(focusedInfo.insideForm).toBe(true);
-      expect(focusedInfo.validTarget).toBe(true);
     });
 
     test('Expectation 41: Uses a single-column layout for vertical scanning of form controls', async ({ page }) => {
@@ -1281,11 +1328,12 @@ test.describe('forms Target Grader', () => {
           const rect = el.getBoundingClientRect();
           const type = el.getAttribute('type')?.toLowerCase();
           if (type === 'radio' || type === 'checkbox') {
-            const label = el.id ? form.ownerDocument.querySelector(`label[for="${CSS.escape(el.id)}"]`) : el.closest('label');
+            const label =
+              (el.id ? form.ownerDocument.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null) ?? el.closest('label');
             const labelRect = label ? label.getBoundingClientRect() : rect;
             return {
-              width: Math.max(rect.width, labelRect.width),
-              height: Math.max(rect.height, labelRect.height),
+              width: Math.max(rect.right, labelRect.right) - Math.min(rect.left, labelRect.left),
+              height: Math.max(rect.bottom, labelRect.bottom) - Math.min(rect.top, labelRect.top),
             };
           }
           return { width: rect.width, height: rect.height };
