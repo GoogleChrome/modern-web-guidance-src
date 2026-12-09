@@ -11,8 +11,11 @@
 - An arrow with a shaft and no rounded vertices uses `corner-shape` with `notch` on the two corners of its shaft end and `bevel` on the two corners of its head.
 - A ticket or coupon with scooped corners uses `corner-shape: scoop`.
 - A ticket or coupon with scoop cutouts in the middle of two opposite sides draws each cutout as an `arc` in a `border-shape: shape()`.
+- The arcs that draw the side scoops of a ticket or coupon use a tiny fixed radius (such as `1px`), so that the scoop's radius is only specified in the arcs' endpoints.
+- An element with a cutout in one of its sides has padding on that side that is at least as large as the cutout's depth.
 - Any element that uses `border-shape` defines its outline with `polygon()` or `shape()`.
 - An element using `border-shape` keeps a visible `border` or `box-shadow` instead of relying on `clip-path`.
+- The entire outline of an element that uses `border-shape` is drawn within the element's box, including any protrusions (such as a speech bubble's tail).
 - A polygon with rounded vertices uses `polygon(round <length>, ...)`.
 - A speech bubble draws its body and its tail as a single path in `border-shape`.
 - A speech bubble has extra padding on the side of its tail, so that its content does not overlap the tail.

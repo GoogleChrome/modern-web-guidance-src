@@ -212,7 +212,7 @@ Do NOT draw the cutout or protrusion as a separate closed path. The border is dr
 - Express each detour relative to its own position along the edge, so that moving it does not change its shape.
 - Keep detours within their edge: clamp their size and position so they cannot run past the corners.
 - Protrusions: keep the path within the element's box by insetting the rectangle's edge and adding padding on that side. Outside the box, the border and shadow are still drawn but the background is not, so the protrusion would be an empty outline. It would also not be clickable, and would disappear in the `clip-path` fallback.
-- Cutouts: add enough padding to keep content clear of them.
+- Cutouts: add padding on that side that is at least as large as the cutout's depth, on top of the regular padding, to keep content clear of it.
 
 ### Example cutout: tickets or coupons
 
@@ -221,6 +221,7 @@ For scoop cutouts in the middle of the left and right side:
 
 ```css
 --ticket-scoop-radius: 1em;
+padding-inline: calc(1em + var(--ticket-scoop-radius)); /* regular padding + room for the scoops */
 border-shape: shape(
 	from 0 0,
 	hline to 100%,
@@ -237,8 +238,8 @@ border-shape: shape(
 );
 ```
 
-`of 1px` is intentional: the endpoints already define each semicircle, and an arc radius too small to reach its endpoint is scaled up until it does.
-This way the radius is only specified in the endpoints. Any tiny nonzero length works.
+Always use a tiny nonzero arc radius such as `of 1px` for the scoops, even when the scoop radius is known. Do NOT repeat the scoop radius after `of`.
+The endpoints already define each semicircle, and an arc radius too small to reach its endpoint is scaled up until it does, so the scoop radius is only specified in one place.
 
 If the radius could exceed half the element's height, the outline would overshoot the top and bottom edges. Clamp it so the scoops shrink to fit instead:
 
@@ -247,7 +248,7 @@ If the radius could exceed half the element's height, the outline would overshoo
 --ticket-scoop-radius-clamped: min(var(--ticket-scoop-radius), 50%);
 ```
 
-Then use `--ticket-scoop-radius-clamped` instead of `--ticket-scoop-radius` throughout.
+Then use `--ticket-scoop-radius-clamped` instead of `--ticket-scoop-radius` in the shape's coordinates (not in the padding, where `50%` would refer to the width).
 
 Do NOT also use the clamped radius after `of`: a percentage there resolves against a length derived from both the width and the height, so it cannot express half the height.
 
