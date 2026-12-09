@@ -187,11 +187,6 @@ If the notch is vertical, a similar technique can produce a ribbon shape.
 These shapes are a rectangle (rounded or not) with something removed from an edge (scoops, notches) or added to it (tails, tabs).
 Both are the same operation: trace the rectangle as a single path with `border-shape: shape()`, and replace part of an edge with a detour that goes inward for a cutout or outward for a protrusion.
 
-- Do NOT draw the cutout or protrusion as a separate closed path. The border is drawn around each path separately, so the outlines would cross where they meet.
-- Express each detour relative to its own position along the edge, so that moving it does not change its shape.
-- Keep detours within their edge: clamp their size and position so they cannot run past the corners.
-- Keep the path within the element's box. Outside it, the border and shadow are still drawn but the background is not, so a protrusion would be an empty outline. It would also not be clickable, and would disappear in the `clip-path` fallback. For a protrusion, inset the rectangle's edge and add padding on that side; for a cutout, add enough padding to keep content clear of it.
-
 A plain rectangle is `shape(from 0 0, hline to 100%, vline to 100%, hline to 0, close)`.
 A rounded rectangle adds an `arc` at each corner:
 
@@ -212,52 +207,53 @@ border-shape: shape(
 ```
 
 To add a cutout or protrusion, split that edge's `hline` or `vline` in two and put the detour between the halves.
+Do NOT draw the cutout or protrusion as a separate closed path. The border is drawn around each path separately, so the outlines would cross where they meet.
 
-### Tickets or coupons
+- Express each detour relative to its own position along the edge, so that moving it does not change its shape.
+- Keep detours within their edge: clamp their size and position so they cannot run past the corners.
+- Protrusions: keep the path within the element's box by insetting the rectangle's edge and adding padding on that side. Outside the box, the border and shadow are still drawn but the background is not, so the protrusion would be an empty outline. It would also not be clickable, and would disappear in the `clip-path` fallback.
+- Cutouts: add enough padding to keep content clear of them.
+
+### Example cutout: tickets or coupons
 
 For uniform scoop edges on all four corners: Use a fixed `border-radius` with `corner-shape: scoop`.
-For scoop cutouts in the middle of the left and right side, use `border-shape` to draw a rectangle with arcs for the scoops:
+For scoop cutouts in the middle of the left and right side:
 
 ```css
 --ticket-scoop-radius: 1em;
 border-shape: shape(
 	from 0 0,
 	hline to 100%,
+	/* start scoop */
 	vline to calc(50% - var(--ticket-scoop-radius)),
-	arc to 100% calc(50% + var(--ticket-scoop-radius)) of var(--ticket-scoop-radius) ccw,
+	arc to 100% calc(50% + var(--ticket-scoop-radius)) of 1px ccw,
+	/* end scoop */
 	vline to 100%, hline to 0,
+	/* start scoop */
 	vline to calc(50% + var(--ticket-scoop-radius)),
-	arc to 0 calc(50% - var(--ticket-scoop-radius)) of var(--ticket-scoop-radius) ccw,
+	arc to 0 calc(50% - var(--ticket-scoop-radius)) of 1px ccw,
+	/* end scoop */
 	close
 );
 ```
 
-IMPORTANT: This assumes the scoop radius never exceeds half the element's height; beyond that, the outline overshoots the top and bottom edges.
-Use it when you control both (e.g. a radius in `em` on an element whose height is driven by its text).
+`of 1px` is intentional: the endpoints already define each semicircle, and an arc radius too small to reach its endpoint is scaled up until it does.
+This way the radius is only specified in the endpoints. Any tiny nonzero length works.
 
-If the radius is set independently and cannot be guaranteed to be within bounds, clamp it to half the height so the scoops shrink to fit instead.
-Using `of min(var(--ticket-scoop-radius), 50%)` will not work: a percentage there resolves against a length derived from both the width and the height, so it cannot express half the height.
-Instead, control it via the endpoints, and use a tiny nonzero radius (e.g. `1px`) for the arc itself, which the browser will automatically scale up to match the endpoints.
+If the radius could exceed half the element's height, the outline would overshoot the top and bottom edges. Clamp it so the scoops shrink to fit instead:
 
 ```css
---ticket-scoop-radius: 1em;
-/* Only use in vertical coordinates, where 50% is half the element's height */
---ticket-scoop-clamped: min(var(--ticket-scoop-radius), 50%);
-border-shape: shape(
-	from 0 0,
-	hline to 100%,
-	vline to calc(50% - var(--ticket-scoop-clamped)),
-	arc to 100% calc(50% + var(--ticket-scoop-clamped)) of 1px ccw,
-	vline to 100%, hline to 0,
-	vline to calc(50% + var(--ticket-scoop-clamped)),
-	arc to 0 calc(50% - var(--ticket-scoop-clamped)) of 1px ccw,
-	close
-);
+/* 50% is half the element's height, since this is only used in vertical coordinates */
+--ticket-scoop-radius-clamped: min(var(--ticket-scoop-radius), 50%);
 ```
 
-### Speech bubbles
+Then use `--ticket-scoop-radius-clamped` instead of `--ticket-scoop-radius` throughout.
 
-Draw a rounded rectangle with the tail's three points spliced into one edge, expressed relative to the tail's own base:
+Do NOT also use the clamped radius after `of`: a percentage there resolves against a length derived from both the width and the height, so it cannot express half the height.
+
+### Example protrusion: speech bubble tail
+
+The tail is three points in the bottom edge:
 
 ```css
 --radius: 1em;
@@ -288,8 +284,6 @@ border-shape: shape(
 	close
 );
 ```
-
-For a tail on a different side, splice the same three points into that edge instead, and move the extra padding to that side.
 
 ## Fallbacks
 
