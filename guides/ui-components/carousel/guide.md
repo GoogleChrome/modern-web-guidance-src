@@ -18,7 +18,7 @@ guides:
 
 # Build a carousel
 
-Build a carousel for a finite set of related items. Default to a horizontal layout unless a vertical one is requested, and do not add a horizontal/vertical toggle. Loop continuously by default (with at least three slides); use finite navigation only for ordered, step-by-step content or when requested. With only one item, do not build a carousel: render it as a plain card or block without controls, markers or status region (for a single hero image, see {{ GUIDE_REF("optimize-image-priority") }}). Use native scrolling and CSS scroll snap as the foundation; add HTML previous/next and marker controls, with a small script for wiring them and for status updates. This keeps content and basic scrolling usable without JavaScript.
+Build a carousel for a finite set of related items. Default to a horizontal layout unless a vertical one is requested, and do not add a horizontal/vertical toggle. Loop continuously by default (with at least three slides); use finite navigation only for ordered, step-by-step content or when requested. With fewer than two items, including when a CMS or other data source supplies the count, do not mount the carousel: render the content as static, with no track, scroll snapping, controls, markers, status region or carousel roles (for a single hero image, see {{ GUIDE_REF("optimize-image-priority") }}). Use native scrolling and CSS scroll snap as the foundation; add HTML previous/next and marker controls, with a small script for wiring them and for status updates. This keeps content and basic scrolling usable without JavaScript.
 
 ## Structure and accessibility
 

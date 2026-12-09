@@ -19,6 +19,7 @@
 - The polite live status reads "Slide N of M" with the correct slide after wrapping from the last slide to the first.
 - Interactive carousel controls and marker buttons have a visible `:focus-visible` indicator.
 - A polite live region (`role="status"` or `aria-live="polite"`) starts empty on initial load and announces the current slide position after user-initiated scrolling settles.
+- With a single slide, the content is static: there are no Previous/Next buttons, marker buttons or status region, and no `aria-roledescription="carousel"` or slide roles.
 - Without JavaScript, the first slide is the one in view when the page loads.
 - The track and the control buttons set `touch-action: manipulation`.
 - The carousel track remains scrollable via touch, pointer, and native keyboard scrolling without requiring JavaScript.
