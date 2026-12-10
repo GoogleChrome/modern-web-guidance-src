@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frankenstein Finder – the novel’s places from here</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#faf6f1, #1b1512);
+      --surface: light-dark(#fff, #2a211c);
+      --text: light-dark(#2b1d14, #f3e9df);
+      --muted: light-dark(#7a6657, #b9a594);
+      --accent: light-dark(#a24b1f, #e58a52);
+      --border: light-dark(#e6d9cc, #43342b);
+      --radius: 14px;
+    }
+    :where(body, main, .locate, .readout, li, #locate-btn, geolocation) { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 1rem/1.5 system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    main {
+      max-inline-size: 56rem;
+      margin-inline: auto;
+      padding: 1.5rem 1rem 3rem;
+    }
+    h1 {
+      margin: 0 0 .25rem;
+      font-size: clamp(1.75rem, 1rem + 3vw, 2.5rem);
+      text-wrap: balance;
+    }
+    .lede {
+      margin: 0 0 1.5rem;
+      color: var(--muted);
+      text-wrap: pretty;
+    }
+
+    .locate {
+      display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: center;
+      padding: 1rem; margin-block-end: 1.5rem;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+
+      p { margin: 0; flex: 1 1 14rem; }
+      #status {
+        flex-basis: 100%; min-block-size: 3em;
+        color: var(--muted);
+
+        &[data-state="error"] { color: light-dark(#b3261e, #ff9d94); }
+      }
+    }
+
+    /* Shared look for the fallback button and the <geolocation> element */
+    #locate-btn, geolocation {
+      font: inherit; font-weight: 600;
+      padding: .65rem 1.1rem;
+      border-radius: 999px;
+      border: 0;
+      background: var(--accent);
+      color: light-dark(#fff, #1b1512);
+      cursor: pointer;
+      min-inline-size: 2.75rem;
+      min-block-size: 2.75rem;
+
+      &:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+    }
+
+    .readout {
+      margin: 0 0 1.5rem; padding: 1rem;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+
+      h2 { margin: 0 0 .5rem; font-size: 1.125rem; }
+      dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1rem; margin: 0; }
+      dt { color: var(--muted); }
+      dd { margin: 0; font-variant-numeric: tabular-nums; }
+    }
+    @media (forced-colors: active) {
+      .readout, li { border-color: CanvasText; }
+    }
+
+    ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+    li {
+      display: flex; justify-content: space-between; gap: 1rem;
+      padding: .9rem 1rem;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+
+      strong { display: block; }
+      span { color: var(--muted); font-size: .875rem; }
+      output { font-weight: 700; color: var(--accent); white-space: nowrap; }
+    }
+    .empty { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Frankenstein Finder</h1>
+    <p class="lede">See how far you are from the real places in Mary Shelley’s Frankenstein.</p>
+
+    <section class="locate" aria-labelledby="locate-title">
+      <p><strong id="locate-title">Use my location</strong></p>
+
+      <!-- Where <geolocation> is supported the browser renders its own control (with prompting and
+           recovery from a blocked permission) and ignores the children; elsewhere the button shows. -->
+      <geolocation id="geo">
+        <button id="locate-btn" type="button">Use my location</button>
+      </geolocation>
+
+      <!-- Own row below the control so changing text never moves the button -->
+      <p id="status" role="status" aria-live="polite" data-state="idle">Share your location to sort the places by distance. Nothing leaves your device.</p>
+    </section>
+
+    <section class="readout" aria-labelledby="readout-title">
+      <h2 id="readout-title">Where we think you are</h2>
+      <dl id="readout">
+        <dt>Latitude</dt><dd data-field="lat">–</dd>
+        <dt>Longitude</dt><dd data-field="lng">–</dd>
+        <dt>Accuracy</dt><dd data-field="accuracy">–</dd>
+        <dt>Updated</dt><dd data-field="updated">–</dd>
+        <dt>Source</dt><dd data-field="source">–</dd>
+      </dl>
+    </section>
+
+    <h2 id="results-title">Nearest places</h2>
+    <ol id="results" aria-labelledby="results-title">
+      <li class="empty">Allow location access to see distances.</li>
+    </ol>
+  </main>
+
+  <script>
+    // Real places from Mary Shelley's Frankenstein, so distances are real wherever you are
+    const PLACES = [
+      { name: 'Geneva', area: 'Victor’s home city, Switzerland', lat: 46.2044, lng: 6.1432 },
+      { name: 'Ingolstadt', area: 'Where the creature is made, Germany', lat: 48.7665, lng: 11.4258 },
+      { name: 'Montanvert', area: 'Meeting above Chamonix, France', lat: 45.9237, lng: 6.8694 },
+      { name: 'Orkney', area: 'The second creature’s workshop, Scotland', lat: 58.9809, lng: -2.9605 },
+      { name: 'Arkhangelsk', area: 'Walton’s starting point, Russia', lat: 64.5401, lng: 40.5433 },
+      { name: 'Oxford', area: 'Victor and Clerval visit, England', lat: 51.752, lng: -1.2577 },
+    ];
+
+    const status = document.getElementById('status');
+    const results = document.getElementById('results');
+    const readout = document.getElementById('readout');
+    const button = document.getElementById('locate-btn');
+    const geo = document.getElementById('geo');
+
+    const distanceKm = (a, b) => {
+      const rad = (d) => d * Math.PI / 180;
+      const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
+        Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+      return 12742 * Math.asin(Math.sqrt(h));
+    };
+
+    function setStatus(text, state = 'idle') {
+      status.textContent = text;
+      status.dataset.state = state;
+    }
+
+    function render(source, { coords: { latitude: lat, longitude: lng, accuracy }, timestamp }) {
+      const here = { lat, lng };
+      const sorted = PLACES
+        .map((s) => ({ ...s, km: distanceKm(here, s) }))
+        .sort((a, b) => a.km - b.km);
+
+      results.replaceChildren(...sorted.map((s) => {
+        const li = document.createElement('li');
+        li.innerHTML = '<div><strong></strong><span></span></div><output></output>';
+        li.querySelector('strong').textContent = s.name;
+        li.querySelector('span').textContent = s.area;
+        li.querySelector('output').textContent = s.km < 1 ? `${Math.round(s.km * 1000)} m` : `${Math.round(s.km).toLocaleString()} km`;
+        return li;
+      }));
+
+      const updated = new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const fields = {
+        lat: lat.toFixed(5),
+        lng: lng.toFixed(5),
+        accuracy: `±${Math.round(accuracy ?? 0)} m`,
+        updated,
+        source,
+      };
+      for (const [name, value] of Object.entries(fields)) readout.querySelector(`[data-field="${name}"]`).textContent = value;
+      setStatus(`Showing the places nearest you (±${Math.round(accuracy ?? 0)} m, updated ${updated}).`);
+    }
+
+    function fail(error) {
+      const messages = {
+        1: 'Location access is blocked. Re-enable it from the control above or your browser’s site settings.',
+        2: 'We couldn’t work out where you are. Try again.',
+        3: 'Finding your location took too long. Try again.',
+      };
+      setStatus(messages[error.code] ?? 'Something went wrong getting your location.', 'error');
+    }
+
+    const ua = navigator.userAgent;
+    const BLOCKED_HELP = 'Location is blocked for this site. ' + (
+      /Firefox\//.test(ua)
+        ? 'Click the permissions icon in the address bar, remove the blocked Location setting, then reload and try again.'
+        : /Edg\//.test(ua)
+          ? 'Click the lock icon in the address bar, set Location to Allow, then reload and try again.'
+          : /Chrome\/|CriOS\//.test(ua)
+            ? 'Click the icon at the left of the address bar, switch Location to Allow, then reload and try again.'
+            : 'In Safari, choose Safari > Settings > Websites > Location, set this site to Allow, then reload and try again.'
+    );
+
+    const SYSTEM_HELP = 'Your device refused to share its location. Check that Location Services (or your system’s location setting) is on for this browser, then try again.';
+
+    // Fallback path: classic API behind a user-activated button
+    button.addEventListener('click', async () => {
+      const permission = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
+      if (permission?.state === 'denied') {
+        setStatus(BLOCKED_HELP, 'error');
+        return;
+      }
+      setStatus('Locating…');
+      navigator.geolocation?.getCurrentPosition(
+        (pos) => render('navigator.geolocation (fallback)', pos),
+        async (error) => {
+          if (error.code !== 1) return fail(error);
+          // Only a "denied" site setting means the site is blocked; otherwise the OS is refusing access
+          const state = (await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null))?.state;
+          setStatus(state === 'denied' ? BLOCKED_HELP : SYSTEM_HELP, 'error');
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+      );
+    });
+
+    // Enhanced path: <geolocation> element (the listener is inert where it is unsupported)
+    geo.addEventListener('location', () => {
+      if (geo.position) render('<geolocation> element', geo.position);
+      else if (geo.error) fail(geo.error);
+    });
+    geo.addEventListener('promptdismiss', () => setStatus('No location shared. Use the button when you’re ready.'));
+    // The browser briefly deactivates the control while the layout settles, so only warn if it stays invalid,
+    // and only clear the warning if it is still the message on screen.
+    const UNAVAILABLE = 'The location control is currently unavailable. Make sure nothing covers or overlaps the button, then try again.';
+    let warnTimer;
+    geo.addEventListener('validationstatuschange', () => {
+      clearTimeout(warnTimer);
+      if (!geo.isValid) {
+        warnTimer = setTimeout(() => { if (!geo.isValid) setStatus(UNAVAILABLE, 'error'); }, 1000);
+      } else if (status.textContent === UNAVAILABLE) {
+        setStatus('Share your location to sort the places by distance. Nothing leaves your device.');
+      }
+    });
+  </script>
+</body>
+</html>
