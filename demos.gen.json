@@ -3501,15 +3501,15 @@
     {
       "id": "element-shape",
       "category": "visual-design",
-      "title": "Shape elements with CSS",
-      "description": "Use CSS to shape elements with border radius, corner geometry, and custom outlines, or to clip and mask content.",
+      "title": "Non-rectangular element shapes",
+      "description": "Give elements non-rectangular shapes such as triangles, circles, ellipses, polygons, and more, in a way that follows borders, shadows, and hit-testing.",
       "features": [
         "border-shape",
         "corner-shape",
         "border-radius",
         "shapes-polygon-round",
-        "clip-path",
-        "shape-function"
+        "shape-function",
+        "random-function"
       ],
       "demos": [
         {
@@ -3901,6 +3901,7 @@
     "prefers-reduced-motion",
     "progress",
     "progress-function",
+    "random-function",
     "reading-flow",
     "referrer-policy",
     "registered-custom-properties",

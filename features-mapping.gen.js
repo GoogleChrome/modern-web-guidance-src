@@ -1162,8 +1162,8 @@ window.__featuresMapping = {
     "corner-shape",
     "border-radius",
     "shapes-polygon-round",
-    "clip-path",
-    "shape-function"
+    "shape-function",
+    "random-function"
   ],
   "equal-width-text-lines": [
     "text-fit",
