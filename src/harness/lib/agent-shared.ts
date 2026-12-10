@@ -617,6 +617,8 @@ export async function runCliAgentCommand(
     process.stderr.write(chunk);
   });
 
+  const timeoutExitCode = `TIMEOUT (${AGENT_TIMEOUT_MINUTES}m)`;
+
   try {
     const exitCode = await new Promise<number>((resolve, reject) => {
       let exitedCode: number | null = null;
@@ -648,13 +650,13 @@ export async function runCliAgentCommand(
       } catch (e) {
         console.error(`Failed to copy results from ${workDir} to ${targetDir}:`, e);
       }
-      throw new Error(`${agentName} exited with code ${timedOut ? `TIMEOUT (${AGENT_TIMEOUT_MINUTES}m)` : exitCode}`);
+      throw new Error(`${agentName} exited with code ${timedOut ? timeoutExitCode : exitCode}`);
     }
 
     copyResultsToTarget(workDir, targetDir);
   } catch (err: any) {
     console.error(`Error in runCliAgentCommand:`, err);
-    const finalExitCode = timedOut ? `TIMEOUT (${AGENT_TIMEOUT_MINUTES}m)` : recordedExit;
+    const finalExitCode = timedOut ? timeoutExitCode : recordedExit;
     const errMessage = err instanceof Error ? err.message : String(err);
 
     // Save generation failure info so results collector registers early failure
