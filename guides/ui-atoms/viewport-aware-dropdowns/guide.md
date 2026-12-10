@@ -13,7 +13,7 @@ A revealed action panel or popover button group is a useful pattern for users to
 CSS Anchor Positioning provides a declarative, performance-optimized way to handle these relationships entirely in CSS, allowing browsers to manage the positioning and overflow logic natively.
 
 > [!NOTE]
-> This guide demonstrates anchor-positioning and popover mechanics — it does not prescribe a specific accessible UI pattern. The trigger and panel below are shown as a plain **button-revealing-a-button-group**. If you need a true ARIA menu (`role="menu"` with arrow-key navigation), used to present a list of actions, resembling a traditional desktop menu, then use {{ GUIDE_REF("menu") }}. Similarly, for a combobox, a disclosure widget, or any other named pattern, layer that pattern's full semantics and keyboard contract on top of the positioning techniques shown here.
+> This guide demonstrates anchor-positioning and popover mechanics — it does not prescribe a specific accessible UI pattern. The trigger and panel below are shown as a plain **button-revealing-a-button-group**. If you need a true ARIA menu (exposing a `menu` role with arrow-key navigation), used to present a list of actions, resembling a traditional desktop-style menu, see {{ GUIDE_REF("menu") }}. Similarly, for a combobox, a disclosure widget, or any other named pattern, layer that pattern's full semantics and keyboard contract on top of the positioning techniques shown here.
 
 ### 1. Define the Button and Panel Relationship
 
