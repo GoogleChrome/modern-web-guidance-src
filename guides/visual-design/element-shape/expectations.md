@@ -2,7 +2,8 @@
 - A pill-shaped element uses `calc(infinity * 1px)` as its `border-radius`, not a large fixed pixel value.
 - An elliptical element uses `border-radius: 50%`.
 - An organic blob uses irregular horizontal and vertical corner radii that total `100%` along each side, set with slash syntax or `border-*-radius` longhands.
-- An organic blob whose radii are randomized sets `random()` on registered `<percentage>` custom properties, which its `border-radius` then references, instead of using `random()` directly in `border-radius`.
+- An organic blob whose radii are randomized sets `random()` on registered `<percentage>` custom properties (or uses a named, `element-scoped` `random()` for each side), which its `border-radius` then references, instead of using an unnamed `random()` directly in `border-radius`.
+- When `random()` is unsupported, a randomized blob falls back to static irregular radii.
 - Any element that sets `corner-shape` to a non-default value (such as `squircle`, `bevel`, `scoop`, `notch`, or `superellipse()`) also has a non-zero `border-radius`.
 - A triangular element uses `corner-shape: bevel` with radii on two adjacent corners, whose sizes along the side they share total `100%`.
 - A diamond-shaped element uses `border-radius: 50%` together with `corner-shape: bevel`.

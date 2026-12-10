@@ -77,6 +77,15 @@ Instead, use it directly on the element:
 }
 ```
 
+Alternatively, skip the registration and give each `random()` a name scoped to the element instead, e.g. `--blob-top: random(--blob-top element-scoped, 25%, 75%)`.
+All `random()` functions with the same name then produce the same value on that element.
+Only use this when registration is not an option (e.g. styles inside shadow DOM, where `@property` is ignored), because:
+
+- Pseudo-elements and descendants that reference the custom properties each get their own random values instead of the element's. Registered properties are resolved once, and can pass the result down with `inherits: true`.
+- There are no initial values to double as a fallback, so one has to be added explicitly (see Fallbacks).
+- Changing the range means repeating the name and `element-scoped` every time, instead of just `random(10%, 90%)`.
+- Omitting `element-scoped` fails silently: a name on its own is shared by the whole page, so every blob gets the same shape.
+
 
 ## Polygons, including triangles, diamonds, slanted rectangles
 
@@ -377,4 +386,24 @@ If rounding is essential, use `shape()` with an `arc` at each vertex instead.
 {{ BASELINE_STATUS("random-function") }}
 
 If the `random()` function isn't supported, the declarations will be ignored and the initial values will take effect, so they also double as fallbacks.
+
+If the custom properties are not registered, there are no initial values, and an unsupported `random()` makes every declaration that references them invalid (the blob becomes a rectangle).
+Declare static values first, and only use `random()` where it is supported:
+
+```css
+.blob {
+	--blob-top: 30%;
+	--blob-right: 35%;
+	--blob-bottom: 40%;
+	--blob-left: 45%;
+
+	@supports (width: random(1px, 2px)) {
+		--blob-top: random(--blob-top element-scoped, 25%, 75%);
+		--blob-right: random(--blob-right element-scoped, 25%, 75%);
+		--blob-bottom: random(--blob-bottom element-scoped, 25%, 75%);
+		--blob-left: random(--blob-left element-scoped, 25%, 75%);
+	}
+}
+```
+
 If randomness is essential, use JS `Math.random()` to generate the `--blob-top` etc values and set them on the element.
