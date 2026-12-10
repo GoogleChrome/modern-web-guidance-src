@@ -35,21 +35,23 @@
         }
       }
 
-      @supports (animation-timeline: scroll()) {
-        header {
-          animation: shrink-header linear both;
-        }
+      @media (prefers-reduced-motion: no-preference) {
+        @supports (animation-timeline: scroll()) {
+          header {
+            animation: shrink-header linear both;
+          }
 
-        :root {
-          animation: shrink-scroll-padding linear both;
-        }
+          :root {
+            animation: shrink-scroll-padding linear both;
+          }
 
-        /* Same timeline + same range = always in sync.
-          Declared after the `animation` shorthands, which reset these. */
-        header,
-        :root {
-          animation-timeline: scroll(root);
-          animation-range: 0 var(--header-shrink-distance);
+          /* Same timeline + same range = always in sync.
+            Declared after the `animation` shorthands, which reset these. */
+          header,
+          :root {
+            animation-timeline: scroll(root);
+            animation-range: 0 var(--header-shrink-distance);
+          }
         }
       }
     }
