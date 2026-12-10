@@ -42,6 +42,9 @@ export const environmentConfig: EnvironmentConfig = {
   antigravityGcpProject: process.env.ANTIGRAVITY_GCP_PROJECT || undefined,
 };
 
+export const AGENT_TIMEOUT_MINUTES = 25;
+export const AGENT_TIMEOUT_MS = AGENT_TIMEOUT_MINUTES * 60 * 1000;
+
 export const defaultSuiteConfig: SuiteConfig = {
   name: null,
   numRuns: 1,

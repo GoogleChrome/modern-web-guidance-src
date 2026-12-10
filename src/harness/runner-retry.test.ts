@@ -5,6 +5,7 @@ import path from 'path';
 import os from 'os';
 import { spawnSync } from 'child_process';
 import { generateTransientPackage } from './run-suite.ts';
+import { AGENT_TIMEOUT_MINUTES, AGENT_TIMEOUT_MS } from './config.ts';
 
 function createTempDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'runner-retry-test-'));
@@ -262,7 +263,7 @@ if (homes.length === 1) process.kill(process.pid, 'SIGKILL');
   }
 });
 
-test('run.mjs: records TIMEOUT (15m) in generation_failed.json when all attempts time out without wrapper writing it', () => {
+test('run.mjs: records default timeout in generation_failed.json when all attempts time out without wrapper writing it', () => {
   const tempDir = createTempDir();
   try {
     const graderPath = path.join(tempDir, 'grader.ts');
@@ -281,14 +282,16 @@ test('run.mjs: records TIMEOUT (15m) in generation_failed.json when all attempts
     generateTransientPackage(tempDir, agentScript, 'dummy prompt', 'guided', tempDir, 'test-task', 'test-guide', graderPath);
     patchRunnerDelay(tempDir);
     const runMjsPath = path.join(tempDir, 'run.mjs');
-    fs.writeFileSync(runMjsPath, fs.readFileSync(runMjsPath, 'utf8').replace('timeout: 900000', 'timeout: 200'));
+    const runMjs = fs.readFileSync(runMjsPath, 'utf8');
+    assert.ok(runMjs.includes(`timeout: ${AGENT_TIMEOUT_MS}`), 'run.mjs should use AGENT_TIMEOUT_MS');
+    fs.writeFileSync(runMjsPath, runMjs.replace(`timeout: ${AGENT_TIMEOUT_MS}`, 'timeout: 200'));
 
     const runResult = spawnSync(process.execPath, ['run.mjs'], { cwd: tempDir, encoding: 'utf8' });
     assert.notStrictEqual(runResult.status, 0, 'Timed-out run.mjs should not exit 0');
 
     const failureData = JSON.parse(fs.readFileSync(path.join(tempDir, 'generation_failed.json'), 'utf8'));
-    assert.strictEqual(failureData.exitCode, 'TIMEOUT (15m)');
-    assert.match(failureData.stderr, /timed out/i);
+    assert.strictEqual(failureData.exitCode, `TIMEOUT (${AGENT_TIMEOUT_MINUTES}m)`);
+    assert.strictEqual(failureData.stderr, `Agent timed out after ${AGENT_TIMEOUT_MINUTES} minutes`);
   } finally {
     removeTempDir(tempDir);
   }
