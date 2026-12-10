@@ -5,4 +5,4 @@
 - `flip-block` and `flip-inline` keywords (or equivalent custom `@position-try` rules) are used to handle edge collisions.
 - A popover polyfill is conditionally loaded only if popover is not supported in the browser.
 - An anchor positioning polyfill is conditionally loaded only if anchor positioning is not supported in the browser.
-- If arrow key navigation is supported, the overlay container should beexposed as an ARIA menu (`role="menu"`).
+- If arrow key navigation is supported, the overlay container should be exposed as an ARIA menu (`role="menu"`).
