@@ -573,10 +573,6 @@
         {
           "id": "demo",
           "path": "guides/forms/forms/demo.html"
-        },
-        {
-          "id": "negative-demo",
-          "path": "guides/forms/forms/negative-demo.html"
         }
       ]
     },
