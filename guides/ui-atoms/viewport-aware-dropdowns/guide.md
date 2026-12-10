@@ -19,7 +19,7 @@ CSS Anchor Positioning provides a declarative, performance-optimized way to hand
 
 The first step is to create a trigger button that opens the overlay container using the Popover API.
 
-**MANDATORY Accessibility Distinction:** This pattern explicitly models **buttons revealed inside a popover** rather than an ARIA menu, for the purposes of illustrating the viewport aware technique. Depending on the purpose of this pattern, use an appropriate `role` that matches the interaction facilitated. For the same reason, do not add `aria-haspopup` to the trigger — its value (`menu`, `listbox`, `tree`, `grid`, or the legacy `true`) is a promise that the target exposes a matching role, which this pattern does not.
+**MANDATORY Accessibility Distinction:** This pattern explicitly models **buttons revealed inside a popover** rather than an ARIA menu, for the purposes of illustrating the viewport-aware technique. Depending on the purpose of this pattern, use an appropriate `role` that matches the interaction facilitated along with its corresponding keyboard behavior. Similarly, unless the interaction requires it, do not add `aria-haspopup` to the trigger — its value (`menu`, `listbox`, `tree`, `grid`, or the legacy `true`) is a promise that the target exposes a matching role, which this pattern does not.
 
 ```html
 <button popovertarget="action-panel">
