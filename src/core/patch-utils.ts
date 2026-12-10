@@ -6,27 +6,30 @@ import { gitExec } from './git-utils.ts';
 
 const MAX_BUFFER = 50 * 1024 * 1024; // 50MB buffer to handle large diffs/assets
 
-const EXCLUDED_FILES_RE = /(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|guide\.md|expectations\.md|task\.md|pnpm-workspace\.yaml)$/;
+const EXCLUDED_FILES_RE = /(?:^|\/)(?:node_modules\/|dist\/|(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|guide\.md|expectations\.md|task\.md|pnpm-workspace\.yaml)$)/;
+
+const EXCLUDED_PATCH_DIRS = ['node_modules', 'dist'] as const;
+
+const EXCLUDED_PATCH_FILES = [
+  'package-lock.json',
+  'pnpm-lock.yaml',
+  'yarn.lock',
+  'bun.lockb',
+  'bun.lock',
+  'guide.md',
+  'expectations.md',
+  'task.md',
+  'pnpm-workspace.yaml',
+] as const;
+
+const EXCLUDED_LS_ARGS = [
+  ...EXCLUDED_PATCH_DIRS.map((dir) => `--exclude=${dir}`),
+  ...EXCLUDED_PATCH_FILES.map((file) => `--exclude=${file}`),
+];
 
 const EXCLUDED_PATCH_PATHSPECS = [
-  ':(exclude)package-lock.json',
-  ':(exclude)**/package-lock.json',
-  ':(exclude)pnpm-lock.yaml',
-  ':(exclude)**/pnpm-lock.yaml',
-  ':(exclude)yarn.lock',
-  ':(exclude)**/yarn.lock',
-  ':(exclude)bun.lockb',
-  ':(exclude)**/bun.lockb',
-  ':(exclude)bun.lock',
-  ':(exclude)**/bun.lock',
-  ':(exclude)guide.md',
-  ':(exclude)**/guide.md',
-  ':(exclude)expectations.md',
-  ':(exclude)**/expectations.md',
-  ':(exclude)task.md',
-  ':(exclude)**/task.md',
-  ':(exclude)pnpm-workspace.yaml',
-  ':(exclude)**/pnpm-workspace.yaml',
+  ...EXCLUDED_PATCH_DIRS.flatMap((dir) => [`:(exclude)${dir}`, `:(glob,exclude)**/${dir}`, `:(glob,exclude)**/${dir}/**`]),
+  ...EXCLUDED_PATCH_FILES.flatMap((file) => [`:(exclude)${file}`, `:(glob,exclude)**/${file}`]),
 ];
 
 /**
@@ -56,7 +59,8 @@ function extractExecErrorMessage(err: unknown): string {
   if (typeof err === 'object' && err !== null) {
     const stderr = 'stderr' in err && err.stderr != null ? String(err.stderr).trim() : '';
     if (stderr) return stderr;
-    const stdout = 'stdout' in err && err.stdout != null ? String(err.stdout).trim() : '';
+    const isEnobufs = 'code' in err && err.code === 'ENOBUFS';
+    const stdout = !isEnobufs && 'stdout' in err && err.stdout != null ? String(err.stdout).trim() : '';
     if (stdout) return stdout;
     if ('message' in err && typeof err.message === 'string' && err.message.trim()) {
       return err.message.trim();
@@ -115,31 +119,38 @@ export function applyPatchSync(targetDir: string, patchPath: string): PatchResul
   }
 }
 
+export interface CapturePatchResult extends PatchResult {
+  diff: string;
+}
+
 /**
  * Captures git modifications (both tracked changes and untracked new files) from a working directory
- * into a relative patch file, excluding package manager lockfiles.
+ * into a relative patch file, excluding package manager lockfiles and build/dependency directories.
  */
 export function capturePatchFromGit(
   workDir: string,
   destPatchPath: string,
   relativeSubdir?: string
-): { success: boolean; diff: string } {
+): CapturePatchResult {
   try {
     const targetPath = relativeSubdir || '.';
+    const gitOpts = { cwd: workDir, isolated: true, stdio: 'pipe' as const, maxBuffer: MAX_BUFFER };
 
-    // Stage untracked files with intent-to-add so git diff includes them
-    gitExec(['add', '-N', '--ignore-removal', '--', targetPath], {
-      cwd: workDir,
-      isolated: true,
-      stdio: 'ignore',
-    });
+    // List non-ignored, non-excluded untracked files first so `git add -N` never fails on
+    // excluded paths that also appear in `.gitignore` (e.g. `node_modules/`, `dist/`).
+    const untrackedFiles = gitExec(
+      ['ls-files', '--others', '--exclude-standard', ...EXCLUDED_LS_ARGS, '-z', '--', targetPath],
+      gitOpts
+    );
+    if (untrackedFiles) {
+      gitExec(
+        ['--literal-pathspecs', 'add', '-N', '--pathspec-from-file=-', '--pathspec-file-nul'],
+        { ...gitOpts, input: untrackedFiles }
+      );
+    }
 
     // Diff against the initial root commit to include any commits made by the agent
-    const rootCommit = gitExec(['rev-list', '--max-parents=0', 'HEAD'], {
-      cwd: workDir,
-      isolated: true,
-      maxBuffer: MAX_BUFFER,
-    }).trim();
+    const rootCommit = gitExec(['rev-list', '--max-parents=0', 'HEAD'], gitOpts).trim();
     const diff = gitExec(
       [
         'diff',
@@ -149,7 +160,7 @@ export function capturePatchFromGit(
         targetPath,
         ...EXCLUDED_PATCH_PATHSPECS,
       ],
-      { cwd: workDir, isolated: true, maxBuffer: MAX_BUFFER }
+      gitOpts
     );
 
     if (!diff.trim()) {
@@ -159,9 +170,10 @@ export function capturePatchFromGit(
     fs.mkdirSync(path.dirname(destPatchPath), { recursive: true });
     fs.writeFileSync(destPatchPath, diff);
     return { success: true, diff };
-  } catch (err: any) {
-    console.warn(`Failed to capture patch from git in ${workDir}: ${err?.message || err}`);
-    return { success: false, diff: '' };
+  } catch (err: unknown) {
+    const error = extractExecErrorMessage(err) || 'Unknown error capturing git patch';
+    console.warn(`Failed to capture patch from git in ${workDir}: ${error}`);
+    return { success: false, diff: '', error };
   }
 }
 

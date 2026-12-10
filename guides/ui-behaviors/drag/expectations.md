@@ -3,6 +3,7 @@
 - The drag handle MUST define `touch-action: none` so touch gestures that begin on it do not compete with custom dragging.
 - Repositioning coordinates MUST preserve the pointer offset from the element's top-left corner calculated on pointer down so the element does not jump on grab.
 - Drag coordinates MUST be clamped to viewport limits so the element cannot be moved fully off-screen.
+- The element MUST NOT be resized when dragged.
 - The drag sequence MUST remain active after the pointer leaves the handle, using pointer capture on the handle or `pointermove`, `pointerup`, and `pointercancel` listeners on `document` or `window`.
 - Interactive controls inside the draggable element MUST remain functional, and activating them MUST NOT start a drag.
 - The drag handle MUST NOT contain other interface elements.

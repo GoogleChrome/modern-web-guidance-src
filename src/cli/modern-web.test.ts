@@ -25,7 +25,7 @@ describe('modern-web CLI', () => {
     const { stdout } = runCLI([]);
     assert.ok(stdout.includes('Usage: modern-web-guidance <command> [args]'));
     assert.ok(stdout.includes('search <query>            Search use cases by English query'));
-    assert.ok(stdout.includes('legacy-scan [path] [options]'));
+    assert.ok(stdout.includes('legacy-scan [paths...] [options]'));
   });
 
   it('hints on stderr when non-English search queries return empty or low results', () => {
@@ -77,6 +77,151 @@ describe('modern-web CLI', () => {
     // Check one line per item formatting
     assert.strictEqual(trimmed.split('\n').length, catalog.length, 'Each item should be on its own line');
     assert.ok(trimmed.includes('accessible-error-announcement'));
+  });
+
+  it('filters list by --category, --category=, and -c in catalog order', () => {
+    const expected = USE_CASES.filter((u) => u.category === 'css');
+    assert.ok(expected.length > 0, 'Expected css category in USE_CASES');
+    const expectedIds = expected.map((u) => u.id);
+
+    for (const args of [
+      ['list', '--category', 'css'],
+      ['list', '--category=css'],
+      ['list', '-c', 'css'],
+    ]) {
+      const { status, stdout, stderr } = runCLI(args);
+      assert.strictEqual(status, 0, `${args.join(' ')}: ${stderr}`);
+      const trimmed = stdout.trim();
+      const items = JSON.parse(trimmed);
+      assert.deepStrictEqual(items.map((i: { id: string }) => i.id), expectedIds, args.join(' '));
+      assert.deepStrictEqual(Object.keys(items[0]).sort(), ['description', 'id']);
+      assert.strictEqual(trimmed.split('\n').length, items.length);
+    }
+  });
+
+  it('supports comma-separated, trimmed, deduplicated, and repeated category filters in catalog order', () => {
+    const expectedIds = USE_CASES
+      .filter((u) => u.category === 'html' || u.category === 'forms' || u.category === 'css')
+      .map((u) => u.id);
+
+    const { status, stdout, stderr } = runCLI([
+      'list',
+      '--category',
+      ' html , forms , html ',
+      '-c',
+      'css,html',
+    ]);
+    assert.strictEqual(status, 0, stderr);
+    const items = JSON.parse(stdout.trim());
+    assert.deepStrictEqual(items.map((i: { id: string }) => i.id), expectedIds);
+  });
+
+  it('lists category slugs and counts with --categories sorted by count desc then slug asc', () => {
+    const expectedCounts = new Map<string, number>();
+    for (const u of USE_CASES) {
+      expectedCounts.set(u.category, (expectedCounts.get(u.category) ?? 0) + 1);
+    }
+
+    const { status, stdout, stderr } = runCLI(['list', '--categories']);
+    assert.strictEqual(status, 0, stderr);
+
+    const trimmed = stdout.trim();
+    const categories: Array<{ category: string; count: number }> = JSON.parse(trimmed);
+    assert.ok(Array.isArray(categories) && categories.length > 0);
+    assert.strictEqual(categories.length, expectedCounts.size);
+    assert.strictEqual(trimmed.split('\n').length, categories.length, 'Each category should be on its own line');
+
+    let total = 0;
+    for (let i = 0; i < categories.length; i++) {
+      const curr = categories[i];
+      assert.deepStrictEqual(Object.keys(curr).sort(), ['category', 'count']);
+      assert.ok(curr.count > 0, `Category ${curr.category} count should be > 0`);
+      assert.strictEqual(curr.count, expectedCounts.get(curr.category), `Count mismatch for ${curr.category}`);
+      total += curr.count;
+      if (i > 0) {
+        const prev = categories[i - 1];
+        assert.ok(
+          prev.count > curr.count || (prev.count === curr.count && prev.category < curr.category),
+          `Expected ${JSON.stringify(prev)} before ${JSON.stringify(curr)}`
+        );
+      }
+    }
+    assert.strictEqual(total, USE_CASES.length);
+  });
+
+  it('exits 1 with empty stdout on unknown category slug(s) and lists sorted valid slugs', () => {
+    const sortedValidList = [...new Set(USE_CASES.map((u) => u.category))].sort().join(', ');
+
+    const single = runCLI(['list', '--category', 'nonexistent-slug']);
+    assert.strictEqual(single.status, 1);
+    assert.strictEqual(single.stdout, '');
+    assert.ok(single.stderr.includes('nonexistent-slug'), single.stderr);
+    assert.ok(single.stderr.includes(sortedValidList), single.stderr);
+
+    const mixed = runCLI(['list', '--category', 'bad-one,css,bad-two,bad-one']);
+    assert.strictEqual(mixed.status, 1);
+    assert.strictEqual(mixed.stdout, '');
+    assert.ok(mixed.stderr.includes('bad-one'), mixed.stderr);
+    assert.ok(mixed.stderr.includes('bad-two'), mixed.stderr);
+    assert.ok(mixed.stderr.includes(sortedValidList), mixed.stderr);
+  });
+
+  it('exits 1 with empty stdout when --category or -c has a missing or empty value', () => {
+    for (const args of [
+      ['list', '--category'],
+      ['list', '-c'],
+      ['list', '--category='],
+      ['list', '--category', ' , '],
+    ]) {
+      const res = runCLI(args);
+      assert.strictEqual(res.status, 1, args.join(' '));
+      assert.strictEqual(res.stdout, '', args.join(' '));
+      assert.ok(res.stderr.trim().length > 0, `Expected error on stderr for ${args.join(' ')}`);
+    }
+  });
+
+  it('exits 1 with empty stdout on extra positional arguments to list', () => {
+    for (const args of [
+      ['list', '-c', 'css', 'html'],
+      ['list', 'forms'],
+      ['list', '--categories', 'extra'],
+    ]) {
+      const res = runCLI(args);
+      assert.strictEqual(res.status, 1, args.join(' '));
+      assert.strictEqual(res.stdout, '', args.join(' '));
+      assert.ok(res.stderr.includes(args.at(-1)!), res.stderr);
+    }
+  });
+
+  it('exits 1 when --categories is combined with --category or -c', () => {
+    for (const args of [
+      ['list', '--categories', '--category', 'css'],
+      ['list', '-c', 'css', '--categories'],
+    ]) {
+      const res = runCLI(args);
+      assert.strictEqual(res.status, 1, args.join(' '));
+      assert.strictEqual(res.stdout, '', args.join(' '));
+      assert.ok(res.stderr.trim().length > 0, `Expected error on stderr for ${args.join(' ')}`);
+    }
+  });
+
+  it('rejects --category, -c, and --categories on non-list commands as unknown options', () => {
+    for (const [args, option] of [
+      [['search', '--category', 'css', 'dialog'], '--category'],
+      [['search', '-c', 'css', 'dialog'], '-c'],
+      [['retrieve', '--categories', smallUngated], '--categories'],
+    ] as const) {
+      const res = runCLI([...args]);
+      assert.strictEqual(res.status, 1, args.join(' '));
+      assert.ok(res.stderr.includes(`Unknown option: ${option}`), `${args.join(' ')}: ${res.stderr}`);
+    }
+  });
+
+  it('documents --category and --categories in --help', () => {
+    const { status, stdout } = runCLI(['--help']);
+    assert.strictEqual(status, 0);
+    assert.ok(stdout.includes('--category'), stdout);
+    assert.ok(stdout.includes('--categories'), stdout);
   });
 
   it('retrieves multiple guides separated by commas, spaces, or escaped quotes and deduplicates IDs', () => {
@@ -153,7 +298,7 @@ describe('modern-web CLI', () => {
       assert.strictEqual(leadingRes.status, 0);
       const leadingData = JSON.parse(leadingRes.stdout);
       assert.strictEqual(leadingData.totalFindings, 0);
-      assert.strictEqual(leadingData.targetDir, tempDir);
+      assert.deepStrictEqual(leadingData.targets, [tempDir]);
       assert.match(leadingData.note, /No legacy patterns found across \d+ guides \(\d+ rules; ~20% of the guidance corpus\)/);
 
       // Trailing --skill-version
@@ -161,7 +306,7 @@ describe('modern-web CLI', () => {
       assert.strictEqual(trailingRes.status, 0);
       const trailingData = JSON.parse(trailingRes.stdout);
       assert.strictEqual(trailingData.totalFindings, 0);
-      assert.strictEqual(trailingData.targetDir, tempDir);
+      assert.deepStrictEqual(trailingData.targets, [tempDir]);
       assert.match(trailingData.note, /No legacy patterns found across \d+ guides \(\d+ rules; ~20% of the guidance corpus\)/);
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
@@ -270,6 +415,69 @@ describe('modern-web CLI', () => {
     }
   });
 
+  it('scans a first path named after the command', () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-command-word-path-'));
+    try {
+      for (const name of ['analyze', 'app']) {
+        fs.mkdirSync(path.join(tempDir, name));
+        fs.writeFileSync(
+          path.join(tempDir, name, 'SignIn.html'),
+          '<form action="/login"><input type="password" name="password"></form>',
+        );
+      }
+      const gdPath = path.resolve(import.meta.dirname, '../../bin/gd.ts');
+      const scan = (script: string, args: string[]) =>
+        spawnSync('node', [script, ...args, '--guide', 'autofill-sign-in-form', '--json'], {
+          cwd: tempDir,
+          encoding: 'utf8',
+          env: { ...process.env, NO_COLOR: '1', DISABLE_TELEMETRY: '1' },
+        });
+
+      for (const res of [
+        scan(scriptPath, ['legacy-scan', 'analyze', 'app']),
+        scan(gdPath, ['legacy-scan', 'analyze', 'app']),
+        scan(gdPath, ['--verbose', 'legacy-scan', 'analyze', 'app']),
+      ]) {
+        assert.strictEqual(res.status, 0, res.stderr);
+        const data = JSON.parse(res.stdout);
+        assert.deepStrictEqual(data.targets, ['analyze', 'app']);
+        assert.strictEqual(data.totalFindings, 2);
+      }
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it('gd prints legacy-scan help when --help comes before or after the command', () => {
+    const gdPath = path.resolve(import.meta.dirname, '../../bin/gd.ts');
+    for (const args of [['--help', 'legacy-scan'], ['-h', 'analyze'], ['legacy-scan', '--help']]) {
+      const res = spawnSync('node', [gdPath, ...args], {
+        cwd: os.tmpdir(),
+        encoding: 'utf8',
+        env: { ...process.env, NO_COLOR: '1' },
+      });
+      assert.strictEqual(res.status, 0, `${args.join(' ')}: ${res.stderr}`);
+      assert.match(res.stdout, /^Usage: modern-web-guidance legacy-scan \[paths\.\.\.\] \[options\]/, args.join(' '));
+    }
+  });
+
+  it('gd rejects legacy-scan options placed before the command', () => {
+    const gdPath = path.resolve(import.meta.dirname, '../../bin/gd.ts');
+    for (const args of [
+      ['--guide', 'autofill-sign-in-form', 'legacy-scan', '.'],
+      ['--max-files=1', 'analyze', '.'],
+    ]) {
+      const res = spawnSync('node', [gdPath, ...args], {
+        cwd: os.tmpdir(),
+        encoding: 'utf8',
+        env: { ...process.env, NO_COLOR: '1' },
+      });
+      assert.strictEqual(res.status, 1);
+      assert.match(res.stderr, new RegExp(`Put ${args[0]} after the command: gd ${args.at(-2)} \\[paths\\.\\.\\.\\] \\[options\\]`));
+      assert.strictEqual(res.stdout, '');
+    }
+  });
+
   it('only logs to modern-web.log when analyze or legacy-scan exits with code 0 and result.data is present', () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-analyze-log-test-'));
     const logDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-analyze-logdir-'));
@@ -319,6 +527,131 @@ describe('modern-web CLI', () => {
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
       fs.rmSync(logDir, { recursive: true, force: true });
+    }
+  });
+
+  it('lists --telemetry=false in --help', () => {
+    const { status, stdout } = runCLI(['--help']);
+    assert.strictEqual(status, 0);
+    assert.ok(stdout.includes('--telemetry=false'));
+  });
+
+  it('prints usage and exits 1 on an unknown option', () => {
+    for (const [args, option] of [
+      [['list', '--no-telemetry'], '--no-telemetry'],
+      [['search', '--telemtry=false', 'dialog'], '--telemtry'],
+      [['--bogus', 'retrieve', smallUngated], '--bogus'],
+      [['list', '-x'], '-x'],
+      [['--bogus'], '--bogus'],
+      [['list', '--toString'], '--toString'],
+      [['list', '--choose'], '--choose'],
+    ] as const) {
+      const res = runCLI([...args]);
+      assert.strictEqual(res.status, 1, args.join(' '));
+      assert.ok(res.stderr.includes(`Unknown option: ${option}`), `${args.join(' ')}: ${res.stderr}`);
+      assert.strictEqual(res.stdout.trim().split('\n')[0], 'Usage: modern-web-guidance <command> [args]');
+    }
+
+    assert.strictEqual(runCLI(['list', '--skill-version', '2026_01_01-test']).status, 0);
+    assert.strictEqual(runCLI(['search', '--', '--bogus']).status, 0);
+  });
+
+  it('rejects --telemetry values other than true or false', () => {
+    const { status, stderr } = runCLI(['list', '--telemetry=off']);
+    assert.strictEqual(status, 1);
+    assert.match(stderr, /Invalid option "--telemetry=off"/);
+
+    for (const args of [['list', '--telemetry'], ['list', '--telemetry', 'false']]) {
+      const res = runCLI(args);
+      assert.strictEqual(res.status, 1, args.join(' '));
+      assert.match(res.stderr, /Use --telemetry=true or --telemetry=false/);
+    }
+  });
+
+  it('accepts --telemetry with legacy-scan before or after the command', () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-no-telemetry-scan-'));
+    try {
+      for (const args of [
+        ['--telemetry=false', 'legacy-scan', tempDir, '--json'],
+        ['legacy-scan', tempDir, '--json', '--telemetry=false'],
+        ['legacy-scan', '--telemetry=true', tempDir, '--json'],
+      ]) {
+        const res = runCLI(args);
+        assert.strictEqual(res.status, 0, `${args.join(' ')}: ${res.stderr}`);
+        assert.deepStrictEqual(JSON.parse(res.stdout).targets, [tempDir]);
+      }
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it('turns --telemetry=false into DISABLE_TELEMETRY=1 for npx without forwarding the flag', () => {
+    const tempBinDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mwg-no-telemetry-npx-'));
+    const logFile = path.join(tempBinDir, 'npx-call.json');
+    fs.writeFileSync(
+      path.join(tempBinDir, 'npx'),
+      `#!/bin/sh\nnode -e 'require("node:fs").writeFileSync(process.argv[1], JSON.stringify({ args: process.argv.slice(2), disableTelemetry: process.env.DISABLE_TELEMETRY ?? null }))' "${logFile}" "$@"\n`,
+      { mode: 0o755 }
+    );
+    // Run from a temp project and home so the developer's own `.mwgrc` files cannot opt out.
+    const projectDir = path.join(tempBinDir, 'project');
+    fs.mkdirSync(path.join(projectDir, '.git'), { recursive: true });
+    // Pin NODE_TEST_CONTEXT so no telemetry is sent while DISABLE_TELEMETRY is unset.
+    const recordNpxCall = (args: string[]): { args: string[]; disableTelemetry: string | null } => {
+      fs.rmSync(logFile, { force: true });
+      const result = spawnSync('node', [scriptPath, ...args], {
+        encoding: 'utf8',
+        cwd: projectDir,
+        env: {
+          ...process.env,
+          NO_COLOR: '1',
+          PATH: `${tempBinDir}${path.delimiter}${process.env.PATH}`,
+          HOME: tempBinDir,
+          USERPROFILE: tempBinDir,
+          DISABLE_TELEMETRY: undefined,
+          NODE_TEST_CONTEXT: process.env.NODE_TEST_CONTEXT ?? 'child-v8',
+          npm_config_user_agent: undefined,
+        },
+      });
+      assert.strictEqual(result.status, 0, `${args.join(' ')}: ${result.stderr}`);
+      return JSON.parse(fs.readFileSync(logFile, 'utf8'));
+    };
+
+    try {
+      const baseline = recordNpxCall(['install', '--agent', 'claude-code']);
+      assert.strictEqual(baseline.disableTelemetry, null);
+      assert.deepStrictEqual(baseline.args.slice(-2), ['--agent', 'claude-code']);
+
+      for (const args of [
+        ['install', '--telemetry=false', '--agent', 'claude-code'],
+        ['--telemetry=false', 'install', '--agent', 'claude-code'],
+        ['install', '--agent', 'claude-code', '--telemetry=false'],
+      ]) {
+        const call = recordNpxCall(args);
+        assert.deepStrictEqual(call.args, baseline.args, args.join(' '));
+        assert.strictEqual(call.disableTelemetry, '1', args.join(' '));
+      }
+
+      assert.strictEqual(recordNpxCall(['uninstall']).disableTelemetry, null);
+      assert.strictEqual(recordNpxCall(['--telemetry=false', 'uninstall']).disableTelemetry, '1');
+
+      const leftOn = recordNpxCall(['install', '--telemetry=true', '--agent', 'claude-code']);
+      assert.deepStrictEqual(leftOn.args, baseline.args);
+      assert.strictEqual(leftOn.disableTelemetry, null);
+
+      const afterTerminator = recordNpxCall(['install', '--', '--telemetry=false']);
+      assert.deepStrictEqual(afterTerminator.args.slice(-2), ['--', '--telemetry=false']);
+      assert.strictEqual(afterTerminator.disableTelemetry, null);
+
+      fs.writeFileSync(path.join(projectDir, '.mwgrc'), JSON.stringify({ telemetry: false }));
+      assert.strictEqual(recordNpxCall(['uninstall']).disableTelemetry, '1', '.mwgrc opt-out reaches the skills runner');
+      assert.strictEqual(
+        recordNpxCall(['install', '--telemetry=true', '--agent', 'claude-code']).disableTelemetry,
+        '1',
+        '--telemetry=true must not undo .mwgrc opt-out'
+      );
+    } finally {
+      fs.rmSync(tempBinDir, { recursive: true, force: true });
     }
   });
 

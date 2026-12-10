@@ -70,14 +70,34 @@ test.describe('Responsive Design - daily-grind Grader', () => {
     const docs = getHtmlDocuments(targetFiles);
     const allRules = getRules(targetFiles);
 
+    const canonicalAxis: Record<string, string> = {
+      height: 'height',
+      'block-size': 'height',
+      'min-height': 'min-height',
+      'min-block-size': 'min-height',
+      'max-height': 'max-height',
+      'max-block-size': 'max-height',
+      width: 'width',
+      'inline-size': 'width',
+      'min-width': 'min-width',
+      'min-inline-size': 'min-width',
+      'max-width': 'max-width',
+      'max-inline-size': 'max-width',
+    };
+    const staticVpRe = /\b\d+(?:\.\d+)?(vh|vw)\b/;
+    const dynamicVpRe = /\b\d+(?:\.\d+)?[dsl]v[hwbi]\b/;
+
     const heroHasStaticViewportUnit = allRules.some(r => {
       if (r instanceof CSSStyleRule && /\bhero\b/.test(r.selectorText)) {
-        const height = r.style.getPropertyValue('height') || '';
-        const minHeight = r.style.getPropertyValue('min-height') || '';
-        const maxHeight = r.style.getPropertyValue('max-height') || '';
-        return /\b\d+(?:\.\d+)?(vh|vw)\b/.test(height)
-          || /\b\d+(?:\.\d+)?(vh|vw)\b/.test(minHeight)
-          || /\b\d+(?:\.\d+)?(vh|vw)\b/.test(maxHeight);
+        const effective = new Map<string, string>();
+        for (let i = 0; i < r.style.length; i++) {
+          const prop = r.style[i];
+          const axis = canonicalAxis[prop];
+          if (axis) {
+            effective.set(axis, r.style.getPropertyValue(prop) || '');
+          }
+        }
+        return Array.from(effective.values()).some(v => staticVpRe.test(v) && !dynamicVpRe.test(v));
       }
       return false;
     }) || docs.some(d => Boolean(d.document.querySelector('.hero[class*="vh"], .hero[class*="vw"], .hero.h-screen')));

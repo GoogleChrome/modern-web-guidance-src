@@ -236,7 +236,7 @@ function showHelp() {
       const meta = COMMAND_METADATA[cmd as CommandName];
       if (!meta) continue;
 
-      const args = (cmd === 'dev' || cmd === 'pr') ? ' <dir>' : cmd === 'legacy-scan' ? ' [path]' : cmd === 'run' ? ' <base-app> <prompt>' : cmd === 'eval' ? ' [tasks...]' : cmd === 'baselinestatus' ? ' <query>' : cmd === 'compare' ? ' <trialA> <trialB>' : '';
+      const args = (cmd === 'dev' || cmd === 'pr') ? ' <dir>' : cmd === 'legacy-scan' ? ' [paths...]' : cmd === 'run' ? ' <base-app> <prompt>' : cmd === 'eval' ? ' [tasks...]' : cmd === 'baselinestatus' ? ' <query>' : cmd === 'compare' ? ' <trialA> <trialB>' : '';
       console.log(`  ${cCyan((cmd + args).padEnd(28))} ${meta.desc}`);
 
       if (meta.flags.length > 0) {
@@ -261,7 +261,15 @@ async function main() {
 
   if (command === 'legacy-scan' || command === 'analyze') {
     const { runLegacyScanCli, writeLegacyScanCliResult } = await import('../src/legacy-scan/cli.ts');
-    const result = await runLegacyScanCli(process.argv.slice(3));
+    const commandIndex = process.argv.indexOf(command, 2);
+    const misplaced = process.argv
+      .slice(2, commandIndex)
+      .find((arg) => COMMAND_METADATA['legacy-scan'].flags.some((flag) => arg === `--${flag}` || arg.startsWith(`--${flag}=`)));
+    if (misplaced) {
+      console.error(cRed(`Put ${misplaced} after the command: gd ${command} [paths...] [options]`));
+      process.exit(1);
+    }
+    const result = await runLegacyScanCli(values.help ? ['--help'] : process.argv.slice(commandIndex + 1));
     writeLegacyScanCliResult(result);
     process.exit(result.exitCode);
   }
