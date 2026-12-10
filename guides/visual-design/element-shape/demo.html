@@ -7,6 +7,31 @@
   <style>
     @layer tokens, base, layout, shapes, interactive;
 
+    /* One random percentage per side, so that the radii along each side can add up to 100% */
+    @property --blob-top {
+      syntax: "<percentage>";
+      inherits: false;
+      initial-value: 30%;
+    }
+
+    @property --blob-right {
+      syntax: "<percentage>";
+      inherits: false;
+      initial-value: 35%;
+    }
+
+    @property --blob-bottom {
+      syntax: "<percentage>";
+      inherits: false;
+      initial-value: 40%;
+    }
+
+    @property --blob-left {
+      syntax: "<percentage>";
+      inherits: false;
+      initial-value: 45%;
+    }
+
     @layer tokens {
       :root {
         color-scheme: light dark;
@@ -24,7 +49,6 @@
         --accent-contrast: light-dark(#ffffff, #0b1322);
 
         --border-subtle: color-mix(in oklab, var(--ink-primary) 16%, transparent);
-        --surface-accent-soft: color-mix(in oklab, var(--accent-primary) 12%, var(--surface-card));
         --shadow-color: light-dark(rgb(15 23 42 / 0.14), rgb(0 0 0 / 0.45));
 
         /* Shape geometry tokens */
@@ -34,27 +58,17 @@
         --space-lg: 2rem;
 
         --radius-card: 1.25rem;
-        --radius-corner-demo: 2rem;
-        --radius-tag-slant: 1rem;
         --radius-pill: calc(infinity * 1px);
-        --radius-polygon-vertex: 14px;
 
         --stroke-thin: 1px;
         --stroke-medium: 2px;
         --stroke-thick: 3px;
 
-        --tooltip-radius: 12px;
-        --tooltip-tail-height: 12px;
-        --tooltip-tail-half: 12px;
-
         --shadow-shape: 0 10px 24px -6px var(--shadow-color);
-        --drop-shadow-shape: drop-shadow(0 10px 18px var(--shadow-color));
 
         --gradient-cool: linear-gradient(135deg in oklch, var(--accent-primary), var(--accent-secondary));
         --gradient-warm: linear-gradient(135deg in oklch, var(--accent-warm), var(--accent-primary));
 
-        --ticket-wave: 10%;
-        --ticket-notch: 12px;
         --duration-fast: 160ms;
         --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
       }
@@ -152,9 +166,14 @@
       }
 
       .section-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+        display: flex;
+        flex-wrap: wrap;
         gap: var(--space-md);
+
+        /* Panels in an incomplete last row grow to fill it */
+        & > * {
+          flex: 1 1 min(19rem, 100%);
+        }
       }
 
       .panel {
@@ -188,7 +207,7 @@
       .stage {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
+        align-items: start;
         justify-content: center;
         gap: var(--space-md);
         min-block-size: 10.5rem;
@@ -201,6 +220,7 @@
         margin: 0;
         display: grid;
         justify-items: center;
+        align-content: start;
         gap: var(--space-xs);
 
         & figcaption {
@@ -219,19 +239,16 @@
           inline-size: clamp(5.5rem, 24cqi, 7rem);
           block-size: clamp(5.5rem, 24cqi, 7rem);
           padding: var(--space-xs);
-          background: var(--gradient-cool);
+          border: var(--stroke-medium) solid var(--accent-primary);
+          background: var(--gradient-cool) border-box;
           color: var(--accent-contrast);
           font-size: 0.85rem;
           font-weight: 600;
           text-align: center;
-
-          &:not(.poly-shape) {
-            border: var(--stroke-medium) solid var(--accent-primary);
-            box-shadow: var(--shadow-shape);
-          }
+          box-shadow: var(--shadow-shape);
         }
 
-        /* 1. border-radius primitives */
+        /* 1. Circles, ellipses and other curved shapes */
         .circle {
           block-size: auto;
           aspect-ratio: 1;
@@ -244,13 +261,6 @@
           border-radius: 50%;
         }
 
-        .organic {
-          border-top-left-radius: 62% 44%;
-          border-top-right-radius: 38% 58%;
-          border-bottom-right-radius: 46% 42%;
-          border-bottom-left-radius: 54% 56%;
-        }
-
         .pill {
           inline-size: auto;
           block-size: auto;
@@ -259,221 +269,359 @@
           border-radius: var(--radius-pill);
         }
 
-        /* 2. corner-shape variations */
-        .corner-sample {
-          --corner-x: min(var(--radius-corner-demo-x, var(--radius-corner-demo)), 50%);
-          --corner-y: min(var(--radius-corner-demo-y, var(--radius-corner-demo)), 50%);
-          inline-size: clamp(6.5rem, 28cqi, 8.5rem);
-          block-size: 6rem;
-          border-radius: var(--corner-x) / var(--corner-y);
+        .squircle {
+          border-radius: 2rem;
+          corner-shape: squircle;
         }
 
-        .corner-tag-slant {
-          inline-size: auto;
-          block-size: auto;
-          padding-block: 0.6em;
-          padding-inline: 1.4em;
-          border-start-start-radius: var(--radius-tag-slant) 100%;
-          border-end-end-radius: var(--radius-tag-slant) 100%;
+        .organic {
+          border-top-left-radius: 62% 44%;
+          border-top-right-radius: 38% 58%;
+          border-bottom-right-radius: 46% 42%;
+          border-bottom-left-radius: 54% 56%;
+        }
+
+        .random-blobs {
+          display: flex;
+          gap: var(--space-sm);
+        }
+
+        .blob {
+          --blob-top: random(25%, 75%);
+          --blob-right: random(25%, 75%);
+          --blob-bottom: random(25%, 75%);
+          --blob-left: random(25%, 75%);
+
+          inline-size: 4.5rem;
+          block-size: 4.5rem;
+          border-top-left-radius: var(--blob-top) var(--blob-left);
+          border-top-right-radius: calc(100% - var(--blob-top)) var(--blob-right);
+          border-bottom-right-radius: calc(100% - var(--blob-bottom)) calc(100% - var(--blob-right));
+          border-bottom-left-radius: var(--blob-bottom) calc(100% - var(--blob-left));
+        }
+
+        /* 2. Polygons */
+        .triangle {
+          --apex-x: 30%;
+
+          inline-size: 8rem;
+          border-top-left-radius: var(--apex-x) 100%;
+          border-top-right-radius: calc(100% - var(--apex-x)) 100%;
           corner-shape: bevel;
         }
 
-        /* Fallback for distinct non-rounded corner-shape silhouettes when unsupported */
-        @supports not (corner-shape: squircle) {
-          .corner-tag-slant {
-            border-radius: 0;
-            border-color: transparent;
-            box-shadow: none;
-            clip-path: polygon(var(--radius-tag-slant) 0, 100% 0, calc(100% - var(--radius-tag-slant)) 100%, 0 100%);
-          }
-
-          .corner-tag-slant:dir(rtl) {
-            clip-path: polygon(0 0, calc(100% - var(--radius-tag-slant)) 0, 100% 100%, var(--radius-tag-slant) 100%);
-          }
+        .diamond {
+          border-radius: 50%;
+          corner-shape: bevel;
         }
 
-        /* 3. border-shape: geometry shapes the border and box-shadow and clips overflow content */
-        .tooltip-bubble {
-          position: relative;
+        .slanted {
+          --slant-offset-x: 20px;
+
+          inline-size: 8rem;
+          block-size: 4rem;
+          border-top-left-radius: var(--slant-offset-x) 100%;
+          border-bottom-right-radius: var(--slant-offset-x) 100%;
+          corner-shape: bevel;
+        }
+
+        .slanted-angle {
+          --angle: 60deg;
+          --side-ratio: 2;
+          --offset: calc(100% * cos(var(--angle)) / (var(--side-ratio) + cos(var(--angle))));
+
+          inline-size: 9rem;
+          block-size: auto;
+          aspect-ratio: calc((var(--side-ratio) + cos(var(--angle))) / sin(var(--angle)));
+          border-top-left-radius: var(--offset) 100%;
+          border-bottom-right-radius: var(--offset) 100%;
+          corner-shape: bevel;
+        }
+
+        .hexagon {
+          --radius: 14px;
+          --shape: polygon(var(--polygon-rounding) 50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+
+          border-shape: var(--shape);
+        }
+
+        .star {
+          --radius: 9px;
+          --shape: polygon(
+            var(--polygon-rounding)
+            50% 0%, 62% 35%, 98% 35%, 69% 57%, 79% 92%,
+            50% 71%, 21% 92%, 31% 57%, 2% 35%, 38% 35%
+          );
+
+          border-shape: var(--shape);
+        }
+
+        /* 3. Tickets or coupons */
+        .ticket {
+          inline-size: min(12rem, 100%);
+          block-size: auto;
+          padding-block: 1.25rem;
+          padding-inline: 1.75rem;
+        }
+
+        .scoop-ticket {
+          border-radius: 1rem;
+          corner-shape: scoop;
+        }
+
+        .side-scoop-ticket {
+          --ticket-scoop-radius: 1em;
+          /* Only use in vertical coordinates, where 50% is half the element's height */
+          --ticket-scoop-radius-clamped: min(var(--ticket-scoop-radius), 50%);
+          --shape: shape(
+            from 0 0, hline to 100%,
+            vline to calc(50% - var(--ticket-scoop-radius-clamped)),
+            arc to 100% calc(50% + var(--ticket-scoop-radius-clamped)) of 1px ccw,
+            vline to 100%, hline to 0,
+            vline to calc(50% + var(--ticket-scoop-radius-clamped)),
+            arc to 0 calc(50% - var(--ticket-scoop-radius-clamped)) of 1px ccw,
+            close
+          );
+
+          padding-inline: calc(0.75em + var(--ticket-scoop-radius)); /* regular padding + room for the scoops */
+          border-shape: var(--shape);
+        }
+
+        /* 4. Arrows, chevrons, pointers */
+        .pointer {
+          inline-size: auto;
+          block-size: auto;
+          padding-block: 0.7em;
+          border-color: var(--accent-warm);
+          background: var(--gradient-warm) border-box;
+          font-weight: 700;
+        }
+
+        .tag {
+          --slant-offset-x: 1em;
+
+          padding-inline: 1em calc(0.75em + var(--slant-offset-x));
+          corner-shape: bevel;
+          border-top-right-radius: var(--slant-offset-x) 50%;
+          border-bottom-right-radius: var(--slant-offset-x) 50%;
+        }
+
+        .arrow {
+          --head-length: 3em;
+          --shaft-thickness: 40%;
+          --shaft-inset: calc((100% - var(--shaft-thickness)) / 2);
+
+          inline-size: 8rem;
+          block-size: 4rem;
+          corner-shape: notch bevel bevel notch;
+          border-top-left-radius: calc(100% - var(--head-length)) var(--shaft-inset);
+          border-bottom-left-radius: calc(100% - var(--head-length)) var(--shaft-inset);
+          border-top-right-radius: var(--head-length) 50%;
+          border-bottom-right-radius: var(--head-length) 50%;
+        }
+
+        .chevron {
+          --slant-offset-x: 1em;
+          --radius: 0.2em;
+          --shape: polygon(
+            var(--polygon-rounding)
+            0 0,
+            calc(100% - var(--slant-offset-x)) 0,
+            100% 50%,
+            calc(100% - var(--slant-offset-x)) 100%,
+            0 100%,
+            var(--slant-offset-x) 50%
+          );
+
+          padding-inline: calc(0.75em + var(--slant-offset-x));
+          border-shape: var(--shape);
+        }
+
+        .ribbon {
+          --notch-depth: 1em;
+          --radius: 0.2em;
+          --shape: polygon(
+            var(--polygon-rounding)
+            0 0,
+            100% 0,
+            100% 100%,
+            50% calc(100% - var(--notch-depth)),
+            0 100%
+          );
+
+          inline-size: 4rem;
+          block-size: 6rem;
+          border-shape: var(--shape);
+        }
+
+        /* Rounded vertices for the polygons above */
+        .hexagon,
+        .star,
+        .chevron,
+        .ribbon {
+          --polygon-rounding: round var(--radius), ;
+        }
+
+        /* 5. Speech bubbles */
+        .bubble {
+          --radius: 1em;
+          --tail-width: 2em;
+          --tail-height: 1.5em;
+          --tail-position: 30%;
+          --tail-skew: -1em;
+          --body-bottom: calc(100% - var(--tail-height));
+          /* Keeps the tail's base clear of the rounded corners */
+          --tail-x: clamp(var(--radius) + var(--tail-width) / 2, var(--tail-position), 100% - var(--radius) - var(--tail-width) / 2);
+          --shape: shape(
+            from var(--radius) 0,
+            hline to calc(100% - var(--radius)),
+            arc to 100% var(--radius) of var(--radius) cw,
+            vline to calc(var(--body-bottom) - var(--radius)),
+            arc to calc(100% - var(--radius)) var(--body-bottom) of var(--radius) cw,
+            /* Tail */
+            hline to calc(var(--tail-x) + var(--tail-width) / 2),
+            line to calc(var(--tail-x) + var(--tail-skew)) 100%,
+            line to calc(var(--tail-x) - var(--tail-width) / 2) var(--body-bottom),
+            /* End tail */
+            hline to var(--radius),
+            arc to 0 calc(var(--body-bottom) - var(--radius)) of var(--radius) cw,
+            vline to var(--radius),
+            arc to var(--radius) 0 of var(--radius) cw,
+            close
+          );
+
           inline-size: min(16rem, 100%);
-          padding-block: 0.9em calc(0.9em + var(--tooltip-tail-height));
+          padding-block: 0.9em calc(0.9em + var(--tail-height));
           padding-inline: 1.2em;
           border: var(--stroke-medium) solid var(--accent-primary);
-          border-radius: var(--tooltip-radius);
           background-color: var(--surface-card);
           color: var(--ink-primary);
           font-size: 0.92rem;
           font-weight: 500;
           text-align: center;
           box-shadow: var(--shadow-shape);
+          border-shape: var(--shape);
         }
 
-        /* Fallback without border-shape: a clipped fill without extra wrapper markup */
-        @supports not (border-shape: circle(50%)) {
-          .tooltip-bubble {
+        /*
+         * Fallbacks
+         * Shapes that only use border-radius, the squircle and the scoop-cornered ticket need none:
+         * they degrade to rounded corners.
+         * The shapes below carry meaning, so they are recreated with clip-path.
+         */
+        @supports not (corner-shape: bevel) {
+          .triangle {
+            --fallback-shape: polygon(var(--apex-x) 0, 100% 100%, 0 100%);
+          }
+
+          .diamond {
+            --fallback-shape: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+          }
+
+          /* border-radius scales down overlapping radii, shape coordinates need explicit clamping */
+          .slanted {
+            --offset: min(var(--slant-offset-x), 100%);
+          }
+
+          .slanted,
+          .slanted-angle {
+            --fallback-shape: polygon(var(--offset) 0, 100% 0, calc(100% - var(--offset)) 100%, 0 100%);
+          }
+
+          .tag {
+            --offset: min(var(--slant-offset-x), 100%);
+            --fallback-shape: polygon(0 0, calc(100% - var(--offset)) 0, 100% 50%, calc(100% - var(--offset)) 100%, 0 100%);
+          }
+
+          .arrow {
+            --head: min(var(--head-length), 100%);
+            --fallback-shape: polygon(
+              0 var(--shaft-inset),
+              calc(100% - var(--head)) var(--shaft-inset),
+              calc(100% - var(--head)) 0,
+              100% 50%,
+              calc(100% - var(--head)) 100%,
+              calc(100% - var(--head)) calc(100% - var(--shaft-inset)),
+              0 calc(100% - var(--shaft-inset))
+            );
+          }
+
+          .triangle,
+          .diamond,
+          .slanted,
+          .slanted-angle,
+          .tag,
+          .arrow {
             border-color: transparent;
             box-shadow: none;
-            clip-path: polygon(
-              0 0, 100% 0, 100% calc(100% - var(--tooltip-tail-height)),
-              calc(50% + var(--tooltip-tail-half)) calc(100% - var(--tooltip-tail-height)),
-              50% 100%,
-              calc(50% - var(--tooltip-tail-half)) calc(100% - var(--tooltip-tail-height)),
-              0 calc(100% - var(--tooltip-tail-height))
-            );
+            clip-path: var(--fallback-shape);
           }
-        }
-
-        @supports (border-shape: circle(50%)) {
-          .tooltip-bubble {
-            border-radius: 0;
-            border-shape: shape(
-              from var(--tooltip-radius) 0%,
-              hline to calc(100% - var(--tooltip-radius)),
-              curve to 100% var(--tooltip-radius) with 100% 0%,
-              vline to calc(100% - (var(--tooltip-radius) + var(--tooltip-tail-height))),
-              curve to calc(100% - var(--tooltip-radius)) calc(100% - var(--tooltip-tail-height))
-                with 100% calc(100% - var(--tooltip-tail-height)),
-              hline to calc(50% + var(--tooltip-tail-half)),
-              line by calc(var(--tooltip-tail-half) * -1) var(--tooltip-tail-height),
-              line by calc(var(--tooltip-tail-half) * -1) calc(var(--tooltip-tail-height) * -1),
-              hline to var(--tooltip-radius),
-              curve to 0% calc(100% - (var(--tooltip-radius) + var(--tooltip-tail-height)))
-                with 0% calc(100% - var(--tooltip-tail-height)),
-              vline to var(--tooltip-radius),
-              curve to var(--tooltip-radius) 0% with 0% 0%
-            );
-          }
-        }
-
-        /* 4. border-shape ribbon */
-        .ribbon-badge {
-          inline-size: auto;
-          block-size: auto;
-          padding-block: 0.7em;
-          padding-inline: 1.75em;
-          border: var(--stroke-medium) solid var(--accent-warm);
-          background: var(--gradient-warm);
-          color: var(--accent-contrast);
-          font-weight: 700;
-          box-shadow: var(--shadow-shape);
         }
 
         @supports not (border-shape: circle(50%)) {
-          .ribbon-badge {
+          .hexagon,
+          .star,
+          .side-scoop-ticket,
+          .chevron,
+          .ribbon,
+          .bubble {
             border-color: transparent;
             box-shadow: none;
-            clip-path: polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%, 12% 50%);
+            clip-path: var(--shape);
           }
         }
 
-        @supports (border-shape: circle(50%)) {
-          .ribbon-badge {
-            border-shape: polygon(0 0, 88% 0, 100% 50%, 88% 100%, 0 100%, 12% 50%);
+        /* Sharp vertices are acceptable for these polygons */
+        @supports not (clip-path: polygon(round 10px, 0 0, 100% 0, 50% 100%)) {
+          .hexagon,
+          .star,
+          .chevron,
+          .ribbon {
+            --polygon-rounding: ;
           }
         }
 
-        /* 5. shapes-polygon-round: polygon(round <length>, ...) inside clip-path */
-        .shadow-frame {
-          filter: var(--drop-shadow-shape);
-        }
-
-        .poly-hex,
-        .poly-hex-sharp {
-          clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
-        }
-
-        .poly-star {
-          clip-path: polygon(
-            50% 0%, 62% 35%, 98% 35%, 69% 57%, 79% 92%,
-            50% 71%, 21% 92%, 31% 57%, 2% 35%, 38% 35%
-          );
-        }
-
-        @supports (clip-path: polygon(round 10px, 0 0, 100% 0, 50% 100%)) {
-          .poly-hex {
-            clip-path: polygon(
-              round var(--radius-polygon-vertex),
-              50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%
+        /* Same outlines with straight edges instead of curves */
+        @supports not (clip-path: shape(from 0 0, line to 100% 100%)) {
+          .side-scoop-ticket {
+            --shape: polygon(
+              0 0, 100% 0,
+              100% calc(50% - var(--ticket-scoop-radius-clamped)),
+              calc(100% - var(--ticket-scoop-radius)) 50%,
+              100% calc(50% + var(--ticket-scoop-radius-clamped)),
+              100% 100%, 0 100%,
+              0 calc(50% + var(--ticket-scoop-radius-clamped)),
+              var(--ticket-scoop-radius) 50%,
+              0 calc(50% - var(--ticket-scoop-radius-clamped))
             );
           }
 
-          .poly-star {
-            clip-path: polygon(
-              round calc(var(--radius-polygon-vertex) * 0.65),
-              50% 0%, 62% 35%, 98% 35%, 69% 57%, 79% 92%,
-              50% 71%, 21% 92%, 31% 57%, 2% 35%, 38% 35%
+          .bubble {
+            --shape: polygon(
+              0 0, 100% 0,
+              100% var(--body-bottom),
+              calc(var(--tail-x) + var(--tail-width) / 2) var(--body-bottom),
+              calc(var(--tail-x) + var(--tail-skew)) 100%,
+              calc(var(--tail-x) - var(--tail-width) / 2) var(--body-bottom),
+              0 var(--body-bottom)
             );
           }
-        }
-
-        /* 6. Responsive shape() cutout / ticket */
-        .wave-ticket {
-          inline-size: min(17rem, 100%);
-          padding-block: 1.75rem;
-          padding-inline: 1.75rem;
-          background: var(--gradient-cool);
-          color: var(--accent-contrast);
-          text-align: center;
-          font-weight: 600;
-          border-radius: var(--radius-card);
-        }
-
-        @supports not (clip-path: shape(from 0% 0%, line to 100% 100%)) {
-          .wave-ticket {
-            border-radius: 0;
-            clip-path: polygon(
-              0 var(--ticket-wave), 50% 0%, 100% var(--ticket-wave),
-              100% calc(50% - var(--ticket-notch)), calc(100% - var(--ticket-notch)) 50%, 100% calc(50% + var(--ticket-notch)),
-              100% calc(100% - var(--ticket-wave)), 50% 100%, 0 calc(100% - var(--ticket-wave)),
-              0 calc(50% + var(--ticket-notch)), var(--ticket-notch) 50%, 0 calc(50% - var(--ticket-notch))
-            );
-          }
-        }
-
-        @supports (clip-path: shape(from 0% 0%, line to 100% 100%)) {
-          .wave-ticket {
-            border-radius: 0;
-            clip-path: shape(
-              from 0% var(--ticket-wave),
-              curve to 50% 0% with 25% 0% / 35% 12%,
-              smooth to 100% var(--ticket-wave) with 75% 0%,
-              vline to calc(50% - var(--ticket-notch)),
-              arc to 100% calc(50% + var(--ticket-notch)) of var(--ticket-notch) ccw,
-              vline to calc(100% - var(--ticket-wave)),
-              curve to 50% 100% with 75% 100% / 65% 88%,
-              smooth to 0% calc(100% - var(--ticket-wave)) with 25% 100%,
-              vline to calc(50% + var(--ticket-notch)),
-              arc to 0% calc(50% - var(--ticket-notch)) of var(--ticket-notch) ccw,
-              close
-            );
-          }
-        }
-
-        /* 7. Masking preview: soft alpha fade and compound cutout */
-        .masked-orb {
-          inline-size: 7.5rem;
-          block-size: 7.5rem;
-          display: grid;
-          place-items: center;
-          background: var(--gradient-warm);
-          color: var(--accent-contrast);
-          font-weight: 700;
-          border-radius: 50%;
-          -webkit-mask-image: radial-gradient(circle at 50% 50%, black 46%, rgb(0 0 0 / 0.25) 66%, transparent 72%);
-          mask-image: radial-gradient(circle at 50% 50%, black 46%, rgb(0 0 0 / 0.25) 66%, transparent 72%);
         }
       }
     }
 
     @layer interactive {
-      /* Pure CSS :has() corner-shape switcher */
-      .corner-controls {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-xs);
+      /* Sliders for the custom properties of each shape */
+      .controls {
+        display: grid;
+        grid-template-columns: max-content minmax(4rem, 1fr) max-content;
+        gap: 0.25rem var(--space-xs);
+        inline-size: 100%;
+        min-inline-size: 0;
         border: 0;
         margin: 0;
         padding: 0;
+        font-size: 0.8rem;
 
         & legend {
           position: absolute;
@@ -482,174 +630,31 @@
           overflow: hidden;
           clip-path: inset(50%);
         }
-      }
 
-      .choice-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.35em;
-        padding-block: 0.35em;
-        padding-inline: 0.75em;
-        border: var(--stroke-thin) solid var(--border-subtle);
-        border-radius: var(--radius-pill);
-        background-color: var(--surface-subtle);
-        font-size: 0.85rem;
-        cursor: pointer;
-        transition: background-color var(--duration-fast) var(--ease-standard),
-                    border-color var(--duration-fast) var(--ease-standard);
+        & label {
+          display: grid;
+          grid-column: 1 / -1;
+          grid-template-columns: subgrid;
+          align-items: center;
+        }
 
         & input {
+          min-inline-size: 0;
           margin: 0;
           accent-color: var(--accent-primary);
         }
 
-        &:has(:checked) {
-          border-color: var(--accent-primary);
-          background-color: var(--surface-accent-soft);
-          font-weight: 600;
-        }
-      }
-
-      @supports (corner-shape: squircle) {
-        .panel {
-          &:has(input[value="squircle"]:checked) .interactive-corner { corner-shape: squircle; }
-          &:has(input[value="bevel"]:checked) .interactive-corner { corner-shape: bevel; }
-          &:has(input[value="scoop"]:checked) .interactive-corner { corner-shape: scoop; }
-          &:has(input[value="notch"]:checked) .interactive-corner { corner-shape: notch; }
-          &:has(input[value="superellipse"]:checked) .interactive-corner { corner-shape: superellipse(1.5); }
-        }
-      }
-
-      @supports not (corner-shape: squircle) {
-        .panel:has(input[value="bevel"]:checked) .interactive-corner {
-          border-radius: 0;
-          border-color: transparent;
-          box-shadow: none;
-          clip-path: polygon(
-            var(--corner-x) 0,
-            calc(100% - var(--corner-x)) 0,
-            100% var(--corner-y),
-            100% calc(100% - var(--corner-y)),
-            calc(100% - var(--corner-x)) 100%,
-            var(--corner-x) 100%,
-            0 calc(100% - var(--corner-y)),
-            0 var(--corner-y)
-          );
-        }
-
-        .panel:has(input[value="notch"]:checked) .interactive-corner {
-          border-radius: 0;
-          border-color: transparent;
-          box-shadow: none;
-          clip-path: polygon(
-            var(--corner-x) 0,
-            calc(100% - var(--corner-x)) 0,
-            calc(100% - var(--corner-x)) var(--corner-y),
-            100% var(--corner-y),
-            100% calc(100% - var(--corner-y)),
-            calc(100% - var(--corner-x)) calc(100% - var(--corner-y)),
-            calc(100% - var(--corner-x)) 100%,
-            var(--corner-x) 100%,
-            var(--corner-x) calc(100% - var(--corner-y)),
-            0 calc(100% - var(--corner-y)),
-            0 var(--corner-y),
-            var(--corner-x) var(--corner-y)
-          );
-        }
-
-        .panel:has(input[value="scoop"]:checked) .interactive-corner {
-          border-radius: 0;
-          border-color: transparent;
-          box-shadow: none;
-          -webkit-mask-image:
-            radial-gradient(ellipse var(--corner-x) var(--corner-y) at 0 0, transparent calc(100% - 1px), black 100%),
-            radial-gradient(ellipse var(--corner-x) var(--corner-y) at 100% 0, transparent calc(100% - 1px), black 100%),
-            radial-gradient(ellipse var(--corner-x) var(--corner-y) at 100% 100%, transparent calc(100% - 1px), black 100%),
-            radial-gradient(ellipse var(--corner-x) var(--corner-y) at 0 100%, transparent calc(100% - 1px), black 100%);
-          -webkit-mask-composite: source-in;
-          mask-image:
-            radial-gradient(ellipse var(--corner-x) var(--corner-y) at 0 0, transparent calc(100% - 1px), black 100%),
-            radial-gradient(ellipse var(--corner-x) var(--corner-y) at 100% 0, transparent calc(100% - 1px), black 100%),
-            radial-gradient(ellipse var(--corner-x) var(--corner-y) at 100% 100%, transparent calc(100% - 1px), black 100%),
-            radial-gradient(ellipse var(--corner-x) var(--corner-y) at 0 100%, transparent calc(100% - 1px), black 100%);
-          mask-composite: intersect;
-        }
-      }
-
-      /* Hit-testing interactive buttons */
-      .hit-zone {
-        position: relative;
-        display: inline-grid;
-        place-items: center;
-        padding: var(--space-sm);
-        border: var(--stroke-thin) dashed var(--border-subtle);
-        border-radius: var(--space-xs);
-        background-color: var(--surface-card);
-        cursor: crosshair;
-      }
-
-      .shape-button {
-        font: inherit;
-        font-weight: 600;
-        cursor: pointer;
-        color: var(--accent-contrast);
-        background: var(--gradient-cool);
-        border: var(--stroke-thick) solid var(--accent-primary);
-        padding-block: 1rem;
-        padding-inline: 1.75rem;
-        transition: filter var(--duration-fast) var(--ease-standard);
-
-        &:hover:not(:disabled) {
-          filter: brightness(1.08);
-        }
-      }
-
-      .shape-button-diamond {
-        inline-size: 7.5rem;
-        block-size: 7.5rem;
-        padding: 0;
-        border-radius: 50%;
-        corner-shape: bevel;
-      }
-
-      @supports not (corner-shape: bevel) {
-        .shape-button-diamond {
-          border-radius: 0;
-          border-color: transparent;
-          clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
-        }
-
-        .shape-button-diamond:focus-visible {
-          outline: none;
-          background: var(--accent-primary);
-          text-decoration: underline;
-        }
-      }
-
-      .hit-readout {
-        margin: 0;
-        font-size: 0.88rem;
-        color: var(--ink-muted);
-        text-align: center;
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .shape-button,
-        .choice-pill {
-          transition: none;
+        & output {
+          min-inline-size: 5ch;
+          font-variant-numeric: tabular-nums;
+          color: var(--ink-muted);
         }
       }
 
       @media (forced-colors: active) {
         .shape-box,
-        .tooltip-bubble,
-        .ribbon-badge,
-        .shape-button,
-        .wave-ticket,
-        .masked-orb {
+        .bubble {
           clip-path: none;
-          -webkit-mask-image: none;
-          mask-image: none;
           border: var(--stroke-medium) solid ButtonText;
           forced-color-adjust: auto;
         }
@@ -662,9 +667,9 @@
     <header class="hero">
       <h1>Modern CSS Element Shapes</h1>
       <p>
-        Examples of shaping elements with <code>border-radius</code>, <code>corner-shape</code>,
-        <code>border-shape</code>, rounded <code>polygon()</code>, and <code>shape()</code>, including
-        shadow behavior, progressive enhancement with <code>@supports</code>, and pointer hit-testing.
+        Examples of shaping elements with <code>border-radius</code>, <code>corner-shape</code>, and
+        <code>border-shape</code>, so that borders, shadows, and outlines follow the shape.
+        Drag the sliders to tweak the custom properties each shape is built from.
       </p>
       <ul class="support-list" id="support-list" aria-label="Browser support status"></ul>
     </header>
@@ -672,7 +677,7 @@
     <div class="section-grid">
       <section class="panel">
         <header class="panel-header">
-          <h2>1. Circles, Ellipses &amp; Pills</h2>
+          <h2>1. Circles, Ellipses &amp; Other Curved Shapes</h2>
           <p>Proportional curves with <code>aspect-ratio</code>, ellipses from <code>border-radius: 50%</code>, and organic radii without extra elements.</p>
         </header>
         <div class="stage">
@@ -685,152 +690,203 @@
             <figcaption>Ellipse (<code>border-radius: 50%</code>)</figcaption>
           </figure>
           <figure class="specimen">
+            <div class="shape-box pill">Pill shape</div>
+            <figcaption><code>calc(infinity * 1px)</code></figcaption>
+          </figure>
+          <figure class="specimen">
+            <div class="shape-box squircle">Squircle</div>
+            <figcaption><code>corner-shape: squircle</code></figcaption>
+          </figure>
+          <figure class="specimen">
             <div class="shape-box organic">Blob</div>
             <figcaption>Irregular longhand radii</figcaption>
           </figure>
           <figure class="specimen">
-            <div class="shape-box pill">Pill shape</div>
-            <figcaption><code>calc(infinity * 1px)</code></figcaption>
+            <div class="random-blobs">
+              <div class="shape-box blob"></div>
+              <div class="shape-box blob"></div>
+              <div class="shape-box blob"></div>
+            </div>
+            <figcaption>Blobs with <code>random()</code> radii</figcaption>
           </figure>
         </div>
       </section>
 
       <section class="panel">
         <header class="panel-header">
-          <h2>2. Corner Geometry (<code>corner-shape</code>)</h2>
-          <p>Switch corner geometry with pure CSS <code>:has(:checked)</code>. Borders, shadows, and outlines automatically follow the corners.</p>
-        </header>
-        <fieldset class="corner-controls">
-          <legend>Choose a corner shape</legend>
-          <label class="choice-pill"><input type="radio" name="corner" value="squircle" checked> squircle</label>
-          <label class="choice-pill"><input type="radio" name="corner" value="bevel"> bevel</label>
-          <label class="choice-pill"><input type="radio" name="corner" value="scoop"> scoop</label>
-          <label class="choice-pill"><input type="radio" name="corner" value="notch"> notch</label>
-          <label class="choice-pill"><input type="radio" name="corner" value="superellipse"> superellipse(1.5)</label>
-        </fieldset>
-        <div class="stage">
-          <figure class="specimen">
-            <div class="shape-box corner-sample interactive-corner">Preview</div>
-            <figcaption>Interactive corner shape</figcaption>
-          </figure>
-          <figure class="specimen">
-            <div class="shape-box corner-tag-slant">Slanted tag</div>
-            <figcaption>Logical bevel radii</figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <section class="panel">
-        <header class="panel-header">
-          <h2>3. Box Geometry (<code>border-shape</code>)</h2>
-          <p><code>border-shape</code> reshapes the border and <code>box-shadow</code> using <code>shape()</code> or <code>polygon()</code>, falling back to <code>clip-path</code>.</p>
+          <h2>2. Polygons</h2>
+          <p>Triangles, diamonds and slanted rectangles from <code>corner-shape: bevel</code>; other polygons and rounded vertices from <code>border-shape: polygon()</code>.</p>
         </header>
         <div class="stage">
           <figure class="specimen">
-            <div class="tooltip-bubble">Tooltip with tail built from <code>border-shape: shape()</code></div>
-            <figcaption>Curved speech bubble</figcaption>
+            <div class="shape-box triangle tweakable"></div>
+            <figcaption>Triangle</figcaption>
+            <fieldset class="controls">
+              <legend>Triangle properties</legend>
+              <label><code>--apex-x</code> <input type="range" name="--apex-x" min="0" max="100" value="30" data-unit="%"> <output></output></label>
+            </fieldset>
           </figure>
           <figure class="specimen">
-            <div class="ribbon-badge">Notched Badge</div>
-            <figcaption>Notched chevron polygon</figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <section class="panel">
-        <header class="panel-header">
-          <h2>4. Rounded Polygons (<code>polygon(round ...)</code>)</h2>
-          <p>Soften polygon vertices with <code>polygon(round &lt;length&gt;, ...)</code> inside <code>clip-path</code>, paired with <code>filter: drop-shadow()</code> on a wrapper.</p>
-        </header>
-        <div class="stage">
-          <figure class="specimen">
-            <div class="shadow-frame">
-              <div class="shape-box poly-shape poly-hex-sharp">Hex</div>
-            </div>
-            <figcaption>Plain <code>polygon()</code></figcaption>
+            <div class="shape-box diamond">Diamond</div>
+            <figcaption>Diamond</figcaption>
           </figure>
           <figure class="specimen">
-            <div class="shadow-frame">
-              <div class="shape-box poly-shape poly-hex">Hex</div>
-            </div>
-            <figcaption><code>polygon(round 14px, ...)</code></figcaption>
+            <div class="shape-box slanted tweakable">Slanted</div>
+            <figcaption>Slanted rectangle, from an offset</figcaption>
+            <fieldset class="controls">
+              <legend>Slanted rectangle properties</legend>
+              <label><code>--slant-offset-x</code> <input type="range" name="--slant-offset-x" min="0" max="60" value="20" data-unit="px"> <output></output></label>
+            </fieldset>
           </figure>
           <figure class="specimen">
-            <div class="shadow-frame">
-              <div class="shape-box poly-shape poly-star">Star</div>
-            </div>
+            <div class="shape-box slanted-angle tweakable"></div>
+            <figcaption>Slanted rectangle, from an angle</figcaption>
+            <fieldset class="controls">
+              <legend>Angled rectangle properties</legend>
+              <label><code>--angle</code> <input type="range" name="--angle" min="30" max="90" value="60" data-unit="deg"> <output></output></label>
+              <label><code>--side-ratio</code> <input type="range" name="--side-ratio" min="0.5" max="4" step="0.1" value="2"> <output></output></label>
+            </fieldset>
+          </figure>
+          <figure class="specimen">
+            <div class="shape-box hexagon tweakable">Hex</div>
+            <figcaption>Rounded hexagon</figcaption>
+            <fieldset class="controls">
+              <legend>Hexagon properties</legend>
+              <label><code>--radius</code> <input type="range" name="--radius" min="0" max="24" value="14" data-unit="px"> <output></output></label>
+            </fieldset>
+          </figure>
+          <figure class="specimen">
+            <div class="shape-box star tweakable">Star</div>
             <figcaption>Rounded star</figcaption>
+            <fieldset class="controls">
+              <legend>Star properties</legend>
+              <label><code>--radius</code> <input type="range" name="--radius" min="0" max="14" value="9" data-unit="px"> <output></output></label>
+            </fieldset>
           </figure>
         </div>
       </section>
 
       <section class="panel">
         <header class="panel-header">
-          <h2>5. Complex Paths &amp; Soft Masks</h2>
-          <p>Use responsive <code>shape()</code> curves for tickets and cutouts, or <code>mask-image</code> when an edge needs alpha feathering.</p>
+          <h2>3. Tickets &amp; Coupons</h2>
+          <p>Scooped corners from <code>corner-shape: scoop</code>, and scoops in the middle of each side from <code>border-shape: shape()</code>.</p>
         </header>
         <div class="stage">
           <figure class="specimen">
-            <div class="shadow-frame">
-              <div class="wave-ticket">Responsive <code>shape()</code> ticket</div>
-            </div>
-            <figcaption><code>clip-path: shape()</code></figcaption>
+            <div class="shape-box ticket scoop-ticket">Admit one</div>
+            <figcaption>Scooped corners</figcaption>
           </figure>
           <figure class="specimen">
-            <div class="masked-orb">Soft</div>
-            <figcaption><code>mask-image</code> fade</figcaption>
+            <div class="shape-box ticket side-scoop-ticket tweakable">Admit one</div>
+            <figcaption>Scooped sides</figcaption>
+            <fieldset class="controls">
+              <legend>Ticket properties</legend>
+              <label><code>--ticket-scoop-radius</code> <input type="range" name="--ticket-scoop-radius" min="0.25" max="3" step="0.05" value="1" data-unit="em"> <output></output></label>
+            </fieldset>
           </figure>
         </div>
       </section>
 
       <section class="panel">
         <header class="panel-header">
-          <h2>6. Shaped Hit-Testing &amp; Focus</h2>
-          <p>Click inside the dashed bounding box vs. inside the diamond. Clipped corners outside the shape ignore clicks and pass them to the box behind.</p>
+          <h2>4. Arrows, Chevrons &amp; Pointers</h2>
+          <p>Pointed ends and arrow shafts from <code>corner-shape</code>; rounded vertices and notches from <code>border-shape: polygon()</code>.</p>
         </header>
         <div class="stage">
-          <div class="hit-zone" id="hit-zone" title="Dashed bounding box">
-            <button type="button" class="shape-button shape-button-diamond" id="shape-btn">Diamond</button>
-          </div>
+          <figure class="specimen">
+            <div class="shape-box pointer tag tweakable">Tag</div>
+            <figcaption>Pointed tag</figcaption>
+            <fieldset class="controls">
+              <legend>Tag properties</legend>
+              <label><code>--slant-offset-x</code> <input type="range" name="--slant-offset-x" min="0" max="3" step="0.1" value="1" data-unit="em"> <output></output></label>
+            </fieldset>
+          </figure>
+          <figure class="specimen">
+            <div class="shape-box pointer arrow tweakable"></div>
+            <figcaption>Arrow with a shaft</figcaption>
+            <fieldset class="controls">
+              <legend>Arrow properties</legend>
+              <label><code>--head-length</code> <input type="range" name="--head-length" min="0.5" max="6" step="0.1" value="3" data-unit="em"> <output></output></label>
+              <label><code>--shaft-thickness</code> <input type="range" name="--shaft-thickness" min="10" max="100" value="40" data-unit="%"> <output></output></label>
+            </fieldset>
+          </figure>
+          <figure class="specimen">
+            <div class="shape-box pointer chevron tweakable">Step</div>
+            <figcaption>Rounded chevron with a notched back</figcaption>
+            <fieldset class="controls">
+              <legend>Chevron properties</legend>
+              <label><code>--slant-offset-x</code> <input type="range" name="--slant-offset-x" min="0" max="2" step="0.1" value="1" data-unit="em"> <output></output></label>
+              <label><code>--radius</code> <input type="range" name="--radius" min="0" max="0.6" step="0.05" value="0.2" data-unit="em"> <output></output></label>
+            </fieldset>
+          </figure>
+          <figure class="specimen">
+            <div class="shape-box pointer ribbon tweakable"></div>
+            <figcaption>Ribbon</figcaption>
+            <fieldset class="controls">
+              <legend>Ribbon properties</legend>
+              <label><code>--notch-depth</code> <input type="range" name="--notch-depth" min="0" max="3" step="0.1" value="1" data-unit="em"> <output></output></label>
+              <label><code>--radius</code> <input type="range" name="--radius" min="0" max="0.6" step="0.05" value="0.2" data-unit="em"> <output></output></label>
+            </fieldset>
+          </figure>
         </div>
-        <p class="hit-readout" id="hit-readout" aria-live="polite">Click the diamond or a corner of the dashed box.</p>
+      </section>
+
+      <section class="panel">
+        <header class="panel-header">
+          <h2>5. Speech Bubbles</h2>
+          <p>The bubble and its tail are a single <code>border-shape: shape()</code> path, so the border and <code>box-shadow</code> follow both.</p>
+        </header>
+        <div class="stage">
+          <figure class="specimen">
+            <div class="bubble tweakable">Speech bubble with a tail spliced into its bottom edge</div>
+            <figcaption>Speech bubble</figcaption>
+            <fieldset class="controls">
+              <legend>Speech bubble properties</legend>
+              <label><code>--radius</code> <input type="range" name="--radius" min="0" max="1.5" step="0.05" value="1" data-unit="em"> <output></output></label>
+              <label><code>--tail-width</code> <input type="range" name="--tail-width" min="0.5" max="4" step="0.1" value="2" data-unit="em"> <output></output></label>
+              <label><code>--tail-height</code> <input type="range" name="--tail-height" min="0" max="3" step="0.1" value="1.5" data-unit="em"> <output></output></label>
+              <label><code>--tail-position</code> <input type="range" name="--tail-position" min="0" max="100" value="30" data-unit="%"> <output></output></label>
+              <label><code>--tail-skew</code> <input type="range" name="--tail-skew" min="-3" max="3" step="0.1" value="-1" data-unit="em"> <output></output></label>
+            </fieldset>
+          </figure>
+        </div>
       </section>
     </div>
   </main>
 
   <script type="module">
-    const features = [
-      ['border-radius (x / y)', () => CSS.supports('border-radius', '10px / 20px')],
-      ['corner-shape', () => CSS.supports('corner-shape', 'squircle')],
-      ['border-shape', () => CSS.supports('border-shape', 'circle(50%)')],
-      ['polygon(round ...)', () => CSS.supports('clip-path', 'polygon(round 10px, 0 0, 100% 0, 50% 100%)')],
-      ['shape()', () => CSS.supports('clip-path', 'shape(from 0% 0%, line to 100% 100%)')]
-    ];
+    // Feature → a declaration that only parses where the feature is supported
+    const features = {
+      'corner-shape': 'corner-shape: squircle',
+      'border-shape': 'border-shape: circle(50%)',
+      'polygon(round ...)': 'clip-path: polygon(round 10px, 0 0, 100% 0, 50% 100%)',
+      'shape()': 'clip-path: shape(from 0% 0%, line to 100% 100%)',
+      'random()': 'width: random(1px, 2px)'
+    };
 
     const supportList = document.getElementById('support-list');
-    for (const [label, check] of features) {
-      const li = document.createElement('li');
-      li.className = 'support-item';
-      li.dataset.supported = String(check());
-      li.textContent = `${label}: ${check() ? 'supported' : 'not supported'}`;
-      supportList.append(li);
+    for (const [label, declaration] of Object.entries(features)) {
+      const supported = CSS.supports(declaration);
+      supportList.insertAdjacentHTML(
+        'beforeend',
+        `<li class="support-item" data-supported="${supported}">${label}: ${supported ? 'supported' : 'not supported'}</li>`
+      );
     }
 
-    const hitZone = document.getElementById('hit-zone');
-    const shapeBtn = document.getElementById('shape-btn');
-    const hitReadout = document.getElementById('hit-readout');
-    let shapeHits = 0;
-    let outsideHits = 0;
+    // Each slider sets the custom property it is named after on the shape in the same figure
+    for (const input of document.querySelectorAll('.controls input')) {
+      const shape = input.closest('.specimen').querySelector('.tweakable');
+      const output = input.parentElement.querySelector('output');
 
-    hitZone.addEventListener('click', (event) => {
-      if (event.target === shapeBtn) {
-        shapeHits += 1;
-        hitReadout.textContent = `Hit inside diamond (${shapeHits} inside, ${outsideHits} outside).`;
-      } else {
-        outsideHits += 1;
-        hitReadout.textContent = `Missed diamond — corner hit passed to wrapper (${shapeHits} inside, ${outsideHits} outside).`;
-      }
-    });
+      const update = () => {
+        const value = input.value + (input.dataset.unit ?? '');
+        shape.style.setProperty(input.name, value);
+        output.value = value;
+      };
+
+      input.addEventListener('input', update);
+      update();
+    }
   </script>
 </body>
 </html>
