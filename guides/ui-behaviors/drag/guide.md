@@ -71,7 +71,7 @@ function moveTo(left, top) {
 }
 ```
 
-Clamp every pointer and keyboard position through the same helper so the element stays reachable. Re-clamp its current position after viewport or element-size changes. For layout-heavy elements, consider translating during the drag to avoid per-frame layout, then commit the final position to `left` and `top` on release.
+Clamp every pointer and keyboard position through the same helper so the element stays reachable. Re-clamp its current position after viewport or element-size changes. For layout-heavy elements, consider translating during the drag to avoid per-frame layout, then commit the final position to `left` and `top` on release. Do not change the size of the element while dragging.
 
 ## Provide keyboard movement
 
@@ -111,7 +111,7 @@ Update the region when the draggable element is moved:
 </div>
 ```
 
-Do not display raw coordinates for the position, prefer a descriptive name (e.g. "docked left") or omit it if there is no meaningful description.
+Do not display raw coordinates for the position, prefer a descriptive name (e.g. "docked left", "moved left", "moved up", and so on) or omit it if there is no meaningful description.
 The message can be removed after a second, as it will be announced and no longer relevant.
 
 As the keyboard interaction may not be obvious for some users, provide a help button in the draggable element that reveals the keystrokes to perform the operation.

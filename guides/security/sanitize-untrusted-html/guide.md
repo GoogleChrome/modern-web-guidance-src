@@ -57,54 +57,34 @@ If you need a more permissive `Sanitizer` that allows some XSS-unsafe elements o
 
 ## 3. Parsing User Input with `Document.parseHTML()`
 
-If you need to parse untrusted HTML without immediately inserting it into the live DOM, use `Document.parseHTML()`. This method returns a `Document` that has been sanitized according to default or custom rules, so you can inspect or transform the sanitized nodes (for example, to build a preview or extract text) before inserting them.
+If you need to parse untrusted HTML without immediately inserting it into the live DOM, use `Document.parseHTML()`. This method returns an inert `Document` that has been sanitized according to default or custom rules, so you can inspect or transform the sanitized nodes (for example, to build a preview or extract text) before inserting them.
 
 Move the resulting nodes into the page rather than serializing them to a string and re-parsing it with `innerHTML`, which can reintroduce mutation XSS (mXSS).
 
 ```javascript
 const rawHTML = '<p>Hello <script>console.log("bad")</script></p>';
 
+// Default sanitizer includes 'html', 'head', and 'body'
 const doc = Document.parseHTML(rawHTML);
 // doc.body now contains the sanitized nodes: <p>Hello </p>
 preview.replaceChildren(...doc.body.childNodes);
 ```
 
-## Fallbacks & browser support for Sanitizer API
-
-{{ BASELINE_STATUS("sanitizer") }}
-
-If the native Sanitizer API is not available in your target browsers, load a library like **DOMPurify** only when native support is missing, to avoid shipping it to browsers that don't need it. Use `in` checks for feature detection so the check itself works in older browsers.
+{# Spec: WHATWG HTML #dom-parsehtml & WPT sanitizer-api/sanitizer-parseHTML.html; omitting 'html' or 'body' from elements drops the document tree, and replaceWithChildrenElements: ['html'] throws TypeError. #}
+> [!IMPORTANT]
+> `Document.parseHTML()` parses a full HTML document, so its sanitizer runs on the implicit `<html>`, `<head>`, and `<body>` elements too. When passing a custom `elements` allowlist (either a plain config object or a `Sanitizer` instance) to `Document.parseHTML()` or `Document.parseHTMLUnsafe()`, you **MUST** include `'html'` and `'body'` (plus `'head'` if you inspect head content). Omitting `'html'` or `'body'` removes them together with their children, leaving `doc.body` as `null` so `doc.body.childNodes` throws a `TypeError`. If you only need a fragment allowlist for direct DOM insertion, use `element.setHTML()` instead.
 
 ```javascript
-let domPurifyPromise;
-
-function loadDOMPurify() {
-  // Code-split with your bundler so DOMPurify is only downloaded when needed
-  domPurifyPromise ??= import('dompurify').then((mod) => mod.default ?? mod);
-  return domPurifyPromise;
-}
-
-export async function safeSetHTML(el, html) {
-  const elements = ['p', 'b', 'i', 'strong', 'em'];
-  const attributes = ['class'];
-
-  if ('setHTML' in Element.prototype) {
-    // setHTML() accepts a plain configuration object as the sanitizer
-    el.setHTML(html, { sanitizer: { elements, attributes } });
-  } else {
-    const DOMPurify = await loadDOMPurify();
-    el.innerHTML = DOMPurify.sanitize(html, {
-      ALLOWED_TAGS: [...elements, '#text'],
-      ALLOWED_ATTR: attributes,
-      // Match the native Sanitizer: strip aria-*/data-* and disallowed element content
-      ALLOW_ARIA_ATTR: false,
-      ALLOW_DATA_ATTR: false,
-      KEEP_CONTENT: false
-    });
+const customDoc = Document.parseHTML(rawHTML, {
+  sanitizer: {
+    // 'html' and 'body' are required here; omitting either leaves customDoc.body null
+    elements: ['html', 'body', 'p', 'b', 'i', 'strong', 'em'],
+    attributes: ['class']
   }
-}
+});
+preview.replaceChildren(...customDoc.body.childNodes);
 ```
 
-By default, DOMPurify keeps `aria-*` and `data-*` attributes (even when `ALLOWED_ATTR` is specified) as well as the text content of elements it removes, while the native Sanitizer strips `aria-*` and `data-*` attributes and removes disallowed elements together with their content. Setting `ALLOW_ARIA_ATTR: false`, `ALLOW_DATA_ATTR: false`, `KEEP_CONTENT: false`, and allowing `#text` makes DOMPurify match the native behavior. DOMPurify has no built-in option equivalent to `replaceWithChildrenElements`, so avoid that option in configurations that need a matching fallback.
+## Fallbacks & browser support for Sanitizer API
 
-If the page enforces Trusted Types (`require-trusted-types-for 'script'`), assigning a string to `innerHTML` throws. `setHTML()` does not need a Trusted Types policy, but the fallback does: pass `RETURN_TRUSTED_TYPE: true` to `DOMPurify.sanitize()` and allow its `dompurify` policy name in your `trusted-types` CSP directive.
+{{ FEATURE_FALLBACKS("sanitizer") }}

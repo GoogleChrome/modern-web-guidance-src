@@ -7,19 +7,22 @@ import { loadValidatedAllowlist } from './allowlist.ts';
 import { buildSelectedSuites, PUBLIC_EVALS_DIR } from './builder.ts';
 import type { SuiteBuildResult } from './builder.ts';
 import { forbiddenTokens, forbiddenTokensVersion } from './forbidden-tokens.ts';
-import { checkoutPublished, publishPublicEvals } from './publish.ts';
+import { checkoutPublished, originRemoteUrl, publishPublicEvals, repoFromRemoteUrl, requestPagesDeployment } from './publish.ts';
 import { reportResults } from './report.ts';
 import { GcsSuiteStore } from './suite-store.ts';
 
 /**
- * CLI: publish the public copy of eval suites to `gh-pages`.
+ * CLI: publish the public copy of eval suites to `gh-pages` and request a
+ * Pages deployment.
  *
- *   node src/harness/public/publish-cli.ts [--dry-run] [--force]
+ *   node src/harness/public/publish-cli.ts [--dry-run] [--force] [--no-dispatch]
  *
  * Stateless: checks out what is currently published, rebuilds it from the
  * checked-in allowlist (incrementally, via the published `build-state.json`),
- * and pushes the result. `--dry-run` builds and reports without pushing;
- * `--force` rebuilds every suite even when `build-state.json` says it is unchanged.
+ * pushes the result to `gh-pages`, and asks GitHub to run `deploy-pages.yml`.
+ * `--dry-run` builds and reports without pushing; `--force` rebuilds every
+ * suite even when `build-state.json` says it is unchanged; `--no-dispatch`
+ * pushes to `gh-pages` without requesting the deployment.
  * Nothing is published if any suite failed. Operator names come from
  * `PUBLIC_EVALS_FORBIDDEN_TOKENS` when set (required in CI); locally the OS
  * user and the usernames harvested from each suite's own paths cover the
@@ -39,11 +42,13 @@ async function main(): Promise<number> {
     options: {
       'dry-run': { type: 'boolean', default: false },
       force: { type: 'boolean', default: false },
+      dispatch: { type: 'boolean', default: true },
       help: { type: 'boolean', short: 'h', default: false },
     },
+    allowNegative: true,
   });
   if (values.help) {
-    console.log('Usage: publish-cli.ts [--dry-run] [--force]');
+    console.log('Usage: publish-cli.ts [--dry-run] [--force] [--no-dispatch]');
     return 0;
   }
 
@@ -72,8 +77,18 @@ async function main(): Promise<number> {
       console.log(cBold('dry run: not publishing'));
       return 0;
     }
-    await publishPublicEvals(outDir, { message: 'public-evals: publish', expectedHead });
-    console.log(cBold('published public-evals to gh-pages'));
+    const published = await publishPublicEvals(outDir, { message: 'public-evals: publish', expectedHead });
+    if (published) {
+      console.log(cBold('published public-evals to gh-pages'));
+      if (values.dispatch) {
+        const repo = repoFromRemoteUrl(originRemoteUrl());
+        console.log(cBold(`requesting a Pages deployment for ${repo}...`));
+        requestPagesDeployment(repo);
+        console.log(cBold('request sent; GitHub does not confirm that a deployment started, so check the Deploy Pages workflow runs'));
+      }
+    } else {
+      console.log(cBold('public-evals on gh-pages already matches; no push needed'));
+    }
     return 0;
   } finally {
     fs.rmSync(outDir, { recursive: true, force: true });

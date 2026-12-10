@@ -21,11 +21,6 @@
     "issue": "https://github.com/web-platform-dx/web-features/issues/4292",
     "compat_features": "html.elements.iframe.allow.media-playback-while-not-visible"
   },
-  "tmp-navigation-source": {
-    "issue": "https://github.com/web-platform-dx/web-features/issues/4301",
-    "group": "css",
-    "compat_features": "css.selectors.navigation-source"
-  },
   "tmp-calc-dimensions": {
     "issue": "https://github.com/web-platform-dx/web-features/issues/4196",
     "group": "css",
@@ -38,20 +33,10 @@
     "issue": "https://github.com/web-platform-dx/web-features/issues/4453",
     "compat_features": "api.PerformanceLongAnimationFrameTiming.styleDuration"
   },
-  "tmp-polygon-round": {
-    "issue": "https://github.com/web-platform-dx/web-features/issues/4429",
-    "group": "css",
-    "compat_features": "css.types.basic-shape.polygon.round"
-  },
   "tmp-path-length": {
     "issue": "https://github.com/web-platform-dx/web-features/issues/4307",
     "group": "css",
     "compat_features": "css.properties.path-length"
-  },
-  "tmp-text-decoration-inset": {
-    "issue": "https://github.com/web-platform-dx/web-features/issues/4462",
-    "group": "css",
-    "compat_features": "css.properties.text-decoration-inset"
   },
   "tmp-camera-microphone": {
     "issue": "https://github.com/web-platform-dx/web-features/issues/4199",
