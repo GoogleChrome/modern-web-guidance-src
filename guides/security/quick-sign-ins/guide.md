@@ -76,17 +76,36 @@ Because `navigator.credentials.get({ password: true, publicKey, uiMode: 'immedia
 
 ### Unified credential request
 
-1. **Request both passkeys and passwords**: Decode the server options using `PublicKeyCredential.parseRequestOptionsFromJSON()` and call `navigator.credentials.get()` inside a user-initiated click handler with `password: true`, `publicKey`, and `uiMode: 'immediate'` (without passing `signal`).
-2. **Branch verification by `cred.type`**:
+1. **Feature-detect Immediate UI mode support**: Before fetching options or calling `navigator.credentials.get({ uiMode: 'immediate' })`, call `PublicKeyCredential.getClientCapabilities()` and verify `capabilities.immediateGet` is truthy. **MANDATORY**: Browsers that do not recognize `uiMode: 'immediate'` ignore the unknown dictionary key and open a blocking modal passkey and QR code dialog instead of failing fast. When `capabilities.immediateGet` is falsy, short-circuit to your fallback sign-in flow (for example, by throwing `NotAllowedError` so a single catch path handles both unsupported browsers and missing local credentials).
+2. **Request both passkeys and passwords**: Decode the server options using `PublicKeyCredential.parseRequestOptionsFromJSON()` and call `navigator.credentials.get()` inside a user-initiated click handler with `password: true`, `publicKey`, and `uiMode: 'immediate'` (without passing `signal`).
+3. **Branch verification by `cred.type`**:
     - If `cred.type === 'public-key'`, serialize the assertion with `cred.toJSON()` and POST it to your WebAuthn verification endpoint. When the server responds with HTTP `404`, call `PublicKeyCredential.signalUnknownCredential({ rpId: publicKey.rpId, credentialId: encoded.id })`. Always use `publicKey.rpId` from the server's request options—**DO NOT** derive or fall back to `window.location.hostname` on the client, as the server's configured RP ID may be a registrable parent domain (such as `example.com` on `shop.example.com`) or use Related Origin Requests.
     - If `cred.type === 'password'`, POST `{ username: cred.id, password: cred.password }` to your password verification endpoint.
-3. **Handle `NotAllowedError` when no local credentials exist**: Catch `NotAllowedError` (thrown immediately when no local passkeys or saved passwords exist on the device, or when the user dismisses the chooser) and transition to your standard sign-in flow (such as opening an inline sign-in dialog or navigating to `/signin` with a return URL). When revealing an inline fallback sign-in form or dialog in place, move focus to its first interactive control and announce the state change via a polite live region (`role="status"`).
-4. **Restore focus and announce in-place sign-in completion**: When in-place authentication or fallback form submission hides the sign-in trigger or inline form, restore focus to the originating action control (or to a surviving authenticated control in the header) so keyboard focus does not drop to `document.body`, and announce the authenticated state in a status live region (`role="status"`).
+4. **Handle `NotAllowedError` when Immediate UI mode is unavailable**: Catch `NotAllowedError` (thrown when `capabilities.immediateGet` is unsupported, when no local passkeys or saved passwords exist on the device, or when the user dismisses the chooser) and transition to your standard sign-in flow (such as opening an inline sign-in dialog or navigating to `/signin` with a return URL). When revealing an inline fallback sign-in form or dialog in place, move focus to its first interactive control and announce the state change via a polite live region (`role="status"`).
+5. **Restore focus and announce in-place sign-in completion**: When in-place authentication or fallback form submission hides the sign-in trigger or inline form, restore focus to the originating action control (or to a surviving authenticated control in the header) so keyboard focus does not drop to `document.body`, and announce the authenticated state in a status live region (`role="status"`).
 
 ```javascript
 let isAuthenticating = false;
 
+async function isImmediateUiSupported() {
+  if (!window.PublicKeyCredential || !PublicKeyCredential.getClientCapabilities) {
+    return false;
+  }
+  try {
+    const capabilities = await PublicKeyCredential.getClientCapabilities();
+    return Boolean(capabilities?.immediateGet);
+  } catch {
+    return false;
+  }
+}
+
 async function authenticateWithImmediateUi() {
+  // MANDATORY: Check immediateGet support so unsupported browsers do not open a modal QR dialog
+  if (!(await isImmediateUiSupported())) {
+    // Throw NotAllowedError so the caller's single catch path treats "unsupported" like "no local credentials"
+    throw new DOMException('Immediate UI mode is not supported', 'NotAllowedError');
+  }
+
   const optionsResponse = await fetch('/api/login/options', { method: 'POST' });
   if (!optionsResponse.ok) {
     throw new Error('Failed to fetch authentication options');
@@ -173,7 +192,7 @@ favoriteButton.addEventListener('click', async (event) => {
     favoriteButton.focus();
   } catch (err) {
     if (err.name === 'NotAllowedError') {
-      // No local credentials available or user dismissed dialog:
+      // Immediate UI unsupported, no local credentials available, or user dismissed dialog:
       // reveal fallback sign-in UI (moving focus to its first input) or redirect with return URL
       showFallbackSignInUi({ returnAction: 'favorite', returnFocusEl: favoriteButton });
       return;
@@ -189,31 +208,7 @@ favoriteButton.addEventListener('click', async (event) => {
 
 ### Immediate UI mode fallback
 
-- **Progressive enhancement experience**: Treat `uiMode: 'immediate'` as a progressive enhancement. Do not infer support from a browser's name or version; the only reliable support signal is the `capabilities.immediateGet` runtime check via `PublicKeyCredential.getClientCapabilities()`. **MANDATORY**: Always check `capabilities.immediateGet` before calling `navigator.credentials.get({ uiMode: 'immediate' })`—browsers that do not recognize `uiMode: 'immediate'` ignore the unknown dictionary key and open a blocking modal passkey and QR code dialog. When `capabilities.immediateGet` is falsy, or when `navigator.credentials.get()` rejects with `NotAllowedError`, fall back to your application's standard sign-in experience (such as opening an inline sign-in modal or navigating to the dedicated sign-in page with a return URL parameter), so users in unsupported browsers see your existing sign-in flow unchanged:
-
-```javascript
-async function isImmediateUiSupported() {
-  if (!window.PublicKeyCredential || !PublicKeyCredential.getClientCapabilities) {
-    return false;
-  }
-  try {
-    const capabilities = await PublicKeyCredential.getClientCapabilities();
-    return Boolean(capabilities?.immediateGet);
-  } catch {
-    return false;
-  }
-}
-
-async function authenticateWithImmediateUi() {
-  // MANDATORY: Check immediateGet support so unsupported browsers do not open a modal QR dialog
-  const supported = await isImmediateUiSupported();
-  if (!supported) {
-    // Throw NotAllowedError so the caller's single catch path treats "unsupported" like "no local credentials"
-    throw new DOMException('Immediate UI mode is not supported', 'NotAllowedError');
-  }
-  // Proceed with fetching options and calling navigator.credentials.get({ password: true, publicKey, uiMode: 'immediate' })
-}
-```
+- **Progressive enhancement experience**: Treat `uiMode: 'immediate'` as a progressive enhancement. Do not infer support from a browser's name or version; rely exclusively on the `capabilities.immediateGet` runtime check via `PublicKeyCredential.getClientCapabilities()` (as shown in `isImmediateUiSupported()` above). When `capabilities.immediateGet` is falsy, or when `navigator.credentials.get()` rejects with `NotAllowedError`, fall back to your application's standard sign-in experience (such as opening an inline sign-in modal or navigating to the dedicated sign-in page with a return URL parameter), so users in unsupported browsers see your existing sign-in flow unchanged.
 
 ### Client capabilities detection fallback
 
