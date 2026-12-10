@@ -72,6 +72,8 @@ Because `navigator.credentials.get({ password: true, publicKey, uiMode: 'immedia
 1. **WebAuthn assertion verification (`/api/login/verify`)**: Verify the assertion against the session challenge and stored public key. If the credential ID is not found in the database, return HTTP status `404` so the client can notify the password manager via `PublicKeyCredential.signalUnknownCredential()`.
 2. **Password verification (`/api/login/password`)**: Verify the `username` (`cred.id`) and `password` (`cred.password`) against the user database and establish an authenticated session.
 
+{{ INCLUDE("../passkeys/guide.md#explicit-origin-allowlist-verification") }}
+
 ## Client-side implementation
 
 ### Unified credential request

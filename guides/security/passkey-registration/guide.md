@@ -90,6 +90,8 @@ const options = {
 3.  **Relaxing Verification for 'preferred'**:
     - When the creation options specified `userVerification: "preferred"`, the server-side verification call MUST be configured with `requireUserVerification: false`. Otherwise, authenticators that register without user verification (e.g., screen locks disabled) will trigger spurious server verification failures.
 
+{{ INCLUDE("../passkeys/guide.md#explicit-origin-allowlist-verification") }}
+
 ## Client-Side Logic
 
 1.  **Gate the UI on page load**:
