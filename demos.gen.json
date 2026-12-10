@@ -600,6 +600,28 @@
       ]
     },
     {
+      "id": "rating",
+      "category": "forms",
+      "title": "Star rating",
+      "description": "Build a rating component that allows users to provide feedback on a scale (e.g., 1 to 5 stars), with support for half ratings.",
+      "features": [
+        "meter",
+        "input-range",
+        "attr",
+        "masks",
+        "nesting",
+        "light-dark",
+        "round-mod-rem",
+        "dir-pseudo"
+      ],
+      "demos": [
+        {
+          "id": "demo",
+          "path": "guides/forms/rating/demo.html"
+        }
+      ]
+    },
+    {
       "id": "required-field-feedback",
       "category": "forms",
       "title": "Required Field Feedback",
@@ -3853,6 +3875,7 @@
     "manifest",
     "masks",
     "meta-text-scale",
+    "meter",
     "modal",
     "move-before",
     "mutationobserver",
@@ -3889,6 +3912,7 @@
     "resize",
     "resize-observer",
     "revert-rule",
+    "round-mod-rem",
     "sanitizer",
     "scheduler",
     "scroll-axis-lock",

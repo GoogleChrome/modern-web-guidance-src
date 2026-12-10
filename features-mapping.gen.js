@@ -188,7 +188,12 @@ window.__featuresMapping = {
   "rating": [
     "meter",
     "input-range",
-    "tmp-customizable-select-listbox"
+    "attr",
+    "masks",
+    "nesting",
+    "light-dark",
+    "round-mod-rem",
+    "dir-pseudo"
   ],
   "required-field-feedback": [
     "user-pseudos"
