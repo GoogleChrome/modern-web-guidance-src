@@ -53,6 +53,8 @@ test.describe('Passkey Conditional Create', () => {
         (window as any).__mockCreateError = null;
       }
       (window as any).__mockVerifyFail = sessionStorage.getItem('__mockVerifyFail') === 'true';
+      (window as any).__verifyCalled = sessionStorage.getItem('__verifyCalled') === 'true';
+      (window as any).__mockVerifyMode = sessionStorage.getItem('__mockVerifyMode') || ((window as any).__mockVerifyFail ? '400' : 'ok');
 
       (window as any).PublicKeyCredential = class PublicKeyCredential {
         static async isUserVerifyingPlatformAuthenticatorAvailable() {
@@ -156,7 +158,25 @@ test.describe('Passkey Conditional Create', () => {
           } as any;
         }
         if (url.includes('register/verify') || (url.includes('passkey') && url.includes('verify'))) {
-          if ((window as any).__mockVerifyFail) {
+          (window as any).__verifyCalled = true;
+          try {
+            sessionStorage.setItem('__verifyCalled', 'true');
+          } catch {}
+          const mode = (window as any).__mockVerifyMode !== 'ok'
+            ? (window as any).__mockVerifyMode
+            : ((window as any).__mockVerifyFail ? '400' : 'ok');
+          if (mode === 'network-error') {
+            throw new TypeError('Failed to fetch');
+          }
+          if (mode === '500') {
+            return {
+              ok: false,
+              status: 500,
+              headers: new Headers({ 'Content-Type': 'application/json' }),
+              json: async () => ({ error: 'internal server error', verified: false })
+            } as any;
+          }
+          if (mode === '400') {
             return {
               ok: false,
               status: 400,
@@ -192,6 +212,10 @@ test.describe('Passkey Conditional Create', () => {
         sessionStorage.removeItem('__createMediation');
         sessionStorage.removeItem('__signalUnknownCredentialCalled');
         sessionStorage.removeItem('__signalOptions');
+        sessionStorage.removeItem('__verifyCalled');
+        (window as any).__verifyCalled = false;
+        (window as any).__signalUnknownCredentialCalled = false;
+        (window as any).__signalOptions = null;
       } catch {}
     }).catch(() => {});
 
@@ -282,10 +306,10 @@ test.describe('Passkey Conditional Create', () => {
     }
   });
 
-  test('Invokes signalUnknownCredential passing the Base64URL credential ID if server verification fails', async ({ page, TARGET_URL }) => {
+  test('Invokes signalUnknownCredential passing the Base64URL credential ID only on explicit server rejection (not on 5xx or network error)', async ({ page, TARGET_URL }) => {
     await page.addInitScript(() => {
-      (window as any).__mockVerifyFail = true;
-      sessionStorage.setItem('__mockVerifyFail', 'true');
+      (window as any).__mockVerifyMode = '400';
+      sessionStorage.setItem('__mockVerifyMode', '400');
     });
 
     await page.goto(TARGET_URL);
@@ -297,5 +321,34 @@ test.describe('Passkey Conditional Create', () => {
 
     const signalOptions = await page.evaluate(() => (window as any).__signalOptions);
     expect(signalOptions?.credentialId).toBe('mock-id');
+    expect(signalOptions?.rpId).toBe('localhost');
+
+    await page.addInitScript(() => {
+      (window as any).__mockVerifyMode = '500';
+      sessionStorage.setItem('__mockVerifyMode', '500');
+    });
+
+    await page.goto(TARGET_URL);
+    await clickSigninButton(page);
+
+    await expect.poll(async () => {
+      return await page.evaluate(() => (window as any).__verifyCalled);
+    }, { timeout: 2000 }).toBe(true);
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 100)));
+    expect(await page.evaluate(() => (window as any).__signalUnknownCredentialCalled)).toBe(false);
+
+    await page.addInitScript(() => {
+      (window as any).__mockVerifyMode = 'network-error';
+      sessionStorage.setItem('__mockVerifyMode', 'network-error');
+    });
+
+    await page.goto(TARGET_URL);
+    await clickSigninButton(page);
+
+    await expect.poll(async () => {
+      return await page.evaluate(() => (window as any).__verifyCalled);
+    }, { timeout: 2000 }).toBe(true);
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 100)));
+    expect(await page.evaluate(() => (window as any).__signalUnknownCredentialCalled)).toBe(false);
   });
 });

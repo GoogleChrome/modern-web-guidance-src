@@ -89,6 +89,8 @@ const options = {
     - Ensure that the User Present (UP) flag returned in the parsed authenticator data is `true` to confirm physical user presence at the time of creation.
 3.  **Relaxing Verification for 'preferred'**:
     - When the creation options specified `userVerification: "preferred"`, the server-side verification call MUST be configured with `requireUserVerification: false`. Otherwise, authenticators that register without user verification (e.g., screen locks disabled) will trigger spurious server verification failures.
+4.  **Explicit Rejection Status**:
+    - If verification fails before the credential is saved (for example, invalid challenge, origin, RP ID, or attestation), return an explicit client error status such as HTTP `400` (or `422`) so the client knows the credential was definitively not stored and can safely invoke `signalUnknownCredential()`.
 
 ## Client-Side Logic
 
@@ -102,7 +104,9 @@ const options = {
     - `AbortError`: The operation has been aborted.
     - `SecurityError`: Secure origins (HTTPS) or RP ID mismatch errors (configuration issues).
 4.  **Try/Catch Segregation for Signal API**:
-    - Wrap server verification `fetch()` call in a try/catch block. Call `PublicKeyCredential.signalUnknownCredential({ rpId: publicKey.rp.id, credentialId: encodedResponse.id })` (gated on `if (PublicKeyCredential.signalUnknownCredential)`) when the server verification fetch fails (any status `response.ok === false` or network throws).
+    - Wrap the server verification `fetch()` call in a dedicated `try/catch` block.
+    - Call `PublicKeyCredential.signalUnknownCredential({ rpId: publicKey.rp.id, credentialId: encodedResponse.id })` (gated on `if (PublicKeyCredential.signalUnknownCredential)`) **ONLY** when the server returns an explicit rejection confirming the credential was not stored (for example, HTTP `400` or `422` verification failure).
+    - **DO NOT** call `signalUnknownCredential()` in the `catch` block on network errors (`fetch()` throwing), on `5xx` responses, or on ambiguous/conflict statuses (such as `408 Request Timeout` or `409 Conflict`). In those cases the server may have already verified and stored the credential—deleting it from the passkey provider leaves the user with an unusable passkey. Log the failure and show an error message instead.
     - Always read `rpId` from `publicKey.rp.id` in the server's creation options. **DO NOT** derive `rpId` from `window.location.hostname` on the client, as the server's configured RP ID may be a registrable parent domain (such as `example.com` on `accounts.example.com`) or use Related Origin Requests.
 
 ```javascript
@@ -148,21 +152,26 @@ async function registerPasskey(isPromotion = false) {
   const encodedResponse = credential.toJSON();
   try {
     const response = await registerVerifyFetch(encodedResponse);
-    if (!response.ok && PublicKeyCredential.signalUnknownCredential) {
-      // Server verification failed to verify/authenticate the credential (orphaned)
-      await PublicKeyCredential.signalUnknownCredential({
-        rpId: publicKey.rp.id, // Always use the server-provided rp.id; DO NOT use window.location.hostname
-        credentialId: encodedResponse.id, // Base64URL-encoded credential ID
-      });
+    if (!response.ok) {
+      if (
+        (response.status === 400 || response.status === 422) &&
+        PublicKeyCredential.signalUnknownCredential
+      ) {
+        // Server definitively rejected the credential before storing it
+        await PublicKeyCredential.signalUnknownCredential({
+          rpId: publicKey.rp.id, // Always use the server-provided rp.id; DO NOT use window.location.hostname
+          credentialId: encodedResponse.id, // Base64URL-encoded credential ID
+        });
+      }
+      console.error("Server verification failed:", response.status);
+      // Display an error message to the user
+      return;
     }
   } catch (serverErr) {
-    console.error("Server verification network failure:", serverErr);
-    if (PublicKeyCredential.signalUnknownCredential) {
-      await PublicKeyCredential.signalUnknownCredential({
-        rpId: publicKey.rp.id, // Always use the server-provided rp.id; DO NOT use window.location.hostname
-        credentialId: encodedResponse.id, // Base64URL-encoded credential ID
-      });
-    }
+    // Network failures leave server state unknown (the credential may have been saved),
+    // so do NOT call signalUnknownCredential() here.
+    console.error("Server verification request failed:", serverErr);
+    // Display an error message to the user
   }
 }
 ```

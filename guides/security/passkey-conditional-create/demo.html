@@ -89,16 +89,20 @@
               statusEl.textContent = 'Passkey created successfully!';
               statusEl.style.color = '#228b22';
             } else {
-              throw new Error('Verification failed');
+              if (
+                (verifyResponse.status === 400 || verifyResponse.status === 422) &&
+                PublicKeyCredential.signalUnknownCredential
+              ) {
+                await PublicKeyCredential.signalUnknownCredential({
+                  rpId: publicKey.rp?.id ?? 'example.com',
+                  credentialId: encodedResponse.id
+                });
+              }
+              console.error('Server verification failed:', verifyResponse.status);
             }
           } catch (verifyErr) {
-            console.error('Server verification failed:', verifyErr);
-            if (PublicKeyCredential.signalUnknownCredential) {
-              await PublicKeyCredential.signalUnknownCredential({
-                rpId: publicKey.rp?.id ?? 'example.com',
-                credentialId: encodedResponse.id
-              });
-            }
+            // Network errors leave server state unknown; do not call signalUnknownCredential() or show error UI
+            console.error('Server verification request failed:', verifyErr);
           }
         }
       } catch (e) {
