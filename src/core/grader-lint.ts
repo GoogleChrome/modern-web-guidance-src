@@ -210,6 +210,39 @@ function collectConjuncts(node: TsMorphNode, seen = new Set<TsMorphNode>()): TsM
   return [curr];
 }
 
+function extractConditionIdentifiers(expr: TsMorphNode): string[] {
+  const candidates = Node.isIdentifier(expr)
+    ? [expr]
+    : expr.getDescendantsOfKind(SyntaxKind.Identifier);
+  return candidates
+    .filter(id => {
+      const p = id.getParent();
+      return (
+        id.getText() !== 'undefined' &&
+        !(Node.isPropertyAccessExpression(p) && p.getNameNode() === id) &&
+        !(Node.isCallExpression(p) && p.getExpression() === id)
+      );
+    })
+    .map(id => id.getText());
+}
+
+function isConditionGuardedBefore(ifStmt: TsMorphNode, testFn: TsMorphNode): boolean {
+  if (!Node.isIfStatement(ifStmt)) return false;
+  const condIds = extractConditionIdentifiers(ifStmt.getExpression());
+  return (
+    condIds.length > 0 &&
+    condIds.every(id =>
+      assertionsIn(testFn).some(
+        a =>
+          enclosingFunction(a) === testFn &&
+          !isWithinInnerIf(a, testFn) &&
+          a.getEnd() <= ifStmt.getStart() &&
+          isPresenceAssertion(a, id)
+      )
+    )
+  );
+}
+
 function checkGen2ExtraRules(
   sourceFile: SourceFile,
   addViolation: (node: TsMorphNode, ruleId: GraderRuleId, message: string) => void
@@ -222,26 +255,7 @@ function checkGen2ExtraRules(
     const returns = Node.isReturnStatement(thenStmt) || (Node.isBlock(thenStmt) && thenStmt.getStatements().some(s => Node.isReturnStatement(s)));
     if (!returns || failsLoudly(thenStmt)) continue;
     if (!assertionsIn(testFn).some(a => a.getStart() > ifStmt.getEnd())) continue;
-    const condIds = ifStmt
-      .getExpression()
-      .getDescendantsOfKind(SyntaxKind.Identifier)
-      .filter(id => {
-        const p = id.getParent();
-        return (
-          id.getText() !== 'undefined' &&
-          !(Node.isPropertyAccessExpression(p) && p.getNameNode() === id) &&
-          !(Node.isCallExpression(p) && p.getExpression() === id)
-        );
-      })
-      .map(id => id.getText());
-    const narrowed =
-      condIds.length > 0 &&
-      condIds.every(id =>
-        assertionsIn(testFn).some(
-          a => enclosingFunction(a) === testFn && !isWithinInnerIf(a, testFn) && a.getEnd() <= ifStmt.getStart() && isPresenceAssertion(a, id)
-        )
-      );
-    if (narrowed) continue;
+    if (isConditionGuardedBefore(ifStmt, testFn)) continue;
     addViolation(
       ifStmt,
       'no-early-return-before-assertion',
@@ -475,7 +489,7 @@ export function checkGraderAst(filePath: string, sourceFile: SourceFile): Grader
     // Rule 5: no-unguarded-conditional-assertions
     if (exprText === 'test' || exprText === 'it') {
       const fn = call.getArguments().find(a => Node.isFunctionExpression(a) || Node.isArrowFunction(a));
-      if (!fn || branchGuaranteed(fn)) continue;
+      if (!fn) continue;
 
       const allAssertions = fn.getDescendantsOfKind(SyntaxKind.CallExpression).filter(isAssertionCall);
       if (allAssertions.length === 0) continue;
@@ -486,13 +500,32 @@ export function checkGraderAst(filePath: string, sourceFile: SourceFile): Grader
         const hasBranchAssertions = allAssertions.some(a =>
           ifStmt.containsRange(a.getPos(), a.getEnd())
         );
-        if (hasBranchAssertions) {
-          addViolation(
-            ifStmt,
-            'no-unguarded-conditional-assertions',
-            'Unguarded conditional assertion: assertions in if-branch have no assertions in else-branch and no unconditional assertions in the test.'
-          );
+        if (!hasBranchAssertions) continue;
+
+        if (branchGuaranteed(ifStmt)) continue;
+
+        const thenStmt = ifStmt.getThenStatement();
+        const thenAlwaysReturns =
+          Node.isReturnStatement(thenStmt) ||
+          (Node.isBlock(thenStmt) && thenStmt.getStatements().some(s => Node.isReturnStatement(s)));
+        if (
+          !ifStmt.getElseStatement() &&
+          thenAlwaysReturns &&
+          branchGuaranteed(thenStmt) &&
+          allAssertions.some(
+            a => enclosingFunction(a) === fn && !isWithinInnerIf(a, fn) && a.getStart() > ifStmt.getEnd()
+          )
+        ) {
+          continue;
         }
+
+        if (isConditionGuardedBefore(ifStmt, fn)) continue;
+
+        addViolation(
+          ifStmt,
+          'no-unguarded-conditional-assertions',
+          'Unguarded conditional assertion: assertions in if-branch have no assertions in else-branch and the condition is not asserted beforehand.'
+        );
       }
     }
   }
