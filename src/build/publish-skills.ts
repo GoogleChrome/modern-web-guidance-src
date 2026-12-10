@@ -4,6 +4,7 @@ import { execSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import ghpages from 'gh-pages';
 import { buildDist } from './build-dist.ts';
+import { processGuides } from './build-guides.ts';
 import { updateReadmeWithFeaturesAndUseCases, getFeaturesAndUseCases } from './build-readme.ts';
 import { fileURLToPath } from 'node:url';
 import { minimatch } from 'minimatch';
@@ -27,6 +28,12 @@ export const GH_PUBLISH_PATTERNS = [
   '!**/skill-version.txt',
   '!THIRD_PARTY_NOTICES',
   '!skills/modern-web-guidance/package.json',
+];
+
+// This controls what is published to the `devsite` branch of
+// https://github.com/GoogleChrome/modern-web-guidance for Copybara DevSite sync.
+export const GH_DEVSITE_PUBLISH_PATTERNS = [
+  'guides/**/*',
 ];
 
 // Stripped allowlist for the `claude` branch tracked by claude.ai/directory/manage.
@@ -147,8 +154,8 @@ export async function getNextVersion(getLatestTag = getLatestGitTag): Promise<st
 }
 
 async function publishBranchToDistributionRepo(
-  publishCliDir: string,
-  branch: 'main' | 'claude',
+  publishDir: string,
+  branch: 'main' | 'claude' | 'devsite',
   message: string,
   opts: { tag?: string; src?: string[] } = {},
 ) {
@@ -159,7 +166,7 @@ async function publishBranchToDistributionRepo(
   ghpages.clean();
   await new Promise<void>((resolve, reject) => {
     ghpages.publish(
-      publishCliDir,
+      publishDir,
       {
         branch,
         repo: 'git@github.com:GoogleChrome/modern-web-guidance.git',
@@ -250,6 +257,14 @@ async function publishToDistributionRepo(
     console.log(`Note: Could not automatically create GitHub release via gh CLI: ${err?.message || err}`);
   }
 
+  console.log(`\nPublishing built DevSite guides to GoogleChrome/modern-web-guidance (devsite branch)...`);
+  await publishBranchToDistributionRepo(
+    path.join(DIST_DIR, 'devsite'),
+    'devsite',
+    `Release v${newVersion} (devsite)`,
+    { src: GH_DEVSITE_PUBLISH_PATTERNS },
+  );
+
   console.log('\n--- Release Notes ---');
   console.log(releaseNotes);
 
@@ -263,6 +278,7 @@ export interface ValidateDeps {
   dryRun?: boolean;
   embedChunks?: typeof embedGuideChunks;
   runBuildDist?: typeof buildDist;
+  runBuildDevsite?: (outputDir: string) => Promise<unknown>;
   runDistTests?: () => void;
   runRagBenchmark?: () => void;
 }
@@ -272,6 +288,7 @@ export async function validate(newVersion: string, deps: ValidateDeps = {}) {
     dryRun = isDryRun,
     embedChunks = embedGuideChunks,
     runBuildDist = buildDist,
+    runBuildDevsite = (outputDir) => processGuides({ target: 'devsite', outputDir }),
     runDistTests = () =>
       execSync('node --test src/build/dist.test.ts', {
         cwd: ROOT_DIR,
@@ -314,6 +331,10 @@ export async function validate(newVersion: string, deps: ValidateDeps = {}) {
   if (!result) {
     throw new Error("Build failed or was already in progress.");
   }
+
+  // Note: processGuides() returns true on cache hit and false on a fresh build (throws on error).
+  console.log(`\nBuilding DevSite guides...`);
+  await runBuildDevsite(path.join(DIST_DIR, 'devsite'));
 
   console.log(`\nVerifying built distribution with dist.test.ts suite...`);
   runDistTests();

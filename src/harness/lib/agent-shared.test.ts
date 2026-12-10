@@ -5,13 +5,14 @@ import os from 'os';
 import path from 'path';
 import { spawn, spawnSync } from 'child_process';
 import {
+  copyResultsToTarget,
   createWorkDir,
   getAgentCommandAndArgs,
   getGraderScriptContent,
   runCliAgentCommand,
   sanitizeAgentChildEnv,
 } from './agent-shared.ts';
-import { Agents } from '../config.ts';
+import { AGENT_TIMEOUT_MINUTES, Agents } from '../config.ts';
 import { DETECTED_AGENT_ENV_VARS, determineAgent } from '../../cli/telemetry/detect-agent.ts';
 import { initGitRepo } from '../../core/patch-utils.ts';
 import { DEFAULT_GUIDED_MWGRC } from '../../core/feature-gates.ts';
@@ -156,6 +157,7 @@ describe('runCliAgentCommand', () => {
     const targetDir = path.join(tempDir, 'target');
     fs.mkdirSync(workDir, { recursive: true });
     fs.mkdirSync(targetDir, { recursive: true });
+    initGitRepo(workDir);
     const pidFile = path.join(tempDir, 'orphan.pid');
 
     const prevNoSandbox = process.env[UNSAFE_NO_SANDBOX_ENV];
@@ -181,7 +183,7 @@ describe('runCliAgentCommand', () => {
     }
   });
 
-  test('executes caller finally block and records TIMEOUT (15m) when killed by SIGTERM timeout', async () => {
+  test('executes caller finally block and records default timeout when killed by SIGTERM timeout', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-shared-timeout-'));
     const workDir = path.join(tempDir, 'work');
     const targetDir = path.join(tempDir, 'target');
@@ -232,7 +234,8 @@ describe('runCliAgentCommand', () => {
       assert.strictEqual(status, 1);
       assert.ok(fs.existsSync(finallyMarker), 'Caller finally block must run to export trajectories on SIGTERM timeout');
       const failureData = JSON.parse(fs.readFileSync(path.join(targetDir, 'generation_failed.json'), 'utf8'));
-      assert.strictEqual(failureData.exitCode, 'TIMEOUT (15m)');
+      assert.strictEqual(failureData.exitCode, `TIMEOUT (${AGENT_TIMEOUT_MINUTES}m)`);
+      assert.strictEqual(failureData.stderr, `Agent timed out after ${AGENT_TIMEOUT_MINUTES} minutes`);
       const childPid = Number(fs.readFileSync(pidFile, 'utf8'));
       assert.throws(() => process.kill(childPid, 0), /ESRCH/, 'Timed-out child process must be killed');
     } finally {
@@ -248,6 +251,7 @@ describe('runCliAgentCommand', () => {
     const shimDir = path.join(tempDir, '.gd-bin');
     const piAgentDir = path.join(tempDir, '.pi', 'agent');
     for (const d of [workDir, targetDir, shimDir]) fs.mkdirSync(d, { recursive: true });
+    initGitRepo(workDir);
     const envDumpFile = path.join(workDir, 'env.json');
 
     const prevEnv: Record<string, string | undefined> = {};
@@ -338,6 +342,102 @@ describe('runCliAgentCommand', () => {
         if (v === undefined) delete process.env[k];
         else process.env[k] = v;
       }
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  test('writes generation_failed.json when agent exits 0 but patch capture fails', async () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-shared-patch-err-'));
+    const workDir = path.join(tempDir, 'work');
+    const targetDir = path.join(tempDir, 'devtools-times', 'guided');
+    fs.mkdirSync(workDir, { recursive: true });
+    fs.mkdirSync(targetDir, { recursive: true });
+
+    const prevNoSandbox = process.env[UNSAFE_NO_SANDBOX_ENV];
+    process.env[UNSAFE_NO_SANDBOX_ENV] = '1';
+    try {
+      // workDir has no .git, so capturePatchFromGit errors even though the agent exits 0
+      await assert.rejects(
+        () => runCliAgentCommand(
+          process.execPath,
+          ['-e', 'console.error("benign warning"); console.log("ok"); process.exit(0);'],
+          workDir,
+          targetDir,
+          'TestAgent',
+          'unguided',
+        ),
+        /Failed to capture agent patch.*not a git repository/i,
+      );
+
+      const failureFile = path.join(targetDir, 'generation_failed.json');
+      assert.ok(fs.existsSync(failureFile), 'generation_failed.json must be written on patch capture error');
+      const failureData = JSON.parse(fs.readFileSync(failureFile, 'utf8'));
+      assert.strictEqual(failureData.agentName, 'TestAgent');
+      assert.strictEqual(failureData.exitCode, 0);
+      assert.match(failureData.stderr, /Failed to capture agent patch/i);
+      assert.match(failureData.stderr, /not a git repository/i);
+      assert.match(failureData.stderr, /benign warning/);
+      assert.strictEqual(fs.existsSync(path.join(targetDir, 'agent.patch')), false);
+    } finally {
+      if (prevNoSandbox === undefined) delete process.env[UNSAFE_NO_SANDBOX_ENV];
+      else process.env[UNSAFE_NO_SANDBOX_ENV] = prevNoSandbox;
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  test('preserves non-zero agent exit error when patch capture also fails', async () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-shared-nonzero-err-'));
+    const workDir = path.join(tempDir, 'work');
+    const targetDir = path.join(tempDir, 'devtools-times', 'guided');
+    fs.mkdirSync(workDir, { recursive: true });
+    fs.mkdirSync(targetDir, { recursive: true });
+
+    const prevNoSandbox = process.env[UNSAFE_NO_SANDBOX_ENV];
+    process.env[UNSAFE_NO_SANDBOX_ENV] = '1';
+    try {
+      await assert.rejects(
+        () => runCliAgentCommand(
+          process.execPath,
+          ['-e', 'console.error("agent crashed"); process.exit(42);'],
+          workDir,
+          targetDir,
+          'TestAgent',
+          'unguided',
+        ),
+        /TestAgent exited with code 42/,
+      );
+
+      const failureData = JSON.parse(fs.readFileSync(path.join(targetDir, 'generation_failed.json'), 'utf8'));
+      assert.strictEqual(failureData.exitCode, 42);
+      assert.match(failureData.stderr, /agent crashed/);
+    } finally {
+      if (prevNoSandbox === undefined) delete process.env[UNSAFE_NO_SANDBOX_ENV];
+      else process.env[UNSAFE_NO_SANDBOX_ENV] = prevNoSandbox;
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('copyResultsToTarget', () => {
+  test('throws when git patch capture fails and stays quiet on clean zero-change repos', () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'copy-results-test-'));
+    const nonGitDir = path.join(tempDir, 'non-git');
+    const cleanRepoDir = path.join(tempDir, 'clean-repo');
+    const targetDir = path.join(tempDir, 'devtools-times', 'guided');
+    for (const d of [nonGitDir, cleanRepoDir, targetDir]) fs.mkdirSync(d, { recursive: true });
+
+    try {
+      assert.throws(
+        () => copyResultsToTarget(nonGitDir, targetDir),
+        /Failed to capture agent patch.*not a git repository/i,
+      );
+      assert.strictEqual(fs.existsSync(path.join(targetDir, 'agent.patch')), false);
+
+      fs.writeFileSync(path.join(cleanRepoDir, 'index.html'), '<p>hello</p>\n');
+      initGitRepo(cleanRepoDir);
+      assert.doesNotThrow(() => copyResultsToTarget(cleanRepoDir, targetDir));
+      assert.strictEqual(fs.existsSync(path.join(targetDir, 'agent.patch')), false);
+    } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }
   });

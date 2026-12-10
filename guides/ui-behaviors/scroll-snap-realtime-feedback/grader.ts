@@ -78,7 +78,12 @@ test.describe('Scroll Snap Realtime Feedback', () => {
       gallery.dispatchEvent(event);
 
       // Or scroll to item 2 directly for fallback implementations
-      const targetLeft = items[2].offsetLeft - (gallery.clientWidth - items[2].offsetWidth) / 2;
+      const galleryRect = gallery.getBoundingClientRect();
+      const itemRect = items[2].getBoundingClientRect();
+      const targetLeft =
+        gallery.scrollLeft +
+        (itemRect.left - galleryRect.left - gallery.clientLeft) -
+        (gallery.clientWidth - itemRect.width) / 2;
       gallery.scrollTo({ left: targetLeft, behavior: 'instant' });
       gallery.dispatchEvent(new Event('scroll'));
       gallery.dispatchEvent(new Event('scrollend'));
@@ -133,6 +138,8 @@ test.describe('Scroll Snap Realtime Feedback', () => {
     const context2 = await page.context().browser()!.newContext();
     const page2 = await context2.newPage();
     await page2.addInitScript(() => {
+      delete (HTMLElement.prototype as any).onscrollsnapchanging;
+      delete (HTMLElement.prototype as any).onscrollsnapchange;
       delete (Element.prototype as any).onscrollsnapchanging;
       delete (Element.prototype as any).onscrollsnapchange;
       if ('onscrollsnapchanging' in window) {
@@ -263,6 +270,8 @@ test.describe('Scroll Snap Realtime Feedback', () => {
   test('When scrollsnapchanging is unsupported, the fallback toggles pending on the thumbnail corresponding to the gallery-item nearest the viewport center during scrolling', async ({ page }) => {
     // Disable native scrollsnapchanging support
     await page.addInitScript(() => {
+      delete (HTMLElement.prototype as any).onscrollsnapchanging;
+      delete (HTMLElement.prototype as any).onscrollsnapchange;
       delete (Element.prototype as any).onscrollsnapchanging;
       delete (Element.prototype as any).onscrollsnapchange;
       if ('onscrollsnapchanging' in window) {
@@ -304,9 +313,15 @@ test.describe('Scroll Snap Realtime Feedback', () => {
   test('When scrollsnapchanging is unsupported, the fallback promotes the thumbnail to active when scrolling settles', async ({ page }) => {
     // Disable native scrollsnapchanging support
     await page.addInitScript(() => {
+      delete (HTMLElement.prototype as any).onscrollsnapchanging;
+      delete (HTMLElement.prototype as any).onscrollsnapchange;
       delete (Element.prototype as any).onscrollsnapchanging;
+      delete (Element.prototype as any).onscrollsnapchange;
       if ('onscrollsnapchanging' in window) {
         delete (window as any).onscrollsnapchanging;
+      }
+      if ('onscrollsnapchange' in window) {
+        delete (window as any).onscrollsnapchange;
       }
     });
 
@@ -325,7 +340,12 @@ test.describe('Scroll Snap Realtime Feedback', () => {
       });
 
       // Scroll to the second item using instant behavior to prevent smooth-scroll delays
-      const targetLeft = items[1].offsetLeft - (gallery.clientWidth - items[1].offsetWidth) / 2;
+      const galleryRect = gallery.getBoundingClientRect();
+      const itemRect = items[1].getBoundingClientRect();
+      const targetLeft =
+        gallery.scrollLeft +
+        (itemRect.left - galleryRect.left - gallery.clientLeft) -
+        (gallery.clientWidth - itemRect.width) / 2;
       gallery.scrollTo({ left: targetLeft, behavior: 'instant' });
 
       // Dispatch scroll event and wait for rAF

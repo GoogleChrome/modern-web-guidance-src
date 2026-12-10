@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { execSync, spawn, type SpawnOptions } from 'child_process';
-import { Agents, type SuiteConfig } from '../config.ts';
+import { AGENT_TIMEOUT_MINUTES, Agents, type SuiteConfig } from '../config.ts';
 import {
   ALLOWED_CHILD_ENV_KEYS,
   ALLOWED_ENV_PREFIXES,
@@ -471,10 +471,13 @@ export function copyResultsToTarget(workDir: string, targetDir: string, subPath:
     }
   } else {
     // For target-based guides, capture agent.patch for patch-only storage
-    try {
-      capturePatchFromGit(workDir, path.join(targetDir, 'agent.patch'));
-    } catch (err) {
-      console.warn(`Failed to capture agent patch: ${err}`);
+    const result = capturePatchFromGit(workDir, path.join(targetDir, 'agent.patch'));
+    if (result.error) {
+      throw new Error(`Failed to capture agent patch from ${workDir}: ${result.error}`);
+    }
+    if (!result.success) {
+      console.log(`No changes captured for agent patch in: ${targetDir}`);
+      return;
     }
     console.log(`Saved agent patch in: ${targetDir}`);
   }
@@ -614,6 +617,8 @@ export async function runCliAgentCommand(
     process.stderr.write(chunk);
   });
 
+  const timeoutExitCode = `TIMEOUT (${AGENT_TIMEOUT_MINUTES}m)`;
+
   try {
     const exitCode = await new Promise<number>((resolve, reject) => {
       let exitedCode: number | null = null;
@@ -639,25 +644,29 @@ export async function runCliAgentCommand(
       console.log(`Saved stderr to: ${stderrLogPath}`);
     }
 
-    try {
-      copyResultsToTarget(workDir, targetDir);
-    } catch (e) {
-      console.error(`Failed to copy results from ${workDir} to ${targetDir}:`, e);
+    if (timedOut || exitCode !== 0) {
+      try {
+        copyResultsToTarget(workDir, targetDir);
+      } catch (e) {
+        console.error(`Failed to copy results from ${workDir} to ${targetDir}:`, e);
+      }
+      throw new Error(`${agentName} exited with code ${timedOut ? timeoutExitCode : exitCode}`);
     }
 
-    if (timedOut || exitCode !== 0) {
-      throw new Error(`${agentName} exited with code ${timedOut ? 'TIMEOUT (15m)' : exitCode}`);
-    }
+    copyResultsToTarget(workDir, targetDir);
   } catch (err: any) {
     console.error(`Error in runCliAgentCommand:`, err);
-    const finalExitCode = timedOut ? 'TIMEOUT (15m)' : recordedExit;
-    
+    const finalExitCode = timedOut ? timeoutExitCode : recordedExit;
+    const errMessage = err instanceof Error ? err.message : String(err);
+
     // Save generation failure info so results collector registers early failure
     try {
       const failureFile = path.join(targetDir, 'generation_failed.json');
       const rawFailureStderr = (timedOut && !stderrData)
-        ? 'Agent timed out after 15 minutes'
-        : (stderrData || err.message || String(err));
+        ? `Agent timed out after ${AGENT_TIMEOUT_MINUTES} minutes`
+        : (!timedOut && recordedExit === 0)
+          ? (stderrData ? `${errMessage}\n\n${stderrData}` : errMessage)
+          : (stderrData || errMessage);
       fs.writeFileSync(failureFile, JSON.stringify({
         agentName,
         exitCode: finalExitCode,

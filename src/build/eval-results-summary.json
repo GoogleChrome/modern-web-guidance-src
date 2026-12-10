@@ -1,5 +1,85 @@
 [
   {
+    "testId": "nightly-2026-12-06_05-07-47-antigravity_cli-gemini-4-argon-medium",
+    "timestamp": "2026-12-06T12:25:58.386Z",
+    "agent": "antigravity_cli",
+    "model": "gemini-4-argon",
+    "taskCount": 229,
+    "assertionCount": 1884,
+    "unguidedPassRate": 55,
+    "guidedPassRate": 98
+  },
+  {
+    "testId": "nightly-2026-12-06_05-07-36-claude_code-claude-opus-5-5",
+    "timestamp": "2026-12-06T06:34:52.678Z",
+    "agent": "claude_code",
+    "model": "claude-opus-5-5",
+    "taskCount": 229,
+    "assertionCount": 2025,
+    "unguidedPassRate": 54,
+    "guidedPassRate": 93
+  },
+  {
+    "testId": "nightly-2026-12-04_05-08-06-antigravity_cli-gemini-4-argon-medium",
+    "timestamp": "2026-12-04T13:03:35.260Z",
+    "agent": "antigravity_cli",
+    "model": "gemini-4-argon",
+    "taskCount": 229,
+    "assertionCount": 1865,
+    "unguidedPassRate": 58,
+    "guidedPassRate": 97
+  },
+  {
+    "testId": "nightly-2026-12-04_05-08-12-claude_code-claude-opus-5-5",
+    "timestamp": "2026-12-04T06:37:45.189Z",
+    "agent": "claude_code",
+    "model": "claude-opus-5-5",
+    "taskCount": 229,
+    "assertionCount": 2025,
+    "unguidedPassRate": 54,
+    "guidedPassRate": 94
+  },
+  {
+    "testId": "nightly-2026-11-29_05-09-04-antigravity_cli-gemini-4-argon-medium",
+    "timestamp": "2026-11-29T10:50:52.228Z",
+    "agent": "antigravity_cli",
+    "model": "gemini-4-argon",
+    "taskCount": 229,
+    "assertionCount": 1939,
+    "unguidedPassRate": 56,
+    "guidedPassRate": 95
+  },
+  {
+    "testId": "nightly-2026-11-29_05-09-29-claude_code-claude-opus-5-5",
+    "timestamp": "2026-11-29T06:33:42.995Z",
+    "agent": "claude_code",
+    "model": "claude-opus-5-5",
+    "taskCount": 229,
+    "assertionCount": 2010,
+    "unguidedPassRate": 52,
+    "guidedPassRate": 88
+  },
+  {
+    "testId": "nightly-2026-11-27_05-06-50-antigravity_cli-gemini-4-argon-medium",
+    "timestamp": "2026-11-27T10:44:13.949Z",
+    "agent": "antigravity_cli",
+    "model": "gemini-4-argon",
+    "taskCount": 229,
+    "assertionCount": 1902,
+    "unguidedPassRate": 54,
+    "guidedPassRate": 93
+  },
+  {
+    "testId": "nightly-2026-11-27_05-06-42-claude_code-claude-opus-5-5",
+    "timestamp": "2026-11-27T06:36:09.222Z",
+    "agent": "claude_code",
+    "model": "claude-opus-5-5",
+    "taskCount": 229,
+    "assertionCount": 2010,
+    "unguidedPassRate": 52,
+    "guidedPassRate": 86
+  },
+  {
     "testId": "nightly-2026-11-20_04-43-41-codex_cli",
     "timestamp": "2026-11-20T05:40:23.692Z",
     "agent": "codex_cli",
@@ -10,26 +90,6 @@
     "guidedPassRate": 85
   },
   {
-    "testId": "nightly-2026-11-20_03-48-48-claude_code",
-    "timestamp": "2026-11-20T04:30:19.421Z",
-    "agent": "claude_code",
-    "model": "claude-opus-5-5",
-    "taskCount": 229,
-    "assertionCount": 1961,
-    "unguidedPassRate": 54,
-    "guidedPassRate": 94
-  },
-  {
-    "testId": "nightly-2026-11-20_00-00-02-antigravity_cli",
-    "timestamp": "2026-11-20T03:37:53.805Z",
-    "agent": "antigravity_cli",
-    "model": "gemini-4-argon",
-    "taskCount": 229,
-    "assertionCount": 1955,
-    "unguidedPassRate": 56,
-    "guidedPassRate": 97
-  },
-  {
     "testId": "nightly-2026-11-19_02-01-22-codex_cli",
     "timestamp": "2026-11-19T03:01:42.457Z",
     "agent": "codex_cli",
@@ -38,65 +98,5 @@
     "assertionCount": 1961,
     "unguidedPassRate": 50,
     "guidedPassRate": 85
-  },
-  {
-    "testId": "nightly-2026-11-19_01-04-47-claude_code",
-    "timestamp": "2026-11-19T01:49:19.724Z",
-    "agent": "claude_code",
-    "model": "claude-opus-5-5",
-    "taskCount": 229,
-    "assertionCount": 1961,
-    "unguidedPassRate": 55,
-    "guidedPassRate": 93
-  },
-  {
-    "testId": "nightly-2026-11-18_20-13-19-antigravity_cli",
-    "timestamp": "2026-11-19T00:56:56.502Z",
-    "agent": "antigravity_cli",
-    "model": "gemini-4-argon",
-    "taskCount": 229,
-    "assertionCount": 1898,
-    "unguidedPassRate": 58,
-    "guidedPassRate": 97
-  },
-  {
-    "testId": "nightly-2026-11-15_04-22-06-codex_cli",
-    "timestamp": "2026-11-15T05:21:14.016Z",
-    "agent": "codex_cli",
-    "model": "gpt-6.1-sol",
-    "taskCount": 229,
-    "assertionCount": 1961,
-    "unguidedPassRate": 50,
-    "guidedPassRate": 87
-  },
-  {
-    "testId": "nightly-2026-11-15_03-29-15-claude_code",
-    "timestamp": "2026-11-15T04:09:50.670Z",
-    "agent": "claude_code",
-    "model": "claude-opus-5-5",
-    "taskCount": 229,
-    "assertionCount": 1961,
-    "unguidedPassRate": 56,
-    "guidedPassRate": 93
-  },
-  {
-    "testId": "nightly-2026-11-15_00-00-03-antigravity_cli",
-    "timestamp": "2026-11-15T03:16:46.012Z",
-    "agent": "antigravity_cli",
-    "model": "gemini-4-argon",
-    "taskCount": 229,
-    "assertionCount": 1951,
-    "unguidedPassRate": 56,
-    "guidedPassRate": 97
-  },
-  {
-    "testId": "nightly-2026-11-13_05-18-55-codex_cli",
-    "timestamp": "2026-11-13T06:21:42.676Z",
-    "agent": "codex_cli",
-    "model": "gpt-6.1-sol",
-    "taskCount": 228,
-    "assertionCount": 1952,
-    "unguidedPassRate": 51,
-    "guidedPassRate": 86
   }
 ]

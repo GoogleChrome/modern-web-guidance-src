@@ -30,8 +30,8 @@ const targetFiles: string[] = getTargetFiles(import.meta.url);
 test.describe('<guide-name> Target Grader', () => {
 
   // --- STATIC ASSERTIONS (PARSERS: STRUCTURE & API USAGE) ---
-  // Check structure and API usage (DOM structure, attributes, CSS rules, and JS/TS syntax) with parsers (Linkedom, CSSOMNom, ts-morph), never regex on source.
-  // These run instantly and are far more robust for structural verification than starting a browser.
+  // Use static parsers (Linkedom, CSSOMNom, ts-morph, never regex on source) only for structural or API-usage checks not observable at runtime (e.g. declared CSS rules, at-rules, HTML attributes, or JS/TS syntax).
+  // Prefer Playwright browser assertions below for layout, computed styles, and interactive behavior.
   
   test('Example test containing HTML checks (linkedom)', () => {
     // EXAMPLE: DOM parsing using linkedom across HTML & component templates:
@@ -56,18 +56,20 @@ test.describe('<guide-name> Target Grader', () => {
     // For fast declaration checks:
     // const declaredProps = getDeclaredProperties(stylesheet);
     //
-    // For utility-first apps (Tailwind), accept either CSS rules or template utility classes:
+    // For utility-first apps (Tailwind), accept either CSS rules or exact/variant utility class tokens (avoid loose `[class*="..."]` substring selectors):
     // const docs: Array<{ file: string; document: Document }> = getHtmlDocuments(targetFiles);
     // const hasDisplay = targetRule?.style.getPropertyValue('display') === 'flex'
-    //   || docs.some(d => Boolean(d.document.querySelector('.flex, [class*="flex"]')));
+    //   || docs.some(d => Array.from(d.document.querySelectorAll('[class]')).some(el =>
+    //     Array.from(el.classList).some(cls => /^(?:[^:\s]+:)*(?:inline-)?flex$/.test(cls))
+    //   ));
     // expect(hasDisplay).toBe(true);
     //
-    // EXAMPLE 2: Resolving cascaded styles against a Linkedom element without a browser:
+    // EXAMPLE 2: Resolving cascaded declarations against a Linkedom element:
+    // Note: getCascadedStyle resolves unitless values like `line-height` to `px`, so computed-style checks belong in Playwright.
     // const targetEl = docs.map(d => d.document.querySelector('.target-element')).find(Boolean);
-    // if (targetEl) {
-    //   const cascaded = getCascadedStyle(targetEl, stylesheet);
-    //   expect(cascaded.getPropertyValue('display')).toBe('flex');
-    // }
+    // expect(targetEl).toBeTruthy();
+    // const cascaded = getCascadedStyle(targetEl!, stylesheet);
+    // expect(cascaded.getPropertyValue('display')).toBe('flex');
   });
 
   test('Example test containing JS checks (ts-morph)', () => {
@@ -81,11 +83,11 @@ test.describe('<guide-name> Target Grader', () => {
   });
 
   // --- BROWSER ASSERTIONS (RUNTIME BEHAVIOR) ---
-  // Check runtime behavior (interaction, state changes, computed style, layout) in the browser with Playwright.
+  // Prefer Playwright browser assertions for layout, computed styles, interaction, and state changes.
   // Locate elements through base-app markup, hooks that task.md names, or platform semantics (element types, ARIA roles, standard attributes); never invented routes, custom REST endpoints/payloads, or IDs/classes that exist only in the golden patches.
   // Poll to end state (`expect(locator)`, `expect.poll()`, `waitForFunction()`, or `expectNever`); never use fixed `waitForTimeout` waits.
   // Pair any `MUST NOT` check with a positive presence check so an unimplemented baseline fails; mock browser APIs faithfully (e.g. `toJSON()`).
-  // If no expectations require runtime browser checks, this entire `test.describe('Browser tests', ...)` section should be omitted.
+  // Keep this `test.describe('Browser tests', ...)` section whenever any expectation is observable at runtime; omit it only for purely static/API-only tasks with no runtime-observable behavior.
   
   test.describe('Browser tests', () => {
     

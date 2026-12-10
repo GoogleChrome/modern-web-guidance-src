@@ -10,6 +10,7 @@ import { buildHeadingMap } from './headings.ts';
 import { features } from 'web-features';
 import { stripTmpPrefix } from './feature-parser.ts';
 import { rootDir, guidesDir } from './paths.ts';
+import { config } from './skills-config.ts';
 import { Agents } from '../harness/config.ts';
 import {
   getOriginTrialsRegistry,
@@ -826,6 +827,11 @@ export function classifyGuide(
   if (!inv.hasGrader) return 'needs-calibration';
   if (!inv.hasTask) return 'needs-test';
   return 'complete';
+}
+
+export function isBundledGuide(inv: Pick<GuideInventory, 'category' | 'name' | 'isPublished'>): boolean {
+  const excluded = config.monoskill.excludeFromBundling || [];
+  return inv.isPublished && !excluded.includes(inv.category) && !excluded.includes(inv.name);
 }
 
 export function scanAllGuides(scanDir = guidesDir): GuideInventory[] {

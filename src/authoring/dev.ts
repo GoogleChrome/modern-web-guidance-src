@@ -694,7 +694,10 @@ async function generateTargetPatch(guideDirAbs: string, baseApp: string, patchTy
     const patchRelFile = patchType === 'zero-passrate' ? ZERO_PASSRATE_PATCH_FILE : SOLUTION_PATCH_FILES[patchType];
     const destPatch = path.join(guideDirAbs, TARGETS_DIR, baseApp, patchRelFile);
     fs.mkdirSync(path.dirname(destPatch), { recursive: true });
-    capturePatchFromGit(workDir, destPatch);
+    const patchResult = capturePatchFromGit(workDir, destPatch);
+    if (patchResult.error) {
+      throw new Error(`Failed to capture ${patchRelFile} for ${baseApp}: ${patchResult.error}`);
+    }
     if (!fs.existsSync(destPatch)) {
       fs.writeFileSync(destPatch, '');
     }

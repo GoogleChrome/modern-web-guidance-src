@@ -1,0 +1,1 @@
+- Add an online coffee order form below the Seasonal Favorites section in index.html and wire the hero's "Order Now" button to it so customers can order our seasonal drinks right from the homepage, collecting their name, email, and any optional notes for the order, and making sure all the fields and the submission experience are accessible, easy to fill out, and handled securely.

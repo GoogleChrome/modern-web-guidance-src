@@ -7,6 +7,7 @@ import {
   filterPublishFiles,
   getNextVersion,
   GH_CLAUDE_PUBLISH_PATTERNS,
+  GH_DEVSITE_PUBLISH_PATTERNS,
   GH_PUBLISH_PATTERNS,
   parsePublishOptions,
   validate,
@@ -88,6 +89,7 @@ test('validate dry-run checks without throwing and allows uncached chunk fallbac
       });
       return { skillsCount: 1, skillNames: ['modern-web-guidance'] };
     },
+    runBuildDevsite: async () => false,
     runDistTests: () => {
       distTestsRan++;
     },
@@ -128,6 +130,10 @@ test('validate release embeds missing chunks with prune: true and enforces failO
       });
       return { skillsCount: 1, skillNames: ['modern-web-guidance'] };
     },
+    runBuildDevsite: async () => {
+      callOrder.push('runBuildDevsite');
+      return false; // processGuides returns false on a fresh build
+    },
     runDistTests: () => {
       callOrder.push('runDistTests');
     },
@@ -138,7 +144,13 @@ test('validate release embeds missing chunks with prune: true and enforces failO
 
   assert.deepStrictEqual(embedCalls, [{ prune: true }]);
   assert.deepStrictEqual(buildCalls, [{ version: '0.0.198', failOnMissingVectors: true }]);
-  assert.deepStrictEqual(callOrder, ['embedChunks', 'runBuildDist', 'runDistTests', 'runRagBenchmark']);
+  assert.deepStrictEqual(callOrder, [
+    'embedChunks',
+    'runBuildDist',
+    'runBuildDevsite',
+    'runDistTests',
+    'runRagBenchmark',
+  ]);
 });
 
 test('GH_CLAUDE_PUBLISH_PATTERNS strips disallowed file types and non-Claude manifests', () => {
@@ -191,6 +203,23 @@ test('GH_CLAUDE_PUBLISH_PATTERNS strips disallowed file types and non-Claude man
   assert.ok(mainFiles.includes('package.json'));
   assert.ok(mainFiles.includes('.claude-plugin/marketplace.json'));
   assert.ok(!mainFiles.includes('skills/modern-web-guidance/modern-web.mjs'));
+});
+
+test('GH_DEVSITE_PUBLISH_PATTERNS includes only built DevSite guides', () => {
+  const sampleFiles = [
+    'guides/_toc.yaml',
+    'guides/css/css.md',
+    'guides/index.md',
+    'manifest.json',
+    'README.md',
+    'package.json',
+  ];
+
+  assert.deepStrictEqual(filterPublishFiles(sampleFiles, GH_DEVSITE_PUBLISH_PATTERNS), [
+    'guides/_toc.yaml',
+    'guides/css/css.md',
+    'guides/index.md',
+  ]);
 });
 
 

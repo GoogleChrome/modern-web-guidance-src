@@ -247,6 +247,33 @@ describe('processDevsiteGuide', () => {
       assert.deepStrictEqual(devsiteGuides[0].webFeatureIds, ['subgrid']);
       const output = fs.readFileSync(path.join(outGuidesDir, 'css/test-guide.md'), 'utf-8');
       assert.ok(!output.includes('<aside class="caution">'));
+      assert.ok(output.includes('\ndescription: Guide for devsite\n'));
+      assert.ok(!output.includes('description: "'));
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('emits unquoted single-line descriptions without JSON escaping', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'devsite-desc-test-'));
+    try {
+      const guideFile = path.join(tmpDir, 'quoted-desc.md');
+      fs.writeFileSync(
+        guideFile,
+        `---\ntitle: Quoted Desc\ndescription: >\n  Transform headers when they're "stuck"\n  at the top.\n---\n# Quoted Desc\nSome markdown content.`
+      );
+      const outGuidesDir = path.join(tmpDir, 'built');
+
+      await processDevsiteGuide({
+        filePath: guideFile,
+        category: 'css',
+        id: 'quoted-desc',
+        buildGuidesDir: outGuidesDir,
+      });
+
+      const output = fs.readFileSync(path.join(outGuidesDir, 'css/quoted-desc.md'), 'utf-8');
+      assert.ok(output.includes('\ndescription: Transform headers when they\'re "stuck" at the top.\n'));
+      assert.ok(!output.includes('\\"'));
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

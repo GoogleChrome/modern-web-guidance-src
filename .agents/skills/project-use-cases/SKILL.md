@@ -58,7 +58,7 @@ The following steps are REQUIRED for creating a new use case:
 
 * **Step 2: Choose a category**
 
-  Use cases MUST live under the [`guides/`](/guides) directory, organized into a single, high-level category such as [`motion`](/guides/motion) or [`performance`](/guides/performance). List the current subdirectories under `guides/` and choose the most appropriate one.
+  Use cases MUST live under the [`guides/`](/guides) directory, organized into a single, high-level category such as [`forms`](/guides/forms) or [`performance`](/guides/performance). List the current subdirectories under `guides/` and choose the most appropriate one.
 
   **Categorize by the use case, not the implementation.** This is the "WHAT not HOW" principle applied to taxonomy: a category should name the user's goal (`motion`, `overlays`, `datetime`, `typography`), not the technology used to achieve it. Quick test: *could someone who understands the use case but can't write the code file it correctly?* If the only way to know where a guide belongs is to know which API it uses, the category is implementation-shaped. Two guides solving the same goal with different tech (e.g. a tab underline that morphs via anchor positioning vs. view transitions) belong in the **same** category.
 
