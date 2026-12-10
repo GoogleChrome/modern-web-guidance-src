@@ -160,6 +160,30 @@ void test('scanRepoFiles: batched streaming, Project rotation, maxFiles, package
     });
   });
 
+  await t.test('shares maxFiles and file sets across roots through multiRoot state', async () => {
+    await withTempRepo('multi-root-', async (tempDir) => {
+      await mkdir(join(tempDir, 'src'), { recursive: true });
+      for (const name of ['a.ts', 'b.ts', 'c.ts']) {
+        await writeFile(join(tempDir, 'src', name), 'legacyTarget();\n');
+      }
+      await writeFile(join(tempDir, 'src', 'd.test.ts'), 'legacyTarget();\n');
+      const rule = makeCallRule('test/multi-root', 'legacyTarget');
+      const multiRoot = { scanned: new Set<string>(), eligible: new Set<string>(), skippedDocsAndTests: new Set<string>() };
+
+      const first = await scanRepoFiles(tempDir, [rule], { maxFiles: 2, multiRoot });
+      assert.deepEqual(first.map((f) => f.file), ['src/a.ts', 'src/b.ts']);
+
+      const stats: RepoScanStats = {};
+      const second = await scanRepoFiles(join(tempDir, 'src'), [rule], { maxFiles: 2, multiRoot, stats });
+      assert.deepEqual(second.map((f) => f.file), ['a.ts', 'b.ts'], 'rescans seen files but spends no budget on new ones');
+      assert.equal(stats.scannedFileCount, 0);
+
+      assert.deepEqual([...multiRoot.scanned].sort(), [join(tempDir, 'src', 'a.ts'), join(tempDir, 'src', 'b.ts')]);
+      assert.equal(multiRoot.eligible.size, 3);
+      assert.deepEqual([...multiRoot.skippedDocsAndTests], [join(tempDir, 'src', 'd.test.ts')]);
+    });
+  });
+
   await t.test('prioritizes package.json ahead of alphabetical source files under cap', async () => {
     await withTempRepo('pkg-priority-', async (tempDir) => {
       await mkdir(join(tempDir, 'a-src'), { recursive: true });
