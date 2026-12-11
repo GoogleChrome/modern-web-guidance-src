@@ -5,9 +5,17 @@ draft: stub
 web-feature-ids:
   - highlight
   - intl
-  - aborting
 guides:
   - highlight-text-ranges
 ---
 
-<!-- Owns matching (case/diacritic-insensitive, ranking), debouncing, remote results, empty state, and result announcements. Must work for both DOM-based filtering and data-driven rendering. -->
+- UX best practices for the interaction
+  - Debouncing?
+- good defaults and considerations for the search algorithm (case- and diacritic-insensitive matching, fuzziness, ranking)
+- empty state
+- using the CSS highlight API to highlight matches (highlight-text-ranges guide).
+- handle this in a way that works both for DOM-based cases and frameworks where what is filtered is data, and the DOM is a function of state
+- Caveats around handling remote results (e.g. abort stale requests, loading state)
+- Challenges:
+  - Highlight offsets: matching on normalized text while highlighting the original text
+- Do not prescribe a specific way to manage state, make sure the guide works for both vanilla and frameworks
