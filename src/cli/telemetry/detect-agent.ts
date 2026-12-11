@@ -41,6 +41,8 @@ export const KNOWN_AGENTS = {
   JUNIE: 'junie',
   PI: 'pi',
   KIRO: 'kiro',
+  QWEN_CODE: 'qwen-code',
+  QODER: 'qoder',
 } as const;
 
 export type KnownAgentNames = typeof KNOWN_AGENTS[keyof typeof KNOWN_AGENTS];
@@ -50,6 +52,10 @@ const AI_AGENT_ALIASES: Readonly<Record<string, KnownAgentNames>> = {
   copilot: KNOWN_AGENTS.GITHUB_COPILOT,
   open_code: KNOWN_AGENTS.OPENCODE,
   auggie: KNOWN_AGENTS.AUGMENT_CLI,
+  qwen_code: KNOWN_AGENTS.QWEN_CODE,
+  qwen: KNOWN_AGENTS.QWEN_CODE,
+  qodercli: KNOWN_AGENTS.QODER,
+  qodercn: KNOWN_AGENTS.QODER,
 };
 
 const KNOWN_AGENT_PREFIXES = [
@@ -82,6 +88,8 @@ const AGENT_RULES: readonly AgentRule[] = [
   { name: KNOWN_AGENTS.KIMI, envVars: ['KIMI_PLUGIN_ROOT'] },
   { name: KNOWN_AGENTS.GROK, envVars: ['GROK_PLUGIN_ROOT', 'GROK_PLUGIN_DATA'] },
   { name: KNOWN_AGENTS.AMP, envVars: ['AMP_CURRENT_THREAD_ID'], envEquals: { AGENT: 'amp' } },
+  // Qwen Code forked from Gemini CLI and injects QWEN_CODE=1; match before GEMINI_CLI.
+  { name: KNOWN_AGENTS.QWEN_CODE, envVars: ['QWEN_CODE'] },
   { name: KNOWN_AGENTS.GEMINI, envVars: ['GEMINI_CLI'] },
   { name: KNOWN_AGENTS.CLINE, envVars: ['CLINE_ACTIVE'] },
   { name: KNOWN_AGENTS.CODEX, envVars: ['CODEX_SANDBOX', 'CODEX_CI', 'CODEX_THREAD_ID', 'CODEX_SANDBOX_NETWORK_DISABLED'] },
