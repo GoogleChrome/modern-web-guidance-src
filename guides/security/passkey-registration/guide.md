@@ -93,7 +93,7 @@ const options = {
 ## Client-Side Logic
 
 1.  **Gate the UI on page load**:
-    - On page load, call `PublicKeyCredential.getClientCapabilities()` and **disable the "Create passkey" button** if `conditionalGet` or `passkeyPlatformAuthenticator` is not available.
+    - On page load, call `PublicKeyCredential.getClientCapabilities()` and **hide or disable the "Create passkey" button** if `passkeyPlatformAuthenticator` is not available. Do not gate registration on `conditionalGet`—that capability checks Conditional UI autofill sign-in (`navigator.credentials.get({ mediation: "conditional" })`), not explicit passkey creation.
 2.  **Invoke creation & Serialize**: Decode server options with `PublicKeyCredential.parseCreationOptionsFromJSON()` and pass the resulting configuration to `navigator.credentials.create()`.
     - Call `credential.toJSON()` to encode the `AuthenticatorAttestationResponse` into a valid, JSON-serializable object before fetching the verification endpoint.
 3.  **Handle WebAuthn Exceptions**:
@@ -109,18 +109,18 @@ const options = {
 // optionsFetch and registerVerifyFetch are app-defined HTTP methods
 import { optionsFetch, registerVerifyFetch } from "./api.js";
 
-async function registerPasskey(isPromotion = false) {
-  // Verify passkey capability and conditional UI are available
+// Gate the "Create passkey" button on page load using passkey registration capability only
+async function initPasskeyRegistrationUI(registerButton) {
+  // Do not check capabilities.conditionalGet here; it only reflects Conditional UI sign-in
   const capabilities = await PublicKeyCredential.getClientCapabilities();
-  if (
-    !capabilities.passkeyPlatformAuthenticator ||
-    !capabilities.conditionalGet
-  ) {
-    // Hide "Create passkey" buttons and fall back to password flows instead
+  if (!capabilities.passkeyPlatformAuthenticator) {
+    // Hide (or disable) "Create passkey" buttons and fall back to password flows instead
+    registerButton.hidden = true;
     showStandardPasswordFallbackUI();
-    return;
   }
+}
 
+async function registerPasskey(isPromotion = false) {
   const creationOptionsJSON = await optionsFetch({ promotion: isPromotion });
   const publicKey =
     PublicKeyCredential.parseCreationOptionsFromJSON(creationOptionsJSON);
