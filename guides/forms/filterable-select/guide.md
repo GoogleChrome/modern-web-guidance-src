@@ -8,6 +8,8 @@ web-feature-ids:
   - starting-style
 guides:
   - animate-element-entry-exit
+  - live-list-filtering
+  - branded-select-styling
 ---
 
 <!-- Link to combobox if freeform input is needed too -->
