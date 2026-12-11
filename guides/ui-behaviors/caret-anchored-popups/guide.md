@@ -10,4 +10,5 @@ guides:
   - viewport-aware-dropdowns
 ---
 
-<!-- Consumers: trigger-character autocomplete (@, #, /), selection toolbars, inline suggestion popups. Cover both contenteditable and textarea/input. -->
+- Consumers: trigger-character autocomplete (@, #, /), selection toolbars, inline suggestion popups.
+- Cover both contenteditable and textarea/input.
