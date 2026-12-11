@@ -5,6 +5,7 @@ draft: stub
 web-feature-ids:
   - focusgroup
   - field-sizing
+  - tmp-customizable-select-listbox # maybe. Needs research.
 ---
 
 - Consumers: dropdown multiselect, tag-style combobox, recipient fields.
@@ -18,3 +19,4 @@ web-feature-ids:
   - where does focus go after a removal?
   - how to handle overflow? (wrapping vs scrolling)
 - form submission of multiple values
+- Long shot: Would a `customizable-select-listbox` be useful here? Styled with the options as chips?
