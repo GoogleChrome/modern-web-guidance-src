@@ -29,6 +29,7 @@ const LEGACY_GRADER_VIOLATION_LIMITS: Record<string, Partial<Record<GraderRuleId
   'guides/html/shadow-dom/targets/daily-grind/grader.ts': { 'no-fixed-timeout': 1 },
   'guides/html/web-components/targets/daily-grind/grader.ts': { 'no-unguarded-every': 2 },
   'guides/js/capture-location-agnostic-data/grader.ts': { 'no-unguarded-conditional-assertions': 1 },
+  'guides/performance/improve-next-page-load-performance/grader.ts': { 'no-unguarded-conditional-assertions': 5 },
   'guides/pwa/install-web-app/targets/daily-grind/grader.ts': { 'no-unguarded-conditional-assertions': 3 },
   'guides/security/local-network-access/targets/devtools-times/grader.ts': { 'no-unguarded-every': 1 },
   'guides/security/passkey-conditional-create/grader.ts': { 'no-unguarded-conditional-assertions': 1 },

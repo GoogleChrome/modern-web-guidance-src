@@ -76,6 +76,37 @@ function isWithinInnerIf(node: TsMorphNode, boundary: TsMorphNode): boolean {
   return false;
 }
 
+function enclosingIfBranchesContain(node: TsMorphNode, target: TsMorphNode, boundary: TsMorphNode): boolean {
+  let curr = node.getParent();
+  while (curr && curr !== boundary) {
+    if (Node.isIfStatement(curr)) {
+      const thenStmt = curr.getThenStatement();
+      const elseStmt = curr.getElseStatement();
+      const inThen = thenStmt.containsRange(node.getPos(), node.getEnd());
+      if (inThen && !thenStmt.containsRange(target.getPos(), target.getEnd())) return false;
+      if (!inThen && (!elseStmt || !elseStmt.containsRange(target.getPos(), target.getEnd()))) return false;
+    }
+    curr = curr.getParent();
+  }
+  return true;
+}
+
+function hasDirectReturn(stmt: TsMorphNode): boolean {
+  return (
+    Node.isReturnStatement(stmt) ||
+    (Node.isBlock(stmt) && stmt.getStatements().some(s => Node.isReturnStatement(s)))
+  );
+}
+
+function hasFlaggedAncestorIf(node: TsMorphNode, boundary: TsMorphNode, flaggedIfs: Set<TsMorphNode>): boolean {
+  let curr = node.getParent();
+  while (curr && curr !== boundary) {
+    if (flaggedIfs.has(curr)) return true;
+    curr = curr.getParent();
+  }
+  return false;
+}
+
 function branchGuaranteed(node?: TsMorphNode): boolean {
   if (!node) return false;
   if (Node.isThrowStatement(node) || isAssertionCall(node)) return true;
@@ -228,17 +259,22 @@ function extractConditionIdentifiers(expr: TsMorphNode): string[] {
 
 function isConditionGuardedBefore(ifStmt: TsMorphNode, testFn: TsMorphNode): boolean {
   if (!Node.isIfStatement(ifStmt)) return false;
+  const scopeFn = enclosingFunction(ifStmt) ?? testFn;
   const condIds = extractConditionIdentifiers(ifStmt.getExpression());
   return (
     condIds.length > 0 &&
     condIds.every(id =>
-      assertionsIn(testFn).some(
-        a =>
-          enclosingFunction(a) === testFn &&
-          !isWithinInnerIf(a, testFn) &&
+      assertionsIn(testFn).some(a => {
+        const aFn = enclosingFunction(a);
+        if (aFn !== scopeFn && !(aFn && aFn.containsRange(scopeFn.getPos(), scopeFn.getEnd()))) {
+          return false;
+        }
+        return (
+          enclosingIfBranchesContain(a, ifStmt, testFn) &&
           a.getEnd() <= ifStmt.getStart() &&
           isPresenceAssertion(a, id)
-      )
+        );
+      })
     )
   );
 }
@@ -252,8 +288,7 @@ function checkGen2ExtraRules(
     const testFn = enclosingTest(ifStmt);
     if (!testFn || enclosingFunction(ifStmt) !== testFn || isWithinInnerIf(ifStmt, testFn)) continue;
     const thenStmt = ifStmt.getThenStatement();
-    const returns = Node.isReturnStatement(thenStmt) || (Node.isBlock(thenStmt) && thenStmt.getStatements().some(s => Node.isReturnStatement(s)));
-    if (!returns || failsLoudly(thenStmt)) continue;
+    if (!hasDirectReturn(thenStmt) || failsLoudly(thenStmt)) continue;
     if (!assertionsIn(testFn).some(a => a.getStart() > ifStmt.getEnd())) continue;
     if (isConditionGuardedBefore(ifStmt, testFn)) continue;
     addViolation(
@@ -494,8 +529,11 @@ export function checkGraderAst(filePath: string, sourceFile: SourceFile): Grader
       const allAssertions = fn.getDescendantsOfKind(SyntaxKind.CallExpression).filter(isAssertionCall);
       if (allAssertions.length === 0) continue;
 
+      const flaggedIfs = new Set<TsMorphNode>();
       for (const ifStmt of fn.getDescendantsOfKind(SyntaxKind.IfStatement)) {
-        if (isWithinInnerIf(ifStmt, fn)) continue;
+        const parent = ifStmt.getParent();
+        if (Node.isIfStatement(parent) && parent.getElseStatement() === ifStmt) continue;
+        if (hasFlaggedAncestorIf(ifStmt, fn, flaggedIfs)) continue;
 
         const hasBranchAssertions = allAssertions.some(a =>
           ifStmt.containsRange(a.getPos(), a.getEnd())
@@ -504,16 +542,17 @@ export function checkGraderAst(filePath: string, sourceFile: SourceFile): Grader
 
         if (branchGuaranteed(ifStmt)) continue;
 
+        const scopeFn = enclosingFunction(ifStmt) ?? fn;
         const thenStmt = ifStmt.getThenStatement();
-        const thenAlwaysReturns =
-          Node.isReturnStatement(thenStmt) ||
-          (Node.isBlock(thenStmt) && thenStmt.getStatements().some(s => Node.isReturnStatement(s)));
         if (
           !ifStmt.getElseStatement() &&
-          thenAlwaysReturns &&
+          hasDirectReturn(thenStmt) &&
           branchGuaranteed(thenStmt) &&
           allAssertions.some(
-            a => enclosingFunction(a) === fn && !isWithinInnerIf(a, fn) && a.getStart() > ifStmt.getEnd()
+            a =>
+              enclosingFunction(a) === scopeFn &&
+              enclosingIfBranchesContain(a, ifStmt, scopeFn) &&
+              a.getStart() > ifStmt.getEnd()
           )
         ) {
           continue;
@@ -521,6 +560,7 @@ export function checkGraderAst(filePath: string, sourceFile: SourceFile): Grader
 
         if (isConditionGuardedBefore(ifStmt, fn)) continue;
 
+        flaggedIfs.add(ifStmt);
         addViolation(
           ifStmt,
           'no-unguarded-conditional-assertions',

@@ -512,6 +512,7 @@ export async function validateTargetGraderHygiene(
 }
 
 export interface TestGraderOptions {
+  /** Opt-in (enabled by `gd dev`) so `pnpm grade` keeps working on legacy ratcheted guides. */
   enforceHygiene?: boolean;
 }
 

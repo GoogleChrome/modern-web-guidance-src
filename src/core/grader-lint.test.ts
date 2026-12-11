@@ -448,6 +448,98 @@ describe('Grader Static Checker (src/core/grader-lint.ts)', () => {
         ['no-unguarded-conditional-assertions']
       );
     });
+
+    it('permits guarded if and early-return-with-trailing-assertion inside test.step callbacks', () => {
+      const code = `
+        import { test, expect } from '@playwright/test';
+        test('nested test.step callbacks', async ({ page }) => {
+          const outer = await page.locator('.outer').count();
+          expect(outer).toBeGreaterThan(0);
+          await test.step('outer guard', async () => {
+            if (outer > 0) {
+              expect(outer).toBe(1);
+            }
+          });
+          await test.step('inner guard', async () => {
+            const inner = await page.locator('.inner').count();
+            expect(inner).toBeGreaterThan(0);
+            if (inner > 0) {
+              expect(inner).toBe(1);
+            }
+          });
+          await test.step('inner return with trailing assertion in step', async () => {
+            const count = await page.locator('.c').count();
+            if (count > 0) {
+              expect(count).toBe(1);
+              return;
+            }
+            expect(count).toBe(0);
+          });
+        });
+      `;
+      const violations = checkGraderSource('guides/category/slug/targets/daily-grind/grader.ts', code);
+      assert.deepStrictEqual(violations.map(v => v.ruleId), []);
+    });
+
+    it('flags if-return inside test.step when trailing assertion is only in outer test', () => {
+      const code = `
+        import { test, expect } from '@playwright/test';
+        test('inner return does not exit outer test', async ({ page }) => {
+          await test.step('step', async () => {
+            const count = await page.locator('.c').count();
+            if (count > 0) {
+              expect(count).toBe(1);
+              return;
+            }
+          });
+          expect(await page.title()).toBe('ok');
+        });
+      `;
+      const violations = checkGraderSource('guides/category/slug/targets/daily-grind/grader.ts', code);
+      assert.deepStrictEqual(
+        violations.map(v => v.ruleId),
+        ['no-unguarded-conditional-assertions']
+      );
+    });
+
+    it('flags unguarded nested if inside a passing outer if, but permits guarded nested if', () => {
+      const unguarded = `
+        import { test, expect } from '@playwright/test';
+        test('unguarded nested if', async ({ page }) => {
+          const a = await page.locator('.a').count();
+          expect(a).toBeGreaterThan(0);
+          if (a > 0) {
+            const b = await page.locator('.b').count();
+            if (b > 0) {
+              expect(b).toBe(1);
+            }
+          }
+        });
+      `;
+      assert.deepStrictEqual(
+        checkGraderSource('guides/category/slug/targets/daily-grind/grader.ts', unguarded).map(v => v.ruleId),
+        ['no-unguarded-conditional-assertions']
+      );
+
+      const guarded = `
+        import { test, expect } from '@playwright/test';
+        test('guarded nested if', async ({ page }) => {
+          const a = await page.locator('.a').count();
+          expect(a).toBeGreaterThan(0);
+          if (a > 0) {
+            const b = await page.locator('.b').count();
+            expect(b).toBeGreaterThan(0);
+            if (b > 0) {
+              expect(b).toBe(1);
+            }
+          }
+        });
+      `;
+      assert.deepStrictEqual(
+        checkGraderSource('guides/category/slug/targets/daily-grind/grader.ts', guarded).map(v => v.ruleId),
+        []
+      );
+    });
   });
 
   describe('Rule: invalid-skip-unless', () => {

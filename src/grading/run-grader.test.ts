@@ -165,6 +165,10 @@ describe('testTargetGrader static lint and expectation coverage gate', () => {
       !res.errorDetails?.includes('no-fixed-timeout') && !res.errorDetails?.includes('Uncovered expectation(s)'),
       `Expected default testTargetGrader to skip hygiene gate, got: ${res.errorDetails}`
     );
+    assert.ok(
+      /Failed to apply .+\.patch/.test(res.errorDetails ?? ''),
+      `Expected default testTargetGrader to reach patch staging, got: ${res.errorDetails}`
+    );
   });
 
   it('fails fast before Playwright when expectations.md has uncovered expectations', async (t) => {
