@@ -7,7 +7,19 @@ import { fileURLToPath } from 'node:url';
 
 import { rootDir, outDir, guidesDir, ensureDiskNodeCompileCache } from '../core/paths.ts';
 import { cRed, cYellow, cCyan } from '../core/colors.ts';
-import { TARGETS_DIR, getActiveSolutionAgents, SOLUTION_PATCH_FILES, type SolutionAgent, ZERO_PASSRATE_PATCH_FILE, GRADER_FILE, getSupportedBaseApps } from '../core/guide-validation.ts';
+import {
+  TARGETS_DIR,
+  EXPECTATIONS_FILE,
+  getActiveSolutionAgents,
+  SOLUTION_PATCH_FILES,
+  type SolutionAgent,
+  ZERO_PASSRATE_PATCH_FILE,
+  GRADER_FILE,
+  getSupportedBaseApps,
+  isDisciplineGuide,
+} from '../core/guide-validation.ts';
+import { checkGraderFile, formatViolations } from '../core/grader-lint.ts';
+import { validateGraderExpectationCoverage, formatCoverageFailureMessage } from '../core/grader-coverage.ts';
 import { copyBaseAppToWorkspace } from '../harness/lib/utils.ts';
 import { createIsolatedHome, cleanupIsolatedHome } from '../harness/lib/agent-shared.ts';
 import { applyPatchSync } from '../core/patch-utils.ts';
@@ -457,7 +469,58 @@ export function findSharedFailingTests(
   return first.filter(testTitle => rest.every(l => l.includes(testTitle)));
 }
 
-export async function testTargetGrader(guideDirAbs: string, baseApp: string): Promise<CalibrationResult> {
+/**
+ * Runs static grader lint and expectation coverage checks before Playwright calibration.
+ * Returns a list of formatted failure messages (empty when all checks pass).
+ */
+export async function validateTargetGraderHygiene(
+  guideDirAbs: string,
+  baseApp: string
+): Promise<string[]> {
+  const resolvedGuideDir = path.resolve(guideDirAbs);
+  const targetDir = path.join(resolvedGuideDir, TARGETS_DIR, baseApp);
+  const graderPath = path.join(targetDir, GRADER_FILE);
+  const expectationsPath = path.join(resolvedGuideDir, EXPECTATIONS_FILE);
+  const errors: string[] = [];
+
+  const relGrader = graderPath.startsWith(rootDir + path.sep)
+    ? path.relative(rootDir, graderPath)
+    : path.relative(resolvedGuideDir, graderPath);
+
+  if (!fs.existsSync(graderPath)) {
+    return [`Grader file not found: ${relGrader}`];
+  }
+
+  const lintViolations = checkGraderFile(graderPath);
+  if (lintViolations.length > 0) {
+    errors.push(
+      `Grader static lint violations found (must be 0):${formatViolations(new Map([[relGrader, lintViolations]]))}`
+    );
+  }
+
+  const slug = path.basename(resolvedGuideDir);
+  const parentDir = path.basename(path.dirname(resolvedGuideDir));
+  if (!isDisciplineGuide(slug, parentDir) && fs.existsSync(expectationsPath)) {
+    const coverage = await validateGraderExpectationCoverage(expectationsPath, graderPath);
+    if (!coverage.isComplete) {
+      const displayRoot = graderPath.startsWith(rootDir + path.sep) ? rootDir : resolvedGuideDir;
+      errors.push(formatCoverageFailureMessage(coverage, displayRoot));
+    }
+  }
+
+  return errors;
+}
+
+export interface TestGraderOptions {
+  /** Opt-in (enabled by `gd dev`) so `pnpm grade` keeps working on legacy ratcheted guides. */
+  enforceHygiene?: boolean;
+}
+
+export async function testTargetGrader(
+  guideDirAbs: string,
+  baseApp: string,
+  options?: TestGraderOptions
+): Promise<CalibrationResult> {
   const targetDir = path.join(guideDirAbs, TARGETS_DIR, baseApp);
   const zeroPassratePatch = path.join(targetDir, ZERO_PASSRATE_PATCH_FILE);
   const graderPath = path.join(targetDir, GRADER_FILE);
@@ -478,6 +541,15 @@ export async function testTargetGrader(guideDirAbs: string, baseApp: string): Pr
   if (missingSolutions.length > 0 || !fs.existsSync(zeroPassratePatch) || !fs.existsSync(graderPath)) {
     result.errorDetails = `Missing patch or grader files in ${targetDir}`;
     return result;
+  }
+
+  if (options?.enforceHygiene) {
+    const hygieneErrors = await validateTargetGraderHygiene(guideDirAbs, baseApp);
+    if (hygieneErrors.length > 0) {
+      result.errorDetails = hygieneErrors.join('\n\n');
+      console.error(cRed(`\nGrader static validation failed for ${baseApp}:\n${result.errorDetails}`));
+      return result;
+    }
   }
 
   const resolvedGuideDir = path.resolve(guideDirAbs);
@@ -586,14 +658,17 @@ export async function testTargetGrader(guideDirAbs: string, baseApp: string): Pr
   return result;
 }
 
-export async function testGrader(targetDirRaw: string): Promise<CalibrationResult> {
+export async function testGrader(
+  targetDirRaw: string,
+  options?: TestGraderOptions
+): Promise<CalibrationResult> {
   const targetDirAbs = path.resolve(process.cwd(), targetDirRaw);
 
   // Direct target base app path (e.g. guides/css/size-aware-styling/targets/daily-grind)
   if (path.basename(path.dirname(targetDirAbs)) === TARGETS_DIR) {
     const guideDir = path.dirname(path.dirname(targetDirAbs));
     const appName = path.basename(targetDirAbs);
-    return testTargetGrader(guideDir, appName);
+    return testTargetGrader(guideDir, appName, options);
   }
 
   const targetsDir = path.join(targetDirAbs, TARGETS_DIR);
@@ -603,7 +678,7 @@ export async function testGrader(targetDirRaw: string): Promise<CalibrationResul
       const results = await Promise.all(
         apps.map((app) => {
           console.log(cCyan(`\n--- Calibrating base app: ${app} ---`));
-          return testTargetGrader(targetDirAbs, app);
+          return testTargetGrader(targetDirAbs, app, options);
         })
       );
       return results.find((res) => !res.success) || results[results.length - 1];

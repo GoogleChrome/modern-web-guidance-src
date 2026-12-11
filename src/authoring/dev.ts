@@ -447,7 +447,7 @@ export async function devGuide(targetDirRaw: string, options: DevGuideOptions = 
       // Calibrate target and retry grader if calibration fails
       console.log(cCyan(`\n--- Calibrating target: ${baseApp} ---`));
       for (let attempt = 1; attempt <= maxRetries + 1; attempt++) {
-        const res = await testGrader(path.join(targetDirRaw, TARGETS_DIR, baseApp));
+        const res = await testGrader(path.join(targetDirRaw, TARGETS_DIR, baseApp), { enforceHygiene: true });
         if (res.success) {
           console.log(cGreen(`✅ ${baseApp} calibrated successfully on attempt ${attempt}!`));
           return true;
