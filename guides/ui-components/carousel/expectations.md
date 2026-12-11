@@ -8,6 +8,9 @@
 - Previous and next controls stay enabled at the first and last slides, because the carousel loops.
 - Activating Next while the last slide is current brings the first slide into view, and activating Previous while the first slide is current brings the last slide into view.
 - When `sibling-count()` is unsupported, the carousel still loops: activating Next while the last slide is current brings the first slide into view.
+- Activating Next repeatedly from the first slide reaches every slide in sequence before wrapping (with three slides: 1, 2, 3, then 1), and Previous reverses it.
+- The carousel track has `scrollbar-width: none`, so toggling overflow while looping cannot shift the layout.
+- The carousel is horizontal by default and has no control for switching between horizontal and vertical layouts, unless a vertical layout was requested.
 - Looping does not duplicate slides: the track contains exactly one slide element per slide, with no cloned or `aria-hidden` copies.
 - While the first slide is current, the last slide has a computed `order` of -1.
 - While the last slide is current, the first slide has a computed `order` of 1.
@@ -16,6 +19,7 @@
 - The polite live status reads "Slide N of M" with the correct slide after wrapping from the last slide to the first.
 - Interactive carousel controls and marker buttons have a visible `:focus-visible` indicator.
 - A polite live region (`role="status"` or `aria-live="polite"`) starts empty on initial load and announces the current slide position after user-initiated scrolling settles.
+- With a single slide, the content is static: there are no Previous/Next buttons, marker buttons or status region, and no `aria-roledescription="carousel"` or slide roles.
 - Without JavaScript, the first slide is the one in view when the page loads.
 - The track and the control buttons set `touch-action: manipulation`.
 - The carousel track remains scrollable via touch, pointer, and native keyboard scrolling without requiring JavaScript.
@@ -26,6 +30,7 @@
 - The carousel has one HTML marker `<button>` per slide, and activating a marker button navigates to its corresponding slide.
 - Activating a marker button scrolls the track in the direction of the target slide's position in the slide sequence, passing the slides in between, including when the target is a parked end slide (for example, from the first slide, the last slide's marker scrolls forward).
 - Activating Next while a marker scroll to the last slide is still in progress ends on the first slide, and the activation is not lost.
+- Activating Next repeatedly in quick succession, without waiting for scrolling to settle, keeps looping past the last slide to the first, and ends on the slide that matches the number of activations.
 - Every marker button has an accessible name identifying its destination slide.
 - The active marker button has `aria-current="true"`, updated to reflect the active slide as soon as a marker or previous/next button is clicked and while the track scrolls, without waiting for scrolling to settle.
 - Smooth scrolling (`scroll-behavior: smooth`) and any optional scroll-driven slide effects or transitions are wrapped in `@media (prefers-reduced-motion: no-preference)`.
