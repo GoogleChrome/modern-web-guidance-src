@@ -70,7 +70,9 @@ To build a component that changes its styling based on a child's state:
 </div>
 ```
 
-**Performance tip**: When using `:has()`, scope the selector to the most specific container possible (like `.theme-card`). Avoid anchoring it to very high-level elements like `body:has(...)` if the styling changes are localized, as broad `:has()` queries can trigger more layout recalculations.
+## Performance tips
+
+{{ FEATURE("has", "performance") }}
 
 ## Fallback strategies
 
