@@ -65,6 +65,21 @@ Use the `@container` rule with the `scroll-state` function. To check if the user
 
 When hiding elements that are dependent on scroll position, account for loss of focus when the control disappears. For example, if someone is focused on a "Back to Top" control and uses `Page Up` or `Home` to scroll the container in the background without activating the control directly, the control becomes hidden (`visibility: hidden`) at the top of the scrollable region and focus would otherwise reset to the `<body>` element. Listen for `focusout` and move focus to the scrollable region when the hidden control loses focus without transferring focus to another element:
 
+```javascript
+const scroller = document.querySelector('.scroller');
+const backToTop = document.querySelector('.back-to-top');
+function isBackToTopVisible() {
+  const styles = getComputedStyle(backToTop);
+  return styles.visibility !== 'hidden' && Number.parseFloat(styles.opacity) > 0;
+}
+backToTop.addEventListener('focusout', (event) => {
+  if (!isBackToTopVisible() && !event.relatedTarget) {
+    scroller.focus();
+  }
+});
+```
+
+To ensure consistent operability across different browsers and assistive technology combinations, if the scrollable container is not the `<body>` element, ensure that it can receive focus (by applying `tabindex="0"`), and has an accessible name that describes the content, along with an appropriate role (such as `role="region"`), if it does not already have an implicit role (which elements like `<main>` do).
 
 ## Fallback strategies
 
