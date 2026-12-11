@@ -47,6 +47,9 @@ test.describe('Passkey Registration Expectations', () => {
       if ((window as any).__mockVerifyFail === undefined) {
         (window as any).__mockVerifyFail = false;
       }
+      if ((window as any).__mockVerifyMode === undefined) {
+        (window as any).__mockVerifyMode = 'ok';
+      }
 
       const originalFetch = window.fetch;
       window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -71,7 +74,20 @@ test.describe('Passkey Registration Expectations', () => {
           } catch {
             (window as any).__verifyBody = null;
           }
-          if ((window as any).__mockVerifyFail) {
+          const mode = (window as any).__mockVerifyMode !== 'ok'
+            ? (window as any).__mockVerifyMode
+            : ((window as any).__mockVerifyFail ? '400' : 'ok');
+          if (mode === 'network-error') {
+            throw new TypeError('Failed to fetch');
+          }
+          if (mode === '500') {
+            return {
+              ok: false,
+              status: 500,
+              json: async () => ({ error: 'Internal Server Error' })
+            } as any;
+          }
+          if (mode === '400') {
             return {
               ok: false,
               status: 400,
@@ -171,15 +187,38 @@ test.describe('Passkey Registration Expectations', () => {
     expect(typeof verifyBody.id === 'string' && typeof verifyBody.rawId === 'string').toBe(true);
   });
 
-  test('The client signals signalUnknownCredential using Base64URL credentialId upon server verification failure', async ({ page, TARGET_URL }) => {
+  test('The client signals signalUnknownCredential using Base64URL credentialId only on explicit server rejection (not on 5xx or network error)', async ({ page, TARGET_URL }) => {
+    const clickRegisterButton = async () => {
+      const button = page.locator('[data-testid="register-button"], button:has-text("Register"), button:has-text("Create Passkey"), button').first();
+      await button.click({ force: true, timeout: 1000 }).catch(() => button.dispatchEvent('click', {}, { timeout: 1000 })).catch(() => {});
+    };
+
     await page.addInitScript(() => {
-      (window as any).__mockVerifyFail = true;
+      (window as any).__mockVerifyMode = '400';
     });
     await page.goto(TARGET_URL);
-    const button = page.locator('[data-testid="register-button"], button:has-text("Register"), button:has-text("Create Passkey"), button').first();
-    await button.click({ force: true, timeout: 1000 }).catch(() => button.dispatchEvent('click', {}, { timeout: 1000 })).catch(() => {});
+    await clickRegisterButton();
     await expect.poll(() => page.evaluate(() => (window as any).__signalCalled), { timeout: 2000 }).toBe(true);
     const signalOptions = await page.evaluate(() => (window as any).__signalOptions);
     expect(signalOptions?.credentialId).toBe('fake-id');
+    expect(signalOptions?.rpId).toBe('localhost');
+
+    await page.addInitScript(() => {
+      (window as any).__mockVerifyMode = '500';
+    });
+    await page.goto(TARGET_URL);
+    await clickRegisterButton();
+    await expect.poll(() => page.evaluate(() => (window as any).__verifyCalled), { timeout: 2000 }).toBe(true);
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 100)));
+    expect(await page.evaluate(() => (window as any).__signalCalled)).toBe(false);
+
+    await page.addInitScript(() => {
+      (window as any).__mockVerifyMode = 'network-error';
+    });
+    await page.goto(TARGET_URL);
+    await clickRegisterButton();
+    await expect.poll(() => page.evaluate(() => (window as any).__verifyCalled), { timeout: 2000 }).toBe(true);
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 100)));
+    expect(await page.evaluate(() => (window as any).__signalCalled)).toBe(false);
   });
 });

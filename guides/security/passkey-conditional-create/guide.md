@@ -45,7 +45,9 @@ if (capabilities.conditionalCreate) {
 * The server-side verification endpoint MUST relax the User Presence (UP) requirement (`requireUserPresence: false`) **ONLY** when verifying credentials produced by a conditional-create trigger. Strict presence verification must remain active for standard explicit creations.
 
 ### 6. Handle Failed Server Verification gracefully
-* If `navigator.credentials.create()` succeeds but the server verification fetch returns a bad response (e.g., signature verification fails), invoke `PublicKeyCredential.signalUnknownCredential({ rpId: publicKey.rp.id, credentialId: encodedResponse.id })` to prevent orphaned credentials from lingering in the passkey provider. Always read `rpId` from `publicKey.rp.id` in the server's creation options; **DO NOT** derive `rpId` from `window.location.hostname` on the client, which can mismatch a parent-domain or related-origin RP ID.
+* Invoke `PublicKeyCredential.signalUnknownCredential({ rpId: publicKey.rp.id, credentialId: encodedResponse.id })` (gated on `if (PublicKeyCredential.signalUnknownCredential)`) **ONLY** when the server verification endpoint returns an explicit rejection confirming the credential was not stored (for example, HTTP `400` or `422` when attestation or challenge verification fails).
+* **DO NOT** call `signalUnknownCredential()` in the `catch` block on network errors (`fetch()` throwing), on `5xx` responses, or on ambiguous/conflict statuses (such as `408 Request Timeout` or `409 Conflict`), because the server may have already saved the credential and calling `signalUnknownCredential()` would delete a valid passkey. Log the failure silently without showing error UI to the user.
+* Always read `rpId` from `publicKey.rp.id` in the server's creation options; **DO NOT** derive `rpId` from `window.location.hostname` on the client, which can mismatch a parent-domain or related-origin RP ID.
 
 ## Code Example
 
@@ -83,26 +85,27 @@ async function triggerConditionalCreate(loginAbortController) {
   }
 
   // 5. Server verification step using dedicated Try/Catch block
-  let encodedResponse = credential.toJSON();
+  const encodedResponse = credential.toJSON();
   try {
     const response = await registerVerifyFetch(encodedResponse);
     if (!response.ok) {
-      // If the server verification fails, clean up using Signal API
-      if (PublicKeyCredential.signalUnknownCredential) {
+      if (
+        (response.status === 400 || response.status === 422) &&
+        PublicKeyCredential.signalUnknownCredential
+      ) {
+        // Server definitively rejected the credential before storing it
         await PublicKeyCredential.signalUnknownCredential({
           rpId: publicKey.rp.id, // Always use the server-provided rp.id; DO NOT use window.location.hostname
           credentialId: encodedResponse.id
         });
       }
+      console.error('Server verification failed:', response.status);
+      return; // Fail silently without showing error UI
     }
   } catch (serverErr) {
-    console.error('Verification network failure:', serverErr);
-    if (PublicKeyCredential.signalUnknownCredential) {
-      await PublicKeyCredential.signalUnknownCredential({
-        rpId: publicKey.rp.id, // Always use the server-provided rp.id; DO NOT use window.location.hostname
-        credentialId: encodedResponse.id
-      });
-    }
+    // Network errors leave server state unknown (the credential may have been saved),
+    // so do NOT call signalUnknownCredential() here.
+    console.error('Server verification request failed:', serverErr);
   }
 }
 ```

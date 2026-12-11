@@ -55,22 +55,26 @@
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(encodedResponse)
             });
-            
+
             if (verifyResponse.ok) {
               statusEl.textContent = 'Passkey Registered Successfully!';
               statusEl.style.color = '#228b22';
             } else {
+              if (
+                (verifyResponse.status === 400 || verifyResponse.status === 422) &&
+                PublicKeyCredential.signalUnknownCredential
+              ) {
+                await PublicKeyCredential.signalUnknownCredential({
+                  rpId: publicKey.rp?.id ?? 'example.com',
+                  credentialId: encodedResponse.id
+                });
+              }
               throw new Error('Server failed to verify passkey attestation');
             }
           } catch (verifyErr) {
-            // Segregated Try/Catch to sync manager credentials list if server verification fails
+            // Network errors (or non-400/422 failures) leave server state unknown;
+            // do not call signalUnknownCredential() here.
             console.error('Verification endpoint failed:', verifyErr);
-            if (PublicKeyCredential.signalUnknownCredential) {
-              await PublicKeyCredential.signalUnknownCredential({
-                rpId: publicKey.rp?.id ?? 'example.com',
-                credentialId: encodedResponse.id
-              });
-            }
             throw verifyErr;
           }
         } else {
