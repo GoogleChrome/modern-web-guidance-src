@@ -18,7 +18,7 @@ To support passkey registrations, your database credential table must store the 
 export interface StoredPasskeyCredential {
   id: string; // Base64URL-encoded credential ID (unique lookup key)
   passkeyUserId: string; // Associated application user ID
-  credentialPublicKey: string; // Base64URL-encoded COSE public key (or raw bytes); size column for multi-KB ML-DSA keys
+  credentialPublicKey: string; // Base64URL-encoded COSE public key (or store raw COSE bytes in a BYTEA/BLOB column); size column for multi-KB ML-DSA keys
   credentialType: "public-key";
   credentialDeviceType: "singleDevice" | "multiDevice"; // Helps distinguish device-bound vs cloud-synced passkeys
   credentialBackedUp: boolean; // Boolean backup state reported by the authenticator
@@ -32,6 +32,7 @@ export interface StoredPasskeyCredential {
 }
 ```
 
+> [!IMPORTANT]
 > **Size `credentialPublicKey` for post-quantum keys:** Use an unbounded or multi-kilobyte column type (`TEXT`, `BYTEA`, or `BLOB`, not `VARCHAR(255)` or `VARBINARY(256)`). Classical `ES256` (P-256) keys are under 100 bytes, whereas post-quantum `ML-DSA` public keys are 20x–40x larger (raw sizes: 1,312 bytes for `ML-DSA-44`, 1,952 bytes for `ML-DSA-65`, and 2,592 bytes for `ML-DSA-87` — up to 3.6 KB once COSE- and Base64URL-encoded).
 
 ## Server-Side
@@ -51,7 +52,7 @@ Create an endpoint that generates WebAuthn creation parameters. Rely on a vetted
     - _Tip_: Accept a `promotion: boolean` request flag to conditionally handle both flows with a single endpoint.
 7.  **Configure Public-Key Algorithms (`pubKeyCredParams`)**:
     - Prefer your server WebAuthn library's PQC-aware defaults rather than hardcoding a legacy `[-7, -257]` list. Authenticators pick the **first** algorithm in `pubKeyCredParams` they support and skip unrecognized entries.
-    - When your server verification library and runtime support post-quantum **ML-DSA** (COSE algorithm IDs `-48` for `ML-DSA-44`, `-49` for `ML-DSA-65`, and `-50` for `ML-DSA-87` where NIST Level 5 / CNSA 2.0 compliance is required), place the ML-DSA IDs your backend verifies ahead of classical fallbacks (`-8` `EdDSA`, `-7` `ES256`, `-257` `RS256`).
+    - When your server verification library and runtime support post-quantum **ML-DSA**, place the ML-DSA COSE algorithm IDs your backend verifies ahead of classical fallbacks (`-8` `EdDSA`, `-7` `ES256`, `-257` `RS256`): order `-49` (`ML-DSA-65`, NIST Category 3) first as the recommended general default, `-48` (`ML-DSA-44`, NIST Category 2) for smaller keys and signatures, and `-50` (`ML-DSA-87`, NIST Category 5) where CNSA 2.0 compliance is required.
     - **Only advertise algorithms your verification endpoint supports**, and keep classical fallbacks (`-7` `ES256`, `-257` `RS256`) in the list for authenticators that do not yet support ML-DSA or `EdDSA`. Keep the legacy WebAuthn COSE IDs (`-8`, `-7`, `-257`) rather than RFC 9864 classical IDs (`-19`, `-9`) for authenticator compatibility.
 
 ```javascript
@@ -68,7 +69,7 @@ const options = {
     displayName: "Jane Doe",
   },
   pubKeyCredParams: [
-    ...(serverSupportsMlDsa
+    ...(serverSupportsMlDsa // Example app-defined flag; true only when your server library and runtime verify ML-DSA
       ? [
           { type: "public-key", alg: -49 }, // ML-DSA-65 (post-quantum)
           { type: "public-key", alg: -48 }, // ML-DSA-44 (post-quantum)
@@ -101,7 +102,7 @@ const options = {
     - When the creation options specified `userVerification: "preferred"`, the server-side verification call MUST be configured with `requireUserVerification: false`. Otherwise, authenticators that register without user verification (e.g., screen locks disabled) will trigger spurious server verification failures.
 4.  **Match Allowed Algorithms and Parse COSE Public Keys**:
     - Pass the same allowed algorithm list to registration verification that you advertised in `pubKeyCredParams` so ML-DSA credentials are accepted when negotiated and unexpected algorithms are rejected.
-    - Let your server library extract the COSE public key from `attestationObject` / `authenticatorData` rather than relying on `AuthenticatorAttestationResponse.getPublicKey()`, which returns `null` when the browser cannot translate a negotiated algorithm (such as ML-DSA) into SubjectPublicKeyInfo (SPKI) format.
+    - Let your server library extract the COSE public key from `attestationObject` / `authenticatorData` rather than relying on `AuthenticatorAttestationResponse.getPublicKey()`, which returns `null` when the browser cannot translate a negotiated algorithm (such as ML-DSA) into SubjectPublicKeyInfo (SPKI) format (and the corresponding `AuthenticatorAttestationResponseJSON.publicKey` field returned by `credential.toJSON()` is omitted/`undefined`, so backend code must not rely on `response.publicKey` either).
 
 ## Client-Side Logic
 
