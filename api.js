@@ -3,6 +3,10 @@ import { PUBLIC_ARTIFACTS_FILE, PUBLIC_EVALS_BASE, isLocalServer, resolveDataSou
 
 /** @typedef {import('./data-source.js').DataSource} DataSource */
 
+/** A job ID is a results folder name, never a path or a URL. */
+const JOB_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const INVALID_JOB_ID = 'Invalid job ID. Job IDs start with a letter or digit and contain only letters, digits, ".", "_" and "-".';
+
 /** A non-2xx response, so callers can branch on the status. */
 export class HttpError extends Error {
     /**
@@ -58,8 +62,6 @@ export class ApiClient {
      */
     _formatUrl(path, isMetadataOnly = false) {
         if (this.source === 'remote') {
-            if (path.startsWith('http')) return path;
-
             // Clean local prefixes from logical GCS path, keeping only the cache-buster
             const [fixedPath, query = ''] = path.split('?');
             const buster = new URLSearchParams(query).get('t');
@@ -207,6 +209,7 @@ export class ApiClient {
      * @returns {Promise<import('../harness/lib/metrics.ts').EvalsReport>}
      */
     async getEvals(jobId) {
+        if (!JOB_ID_RE.test(jobId)) throw new Error(INVALID_JOB_ID);
         const path = `${jobId}/evals.json?t=${cacheBuster(this.source)}`;
         const res = await this._fetch(path);
         if (!res.ok) throw new HttpError(`Failed to load data from ${this._formatUrl(path)}`, res.status);
