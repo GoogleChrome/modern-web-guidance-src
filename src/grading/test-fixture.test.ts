@@ -12,6 +12,7 @@ import {
   getJsProject,
   getRules,
   getTargetFiles,
+  unwrapExpression,
   expectNever,
   checkPageLoad,
   checkTargetPageLoad,
@@ -342,6 +343,118 @@ const isComplete = value < 100;
     }
   });
 
+  test('getHtmlDocuments preserves Tailwind variants, arbitrary values, and HTML-special characters in Astro class/class:list expressions', () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fixture-astro-tw-test-'));
+    try {
+      const astroFile = path.join(tempDir, 'Card.astro');
+      fs.writeFileSync(
+        astroFile,
+        `---
+const { isWide = true, show = true } = Astro.props;
+---
+<article
+  class={\`@container card \${isWide ? '@md:flex-row' : 'flex-col'} sm:grid-cols-2\`}
+  data-kind="article"
+>
+  <div
+    class="base"
+    class:list={[
+      'w-[100px] hover:bg-blue-500/50',
+      'before:content-["hi"]',
+      "after:content-['bye']",
+      { '[&>span]:block': show, 'text-[clamp(1rem,2vw,2rem)]': isWide },
+    ]}
+    data-role="body"
+  >
+    <span>Body</span>
+  </div>
+</article>
+`,
+        'utf8'
+      );
+
+      const docs = getHtmlDocuments([astroFile]);
+      assert.strictEqual(docs.length, 1);
+      const doc = docs[0].document;
+
+      const article = doc.querySelector('article[data-kind="article"]');
+      assert.ok(article, 'Should preserve subsequent attributes on article');
+      assert.ok(article.classList.contains('@container'));
+      assert.ok(article.classList.contains('card'));
+      assert.ok(article.classList.contains('@md:flex-row'));
+      assert.ok(article.classList.contains('flex-col'));
+      assert.ok(article.classList.contains('sm:grid-cols-2'));
+
+      const body = doc.querySelector('div[data-role="body"]');
+      assert.ok(body, 'Should preserve subsequent attributes when class:list contains quotes or >');
+      assert.ok(body.classList.contains('base'));
+      assert.ok(body.classList.contains('w-[100px]'));
+      assert.ok(body.classList.contains('hover:bg-blue-500/50'));
+      assert.ok(body.classList.contains('before:content-["hi"]'));
+      assert.ok(body.classList.contains("after:content-['bye']"));
+      assert.ok(body.classList.contains('[&>span]:block'));
+      assert.ok(body.classList.contains('text-[clamp(1rem,2vw,2rem)]'));
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  test('getHtmlDocuments handles unquoted class:list keys, nested braces, escaped quotes/backslashes, and < without double-unescaping', () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fixture-astro-edge-test-'));
+    try {
+      const astroFile = path.join(tempDir, 'Edge.astro');
+      fs.writeFileSync(
+        astroFile,
+        `---
+const { isFlex = true, isActive = true, show = true } = Astro.props;
+---
+<section
+  class:list={[
+    'base',
+    '',
+    '   ',
+    'before:content-["}"]',
+    'before:content-[\\'hi\\']',
+    '[&<span]:block',
+    { flex: isFlex, active: isActive, 'ring-2': ({ ok: true }).ok },
+  ]}
+  data-section="edge"
+>
+  <span
+    class={\`item \${show ? 'after:content-[\\'a\\\\\\\\b\\']' : ''}\`}
+    data-span="escaped"
+  >Text</span>
+</section>
+`,
+        'utf8'
+      );
+
+      const docs = getHtmlDocuments([astroFile]);
+      assert.strictEqual(docs.length, 1);
+      const doc = docs[0].document;
+
+      const section = doc.querySelector('section[data-section="edge"]');
+      assert.ok(section, 'Should not truncate on nested braces or braces inside string literals');
+      assert.ok(section.classList.contains('base'));
+      assert.ok(section.classList.contains('before:content-["}"]'));
+      assert.ok(section.classList.contains("before:content-['hi']"));
+      assert.ok(section.classList.contains('[&<span]:block'));
+      assert.ok(section.classList.contains('flex'), 'Should extract unquoted object key flex');
+      assert.ok(section.classList.contains('active'), 'Should extract unquoted object key active');
+      assert.ok(section.classList.contains('ring-2'), 'Should preserve quoted key alongside nested object value');
+
+      const span = doc.querySelector('span[data-span="escaped"]');
+      assert.ok(span, 'Should preserve span attributes after escaped template expression');
+      assert.ok(span.classList.contains('item'));
+      assert.ok(
+        span.classList.contains("after:content-['a\\\\b']"),
+        'Should unescape inner template literal strings once (no double-unescaping)'
+      );
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
   test('getHtmlDocuments exposes <?...> processing instructions as comment nodes like browsers do', () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fixture-html-pi-test-'));
     try {
@@ -421,6 +534,36 @@ const isComplete = value < 100;
       assert.ok(funcNames.includes('setSecurityHeaders'));
       assert.ok(funcNames.includes('inlineHelper'));
       assert.ok(!funcNames.includes('testHarnessOnly'));
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  test('unwrapExpression strips nested TypeScript and parenthesized expression wrappers', () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fixture-unwrap-test-'));
+    try {
+      const tsFile = path.join(tempDir, 'sample.ts');
+      fs.writeFileSync(
+        tsFile,
+        `
+        const a = ((el as HTMLElement)!);
+        const b = (<HTMLInputElement>(input)) satisfies HTMLElement;
+        const c = (opts as const);
+        fn((arg as string)!);
+        `,
+        'utf8'
+      );
+
+      const project = getJsProject([tsFile]);
+      const sf = project.getSourceFileOrThrow(tsFile);
+      const decls = sf.getVariableDeclarations();
+
+      assert.strictEqual(unwrapExpression(decls[0].getInitializerOrThrow()).getText(), 'el');
+      assert.strictEqual(unwrapExpression(decls[1].getInitializerOrThrow()).getText(), 'input');
+      assert.strictEqual(unwrapExpression(decls[2].getInitializerOrThrow()).getText(), 'opts');
+
+      const call = sf.getFirstDescendantByKindOrThrow(SyntaxKind.CallExpression);
+      assert.strictEqual(unwrapExpression(call.getArguments()[0]).getText(), 'arg');
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }
@@ -540,6 +683,20 @@ const isComplete = value < 100;
     try {
       const files = getTargetFiles('file:///repo/guides/forms/switch/targets/daily-grind/grader.ts');
       assert.deepStrictEqual(files, [path.resolve(process.cwd(), 'index.html')]);
+
+      const dtFiles = getTargetFiles('file:///repo/guides/css/container-queries/targets/devtools-times/grader.ts');
+      const dtBaseAppDir = path.resolve(__dirname, '../harness/base-apps/devtools-times');
+      const relDtFiles = dtFiles.map((f) => path.relative(process.cwd(), f));
+      assert.ok(relDtFiles.includes('src/pages/index.astro'), 'devtools-times defaults should include src/pages/index.astro');
+      assert.ok(relDtFiles.includes('src/pages/articles/[slug].astro'), 'devtools-times defaults should include src/pages/articles/[slug].astro');
+      assert.ok(relDtFiles.includes('src/components/Header.astro'), 'devtools-times defaults should include src/components/Header.astro');
+      assert.ok(relDtFiles.includes('src/components/Footer.astro'), 'devtools-times defaults should include src/components/Footer.astro');
+      for (const rel of relDtFiles) {
+        assert.ok(
+          fs.existsSync(path.join(dtBaseAppDir, rel)),
+          `devtools-times default file ${rel} must exist in base app`
+        );
+      }
     } finally {
       if (prev === undefined) delete process.env.PATCH_FILE;
       else process.env.PATCH_FILE = prev;
