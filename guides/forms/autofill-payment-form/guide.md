@@ -28,7 +28,7 @@ These enable built-in browser functionality, improve accessibility, and add mean
 
 ### Use the `<label>` element to label form fields for data entry
 
-To label an `<input>`, `<select>`, or `<textarea>`, use a `<label>`. Associate a label with an input by giving the label's `for` attribute the same value as the input's `id`.
+To label an `<input>`, `<select>`, or `<textarea>`, use a `<label>`. Associate a label with an input by giving the label's `for` attribute the same value as the input's unique `id` (never point `for` at a `name` attribute or reuse duplicate IDs). Always include a stable, semantic `name` attribute on every control as well (including controlled JavaScript or React inputs), and do not rely on runtime-generated IDs (such as React `useId()`) as the sole identifier.
 
 ### Make the most of HTML attributes
 
@@ -42,7 +42,7 @@ Always use `type="email"` for email addresses and `type="tel"` for phone numbers
 <input type="tel" id="phone" name="phone" autocomplete="tel">
 ```
 
-Every `<input>`, `<select>`, and `<textarea>` element SHOULD have an appropriate `autocomplete` attribute, to improve accessibility and help users avoid re-entering data.
+Every `<input>`, `<select>`, and `<textarea>` element SHOULD have an appropriate standard WHATWG `autocomplete` attribute, to improve accessibility and help users avoid re-entering data. Avoid non-standard tokens (such as `card-number`, `expiry`, or `cvv`), empty `autocomplete=""`, or setting `autocomplete="off"` on payment forms and fields.
 
 ### Make buttons helpful
 

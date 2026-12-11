@@ -121,10 +121,12 @@
       flex-direction: column;
     }
 
-    label {
+    label,
+    .group-label {
       font-weight: 500;
       color: var(--text-primary);
-      margin-block-end: 0.5rem; /* Gestalt Proximity: margin between label and input is small */
+      margin-block: 0 0.5rem; /* Gestalt Proximity: margin between label and input is small */
+      margin-inline: 0;
       font-size: 0.95rem;
       display: inline-block;
     }
@@ -425,7 +427,7 @@
 
           <!-- Radio Buttons (1-5 options) -->
           <div class="form-group">
-            <label id="frequencyLabel">Notification Frequency</label>
+            <p id="frequencyLabel" class="group-label">Notification Frequency</p>
             <div class="radio-group" role="radiogroup" aria-labelledby="frequencyLabel">
               <label class="control-item">
                 <input type="radio" name="frequency" value="daily" checked>
@@ -483,7 +485,7 @@
 
           <!-- Checkboxes (Multi-select) -->
           <div class="form-group">
-            <label id="interestsLabel">Interests</label>
+            <p id="interestsLabel" class="group-label">Interests</p>
             <div class="checkbox-group" role="group" aria-labelledby="interestsLabel">
               <label class="control-item">
                 <input type="checkbox" name="interests" value="tech">

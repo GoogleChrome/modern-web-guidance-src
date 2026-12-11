@@ -24,7 +24,7 @@ These enable built-in browser functionality, improve accessibility, and add mean
 
 ### Use the `<label>` element to label form fields for data entry
 
-To label an `<input>`, `<select>`, or `<textarea>`, use a `<label>`. Associate a label with an input by giving the label's `for` attribute the same value as the input's `id`.
+To label an `<input>`, `<select>`, or `<textarea>`, use a `<label>`. Associate a label with an input by giving the label's `for` attribute the same value as the input's unique `id` (never point `for` at a `name` attribute or reuse duplicate IDs). Always include a stable, semantic `name` attribute on every control as well (including controlled JavaScript or React inputs), and do not rely on runtime-generated IDs (such as React `useId()`) as the sole identifier.
 
 ### Make the most of HTML attributes
 
@@ -79,10 +79,25 @@ If your data model needs separate address lines, use one `<input>` per line with
 
 ### Help save users from accidentally missing data fields
 
-Add the `required` attribute to mandatory fields.
+Add the `required` attribute to mandatory fields, and use standard WHATWG `autocomplete` tokens for city (`address-level2`), state or region (`address-level1`), postal code (`postal-code`, using plain `type="text"` without `inputmode="numeric"` so alphanumeric postcodes work on mobile), and country (`country`). Avoid non-standard tokens such as `city`, `state`, or `zip`, and do not set `autocomplete="off"` on the user's own address forms or fields. When a page collects multiple addresses (such as shipping and billing, or sender and recipient), prefix tokens with `shipping`, `billing`, or `section-*` (for example, `shipping postal-code` and `billing postal-code`).
 
 ```html
+<label for="city">City</label>
 <input type="text" id="city" name="city" autocomplete="address-level2" required>
+
+<label for="state">State / region</label>
+<input type="text" id="state" name="state" autocomplete="address-level1">
+
+<label for="postal-code">ZIP or postal code</label>
+<input type="text" id="postal-code" name="postal-code" autocomplete="postal-code">
+
+<!-- autocomplete="country" expects ISO 3166-1 alpha-2 codes (use country-name for full country names) -->
+<label for="country">Country</label>
+<select id="country" name="country" autocomplete="country" required>
+  <option value="">Select a country</option>
+  <option value="GB">United Kingdom</option>
+  <option value="US">United States</option>
+</select>
 ```
 
 ### Fallback strategies
