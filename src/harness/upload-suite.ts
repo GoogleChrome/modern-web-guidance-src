@@ -1,9 +1,11 @@
-import { Storage } from '@google-cloud/storage';
+import { IdempotencyStrategy, Storage } from '@google-cloud/storage';
+import type { StorageOptions } from '@google-cloud/storage';
 import os from 'os';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { cRed, cGreen, cCyan, cBold } from '../core/colors.ts';
+import { mapWithConcurrency } from '../core/concurrency.ts';
 import { suitesDir as baseResultsDir } from '../core/paths.ts';
 import { extractSuiteSummary } from '../dashboard/summary-extractor.js';
 import {
@@ -16,6 +18,10 @@ import {
 
 const PROJECT_ID = 'chrome-kiwi-air-force-dev';
 const BUCKET_NAME = 'guidance-evals';
+const DEFAULT_UPLOAD_CONCURRENCY = 16;
+const UPLOAD_MAX_RETRIES = 3;
+const RESUMABLE_THRESHOLD_BYTES = 5 * 1024 * 1024;
+const RESUMABLE_CHUNK_SIZE_BYTES = 8 * 1024 * 1024;
 
 /** Top-level GCS prefixes in `guidance-evals` that are not eval suites. */
 export const NON_SUITE_GCS_PREFIXES: ReadonlySet<string> = new Set([
@@ -89,8 +95,26 @@ function stageOrVerifyFile(
   entries.push({ localPath: fullPath, destinationPath, redacted: false });
 }
 
+/**
+ * Suite uploads are overwrite-idempotent per suite prefix. `@google-cloud/storage`
+ * defaults to `RetryConditional`, which forces `maxRetries = 0` on `bucket.upload()`
+ * without `ifGenerationMatch` and mutates `autoRetry = false` on the shared `Storage`
+ * instance. `RetryAlways` restores both whole-file `bucket.upload()` retries and
+ * chunk-level resumable retries with backoff.
+ */
+export function createStorageOptions(): StorageOptions {
+  return {
+    projectId: PROJECT_ID,
+    retryOptions: {
+      autoRetry: true,
+      maxRetries: UPLOAD_MAX_RETRIES,
+      idempotencyStrategy: IdempotencyStrategy.RetryAlways,
+    },
+  };
+}
+
 export async function uploadDirectory(
-  bucket: { upload: (localPath: string, opts: { destination: string }) => Promise<unknown> },
+  bucket: { upload: (localPath: string, opts: { destination: string; resumable?: boolean; chunkSize?: number }) => Promise<unknown> },
   dirPath: string,
   gcsPrefix: string,
   summaryOnly = false,
@@ -134,15 +158,22 @@ export async function uploadDirectory(
       `Discovered ${entries.length} files to upload${redactedCount > 0 ? ` (${redactedCount} redacted)` : ''}. Uploading concurrently...`,
     );
 
-    const concurrencyLevel = 50;
-    for (let i = 0; i < entries.length; i += concurrencyLevel) {
-      const chunk = entries.slice(i, i + concurrencyLevel);
-      await Promise.all(
-        chunk.map(async (entry) => {
-          console.log(`Uploading ${entry.destinationPath} to gs://${BUCKET_NAME}/${entry.destinationPath}...`);
-          await bucket.upload(entry.localPath, { destination: entry.destinationPath });
-        }),
-      );
+    const uploadEntry = async (entry: UploadPlanEntry) => {
+      console.log(`Uploading ${entry.destinationPath} to gs://${BUCKET_NAME}/${entry.destinationPath}...`);
+      const size = fs.statSync(entry.localPath).size;
+      const uploadOpts = size < RESUMABLE_THRESHOLD_BYTES
+        ? { destination: entry.destinationPath, resumable: false }
+        : { destination: entry.destinationPath, chunkSize: RESUMABLE_CHUNK_SIZE_BYTES };
+      await bucket.upload(entry.localPath, uploadOpts);
+    };
+
+    const evalsDestination = path.join(gcsPrefix, 'evals.json');
+    const deferredEntries = entries.filter(entry => entry.destinationPath === evalsDestination);
+    const primaryEntries = entries.filter(entry => entry.destinationPath !== evalsDestination);
+
+    await mapWithConcurrency(primaryEntries, DEFAULT_UPLOAD_CONCURRENCY, uploadEntry);
+    for (const entry of deferredEntries) {
+      await uploadEntry(entry);
     }
 
     return { uploaded: entries.length, redacted: redactedCount };
@@ -256,7 +287,7 @@ async function main() {
   const positionalArgs = args.filter(a => !a.startsWith('--'));
 
   if (reextractManifest && positionalArgs.length === 0) {
-    const storage = new Storage({ projectId: PROJECT_ID });
+    const storage = new Storage(createStorageOptions());
     const bucket = storage.bucket(BUCKET_NAME);
     await reconcileAndUploadManifest(bucket, null, null, { reextractAll: true });
     return;
@@ -327,7 +358,7 @@ async function main() {
 
   console.log(cBold(cCyan(`Starting upload for suite: ${suiteName}${summaryOnly ? ' (Summary Only)' : ''}`)));
 
-  const storage = new Storage({ projectId: PROJECT_ID });
+  const storage = new Storage(createStorageOptions());
   const bucket = storage.bucket(BUCKET_NAME);
 
   try {
