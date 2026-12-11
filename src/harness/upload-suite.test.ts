@@ -113,6 +113,10 @@ describe('uploadDirectory fail-closed & staging guard', () => {
       let maxInFlight = 0;
       let primaryFinished = 0;
       let primaryFinishedWhenEvalsStarted = -1;
+      let releaseFirstBatch!: () => void;
+      const firstBatchBarrier = new Promise<void>(resolve => {
+        releaseFirstBatch = resolve;
+      });
       const recordedOpts = new Map<string, { resumable?: boolean; chunkSize?: number }>();
 
       const fakeBucket = {
@@ -124,8 +128,11 @@ describe('uploadDirectory fail-closed & staging guard', () => {
           inFlight++;
           maxInFlight = Math.max(maxInFlight, inFlight);
           try {
-            await new Promise(resolve => setTimeout(resolve, 10));
+            if (inFlight === 16) {
+              releaseFirstBatch();
+            }
             if (opts.destination !== 'suite-cap/evals.json') {
+              await firstBatchBarrier;
               primaryFinished++;
             }
           } finally {

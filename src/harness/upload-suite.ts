@@ -18,6 +18,10 @@ import {
 
 const PROJECT_ID = 'chrome-kiwi-air-force-dev';
 const BUCKET_NAME = 'guidance-evals';
+const DEFAULT_UPLOAD_CONCURRENCY = 16;
+const UPLOAD_MAX_RETRIES = 3;
+const RESUMABLE_THRESHOLD_BYTES = 5 * 1024 * 1024;
+const RESUMABLE_CHUNK_SIZE_BYTES = 8 * 1024 * 1024;
 
 const TEXT_UPLOAD_EXTENSIONS = new Set([
   '.txt', '.log', '.json', '.jsonl', '.patch', '.md', '.css', '.js', '.mjs', '.cjs',
@@ -85,21 +89,12 @@ function stageOrVerifyFile(
   entries.push({ localPath: fullPath, destinationPath, redacted: false });
 }
 
-const DEFAULT_UPLOAD_CONCURRENCY = 16;
-const UPLOAD_MAX_RETRIES = 3;
-const RESUMABLE_THRESHOLD_BYTES = 5 * 1024 * 1024;
-const RESUMABLE_CHUNK_SIZE_BYTES = 8 * 1024 * 1024;
-
-export interface UploadDirectoryOptions {
-  extraSecrets?: readonly string[];
-  concurrency?: number;
-}
-
 /**
  * Suite uploads are overwrite-idempotent per suite prefix. `@google-cloud/storage`
  * defaults to `RetryConditional`, which forces `maxRetries = 0` on `bucket.upload()`
  * without `ifGenerationMatch` and mutates `autoRetry = false` on the shared `Storage`
- * instance. `RetryAlways` restores mid-file resumable retries and backoff.
+ * instance. `RetryAlways` restores both whole-file `bucket.upload()` retries and
+ * chunk-level resumable retries with backoff.
  */
 export function createStorageOptions(): StorageOptions {
   return {
@@ -117,10 +112,9 @@ export async function uploadDirectory(
   dirPath: string,
   gcsPrefix: string,
   summaryOnly = false,
-  options: UploadDirectoryOptions = {},
+  options: { extraSecrets?: readonly string[] } = {},
 ): Promise<{ uploaded: number; redacted: number }> {
   const extraSecrets = options.extraSecrets ?? getHostSecrets();
-  const concurrency = options.concurrency ?? DEFAULT_UPLOAD_CONCURRENCY;
   const stagingDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gd-upload-stage-'));
   const entries: UploadPlanEntry[] = [];
   const leakErrors: string[] = [];
@@ -171,7 +165,7 @@ export async function uploadDirectory(
     const deferredEntries = entries.filter(entry => entry.destinationPath === evalsDestination);
     const primaryEntries = entries.filter(entry => entry.destinationPath !== evalsDestination);
 
-    await mapWithConcurrency(primaryEntries, concurrency, uploadEntry);
+    await mapWithConcurrency(primaryEntries, DEFAULT_UPLOAD_CONCURRENCY, uploadEntry);
     for (const entry of deferredEntries) {
       await uploadEntry(entry);
     }
