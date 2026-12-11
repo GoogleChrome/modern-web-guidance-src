@@ -1,0 +1,780 @@
+{
+  "schemaVersion": 1,
+  "tier": "signed-in",
+  "generatedAt": "2026-11-19T00:00:00.000Z",
+  "guidanceCommit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+  "internalCommit": "0000000000000000000000000000000000000000",
+  "bar": {
+    "postVerifierPrecision": 0.9,
+    "standard": {
+      "minN": 10,
+      "staticMatcherPrecision": 0.8
+    },
+    "rarePattern": {
+      "minN": 5,
+      "staticMatcherPrecision": 0.9
+    }
+  },
+  "headline": {
+    "qualifiedRules": 3,
+    "qualifiedGuides": 3,
+    "shippingRules": 5,
+    "shippingGuides": 5,
+    "shippingClearingBarRules": 3,
+    "shippingBelowBarRules": 2,
+    "candidateRules": 0,
+    "candidateGuides": 0,
+    "candidatePr": null,
+    "experimentalRules": 3,
+    "totalActiveRules": 8,
+    "judgedRules": 7,
+    "clearingBarRules": 3,
+    "totalFeatureGuides": 12,
+    "publishedFeatureGuides": 10
+  },
+  "corpusSummary": {
+    "heldOutRepos": 1000,
+    "heldOutFiles": 2500,
+    "heldOutFindings": 420,
+    "ruleWritingRepos": 1100,
+    "ruleWritingFiles": 3200,
+    "ruleWritingFindings": 510
+  },
+  "guides": {
+    "stubs": [
+      "example-stub-guide"
+    ],
+    "untriaged": [
+      "example-untriaged-guide"
+    ],
+    "triaged": [
+      "example-backlog-guide",
+      "example-dialog",
+      "example-exp-close",
+      "example-exp-low",
+      "example-exp-zero",
+      "example-no-pattern-guide",
+      "example-rare",
+      "example-retired-guide",
+      "example-scroll",
+      "example-scrollbar",
+      "example-toggle"
+    ],
+    "detection": {
+      "example-backlog-guide": "needs-verifier",
+      "example-dialog": "structural-ast",
+      "example-exp-close": "structural-ast",
+      "example-exp-low": "needs-verifier",
+      "example-exp-zero": "direct-token",
+      "example-no-pattern-guide": "no-legacy-pattern",
+      "example-rare": "direct-token",
+      "example-retired-guide": "direct-token",
+      "example-scroll": "structural-ast",
+      "example-scrollbar": "direct-token",
+      "example-toggle": "structural-ast"
+    },
+    "backlog": [
+      "example-backlog-guide"
+    ],
+    "retired": [
+      {
+        "guideId": "example-retired-guide",
+        "reason": "Synthetic retired guide with no active static rule."
+      }
+    ]
+  },
+  "contradictions": [
+    "example-dialog"
+  ],
+  "panelCalibrationCaveat": {
+    "deckId": "synthetic-calibration-deck",
+    "lastCheckedDate": "2026-11-10",
+    "panelLean": "strict",
+    "qualifiedJudgeNotLegitDrop": {
+      "totalCards": 10,
+      "humanRightCount": 8,
+      "humanRightRate": 0.8,
+      "humanRightWilson95": {
+        "lower": 0.49016247153664183,
+        "upper": 0.9433178485456247
+      },
+      "humanNonTargetCount": 2,
+      "humanNonTargetRate": 0.2,
+      "humanNonTargetWilson95": {
+        "lower": 0.05668215145437519,
+        "upper": 0.5098375284633583
+      }
+    },
+    "qualifiedJudgeLegitDrop": {
+      "totalCards": 10,
+      "humanRightCount": 9,
+      "humanRightRate": 0.9,
+      "humanRightWilson95": {
+        "lower": 0.5958499732047615,
+        "upper": 0.9821237869049271
+      },
+      "humanNonTargetCount": 1,
+      "humanNonTargetRate": 0.1,
+      "humanNonTargetWilson95": {
+        "lower": 0.017876213095072896,
+        "upper": 0.4041500267952385
+      }
+    }
+  },
+  "rules": [
+    {
+      "id": "example-dialog",
+      "guideId": "example-dialog",
+      "guideLink": "../guide.html?guide=example-dialog",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "measurementStatus": "judged",
+      "summary": "Synthetic example rule: use native dialog light-dismiss attributes instead of manual backdrop click handlers.",
+      "verifierRubric": {
+        "keepWhen": [
+          "The handler checks clicks on a dialog backdrop element solely to close the modal."
+        ],
+        "dropWhen": [
+          "The click handler performs form validation or custom state cleanup beyond closing."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "statusDisposition": "agrees",
+      "wave": "S2",
+      "ruleWritingYield": 36,
+      "heldOutYield": 48,
+      "yieldFlag": "ok",
+      "provenance": {
+        "ruleHash": "aaa000111222",
+        "commit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+        "date": "2026-11-12",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 18,
+        "legit": 16,
+        "staticMatcher": {
+          "value": 0.8888888888888888,
+          "lower": 0.672002348698212,
+          "upper": 0.9689804773543876
+        },
+        "kept": 16,
+        "keptLegit": 16,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.8063923194655637,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 2,
+        "judgeDisagreements": 1
+      },
+      "ledgerNote": "Promoted to qualified in synthetic wave S2.",
+      "disagreement": null,
+      "humanCalibration": {
+        "ruleId": "example-dialog",
+        "deckId": "synthetic-calibration-deck",
+        "checkedDate": "2026-11-10",
+        "gradedWave": "S1",
+        "currentWave": "S2",
+        "waveMatchesCurrentMeasurement": false,
+        "ruleHashMatchesCurrentMeasurement": false,
+        "totalGradedDrops": 2,
+        "humanRightCount": 1,
+        "humanNonTargetCount": 1,
+        "overturnedPanel": true,
+        "gradedWaveTotalN": 18,
+        "gradedWavePanelStaticLegit": 15,
+        "gradedWavePanelStaticPrecision": 0.8333333333333334,
+        "gradedWavePanelStaticWilson95": {
+          "lower": 0.6077796189608428,
+          "upper": 0.9416342319413856
+        },
+        "gradedWaveWithHumanStaticLegit": 16,
+        "gradedWaveWithHumanStaticPrecision": 0.8888888888888888,
+        "gradedWaveWithHumanStaticWilson95": {
+          "lower": 0.672002348698212,
+          "upper": 0.9689804773543876
+        }
+      },
+      "trail": [
+        {
+          "staticPrecision": 0.8333333333333334,
+          "postVerifierPrecision": 0.9375,
+          "n": 18,
+          "wave": "S1",
+          "date": "2026-11-05"
+        },
+        {
+          "staticPrecision": 0.8888888888888888,
+          "postVerifierPrecision": 1,
+          "n": 18,
+          "wave": "S2",
+          "date": "2026-11-12"
+        }
+      ],
+      "triage": {
+        "guideId": "example-dialog",
+        "detection": "structural-ast",
+        "modernFeature": "closedby attribute",
+        "targetSubPattern": "Manual backdrop click dismiss listener",
+        "replaces": [
+          "Backdrop click check comparing event.target === dialog"
+        ],
+        "doesNotReplace": [
+          "Custom confirmation prompts"
+        ],
+        "falsePositiveTraps": [
+          "Click handlers saving unsaved state"
+        ]
+      },
+      "timeline": [
+        {
+          "type": "matcher-commit",
+          "date": "2026-11-12",
+          "title": "Rule matcher commit 24975dc8d",
+          "publicCommitSha": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8"
+        }
+      ]
+    },
+    {
+      "id": "example-exp-close",
+      "guideId": "example-exp-close",
+      "guideLink": "../guide.html?guide=example-exp-close",
+      "publicStatus": "experimental",
+      "isShippingOnMain": false,
+      "isCandidate": false,
+      "candidatePr": null,
+      "measurementStatus": "judged",
+      "summary": "Synthetic experimental rule within reach of the post-verifier bar.",
+      "verifierRubric": {
+        "keepWhen": [
+          "Synthetic experimental pattern matches legacy entry animation workaround."
+        ],
+        "dropWhen": [
+          "Synthetic animation uses custom keyframe orchestration."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": false,
+      "barDisposition": "fails-bar",
+      "statusDisposition": "agrees",
+      "wave": "S2",
+      "ruleWritingYield": 19,
+      "heldOutYield": 26,
+      "yieldFlag": "ok",
+      "provenance": {
+        "ruleHash": "fff000111222",
+        "commit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+        "date": "2026-11-15",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 20,
+        "legit": 16,
+        "staticMatcher": {
+          "value": 0.8,
+          "lower": 0.5839825677481064,
+          "upper": 0.919342337420202
+        },
+        "kept": 19,
+        "keptLegit": 16,
+        "postVerifier": {
+          "value": 0.8421052631578947,
+          "lower": 0.6243452472967093,
+          "upper": 0.9447952836146585
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 1,
+        "judgeDisagreements": 2
+      },
+      "ledgerNote": null,
+      "disagreement": null,
+      "humanCalibration": null,
+      "trail": [],
+      "triage": null,
+      "timeline": []
+    },
+    {
+      "id": "example-exp-low",
+      "guideId": "example-exp-low",
+      "guideLink": "../guide.html?guide=example-exp-low",
+      "publicStatus": "experimental",
+      "isShippingOnMain": false,
+      "isCandidate": false,
+      "candidatePr": null,
+      "measurementStatus": "judged",
+      "summary": "Synthetic experimental rule with low precision.",
+      "verifierRubric": null,
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": false,
+      "barDisposition": "fails-bar",
+      "statusDisposition": "agrees",
+      "wave": "S2",
+      "ruleWritingYield": 12,
+      "heldOutYield": 22,
+      "yieldFlag": "ok",
+      "provenance": {
+        "ruleHash": "111000222333",
+        "commit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+        "date": "2026-11-15",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 20,
+        "legit": 6,
+        "staticMatcher": {
+          "value": 0.3,
+          "lower": 0.1454772448676043,
+          "upper": 0.5189728183535235
+        },
+        "kept": 10,
+        "keptLegit": 5,
+        "postVerifier": {
+          "value": 0.5,
+          "lower": 0.236593090512564,
+          "upper": 0.7634069094874361
+        },
+        "legitDropped": 1,
+        "nonLegitDropped": 9,
+        "judgeDisagreements": 3
+      },
+      "ledgerNote": null,
+      "disagreement": null,
+      "humanCalibration": null,
+      "trail": [],
+      "triage": null,
+      "timeline": []
+    },
+    {
+      "id": "example-exp-zero",
+      "guideId": "example-exp-zero",
+      "guideLink": "../guide.html?guide=example-exp-zero",
+      "publicStatus": "experimental",
+      "isShippingOnMain": false,
+      "isCandidate": false,
+      "candidatePr": null,
+      "measurementStatus": "zero",
+      "summary": "Synthetic experimental rule with zero held-out matches.",
+      "verifierRubric": null,
+      "barApplied": "not-judged",
+      "smallSample": false,
+      "clearsQualificationBar": false,
+      "barDisposition": "not-judged",
+      "statusDisposition": "agrees",
+      "wave": null,
+      "ruleWritingYield": 0,
+      "heldOutYield": 0,
+      "yieldFlag": "zero-both",
+      "provenance": {
+        "ruleHash": "222000333444",
+        "commit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+        "date": "2026-11-15",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": null,
+      "ledgerNote": null,
+      "disagreement": null,
+      "humanCalibration": null,
+      "trail": [],
+      "triage": null,
+      "timeline": []
+    },
+    {
+      "id": "example-rare/js",
+      "guideId": "example-rare",
+      "guideLink": "../guide.html?guide=example-rare",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "measurementStatus": "judged",
+      "summary": "Synthetic example rare-pattern rule: replace legacy prefetch helper with Speculation Rules.",
+      "verifierRubric": {
+        "keepWhen": [
+          "Page code initializes a legacy prefetch helper for navigation links."
+        ],
+        "dropWhen": [
+          "The helper is only imported in a unit test mock."
+        ]
+      },
+      "barApplied": "rare-pattern",
+      "smallSample": true,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "statusDisposition": "agrees",
+      "wave": "S1",
+      "ruleWritingYield": 5,
+      "heldOutYield": 7,
+      "yieldFlag": "rare-on-both",
+      "provenance": {
+        "ruleHash": "bbb000111222",
+        "commit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+        "date": "2026-11-12",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 7,
+        "legit": 7,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.6456695649333126,
+          "upper": 1
+        },
+        "kept": 6,
+        "keptLegit": 6,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.6096657120978346,
+          "upper": 1
+        },
+        "legitDropped": 1,
+        "nonLegitDropped": 0,
+        "judgeDisagreements": 0
+      },
+      "ledgerNote": null,
+      "disagreement": null,
+      "humanCalibration": null,
+      "trail": [],
+      "triage": null,
+      "timeline": []
+    },
+    {
+      "id": "example-scroll/js",
+      "guideId": "example-scroll",
+      "guideLink": "../guide.html?guide=example-scroll",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "measurementStatus": "judged",
+      "summary": "Synthetic example rule: use CSS scroll-target-group instead of manual scroll event listeners for active nav state.",
+      "verifierRubric": {
+        "keepWhen": [
+          "A scroll listener compares section offsets solely to toggle an active link class."
+        ],
+        "dropWhen": [
+          "The scroll listener drives custom physics or parallax animations."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": false,
+      "barDisposition": "fails-bar",
+      "statusDisposition": "disagrees",
+      "wave": "S2",
+      "ruleWritingYield": 74,
+      "heldOutYield": 92,
+      "yieldFlag": "ok",
+      "provenance": {
+        "ruleHash": "ccc000111222",
+        "commit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+        "date": "2026-11-18",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 30,
+        "legit": 24,
+        "staticMatcher": {
+          "value": 0.8,
+          "lower": 0.6269430358685175,
+          "upper": 0.9049489282271013
+        },
+        "kept": 28,
+        "keptLegit": 24,
+        "postVerifier": {
+          "value": 0.8571428571428571,
+          "lower": 0.685101978364747,
+          "upper": 0.9430099468025059
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 2,
+        "judgeDisagreements": 2
+      },
+      "ledgerNote": "Kept shipping while investigating synthetic verifier drops.",
+      "disagreement": "Fails synthetic numerical bar in Wave S2 while status is qualified.",
+      "humanCalibration": null,
+      "trail": [],
+      "triage": null,
+      "timeline": [
+        {
+          "type": "matcher-commit",
+          "date": "2026-11-12",
+          "title": "Rule matcher commit 24975dc8d",
+          "publicCommitSha": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8"
+        }
+      ]
+    },
+    {
+      "id": "example-scrollbar",
+      "guideId": "example-scrollbar",
+      "guideLink": "../guide.html?guide=example-scrollbar",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "measurementStatus": "judged",
+      "summary": "Synthetic example rule: use standard scrollbar-color and scrollbar-width instead of prefixed pseudo-elements.",
+      "verifierRubric": {
+        "keepWhen": [
+          "Styles only customize scrollbar thumb/track color and thickness."
+        ],
+        "dropWhen": [
+          "Styles apply gradients, shadows, or custom borders not expressible with scrollbar-color."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": false,
+      "barDisposition": "fails-bar",
+      "statusDisposition": "disagrees",
+      "wave": "S2",
+      "ruleWritingYield": 110,
+      "heldOutYield": 130,
+      "yieldFlag": "ok",
+      "provenance": {
+        "ruleHash": "ddd000111222",
+        "commit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+        "date": "2026-11-18",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 25,
+        "legit": 19,
+        "staticMatcher": {
+          "value": 0.76,
+          "lower": 0.5657031664457093,
+          "upper": 0.8850368630659855
+        },
+        "kept": 20,
+        "keptLegit": 19,
+        "postVerifier": {
+          "value": 0.95,
+          "lower": 0.763868806553258,
+          "upper": 0.9911185511992047
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 5,
+        "judgeDisagreements": 1
+      },
+      "ledgerNote": "Static precision dipped below 80% on synthetic re-measurement.",
+      "disagreement": "Fails synthetic static precision bar in Wave S2 while status is qualified.",
+      "humanCalibration": null,
+      "trail": [],
+      "triage": null,
+      "timeline": []
+    },
+    {
+      "id": "example-toggle",
+      "guideId": "example-toggle",
+      "guideLink": "../guide.html?guide=example-toggle",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "measurementStatus": "judged",
+      "summary": "Synthetic example rule: use native checkbox switch styling instead of custom role=switch div markup.",
+      "verifierRubric": {
+        "keepWhen": [
+          "Custom toggle markup reimplements a binary switch with a checkbox and manual ARIA state."
+        ],
+        "dropWhen": [
+          "The component implements a tri-state or segmented control."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "statusDisposition": "agrees",
+      "wave": "S1",
+      "ruleWritingYield": 28,
+      "heldOutYield": 35,
+      "yieldFlag": "ok",
+      "provenance": {
+        "ruleHash": "eee000111222",
+        "commit": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8",
+        "date": "2026-11-12",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 20,
+        "legit": 19,
+        "staticMatcher": {
+          "value": 0.95,
+          "lower": 0.763868806553258,
+          "upper": 0.9911185511992047
+        },
+        "kept": 19,
+        "keptLegit": 19,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.8318207759473837,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 1,
+        "judgeDisagreements": 1
+      },
+      "ledgerNote": "Promoted to qualified in synthetic wave S1.",
+      "disagreement": null,
+      "humanCalibration": null,
+      "trail": [],
+      "triage": null,
+      "timeline": [
+        {
+          "type": "matcher-commit",
+          "date": "2026-11-12",
+          "title": "Rule matcher commit 24975dc8d",
+          "publicCommitSha": "24975dc8dc6dee22ce477b5b5bcbe0251b4ab5e8"
+        },
+        {
+          "type": "ledger",
+          "date": "2026-11-11",
+          "title": "Status transition: experimental -> qualified",
+          "description": "Promoted to qualified in synthetic wave S1.",
+          "citation": "findings/synthetic-wave-s1.json",
+          "from": "experimental",
+          "to": "qualified"
+        }
+      ]
+    }
+  ],
+  "findingsByRule": {
+    "example-dialog": [
+      {
+        "cardId": "example-dialog-01",
+        "waveFile": "findings/synthetic-wave-s2.json",
+        "repo": "example/app",
+        "commit": "1111111111111111111111111111111111111111",
+        "file": "src/components/modal.js",
+        "line": 24,
+        "fileFindingsAtMeasurement": [
+          24
+        ],
+        "githubUrl": "https://github.com/example/app/blob/1111111111111111111111111111111111111111/src/components/modal.js#L24",
+        "rawUrl": "https://raw.githubusercontent.com/example/app/1111111111111111111111111111111111111111/src/components/modal.js",
+        "consensusVerdict": "legit",
+        "isLegitConsensus": true,
+        "verifierDecision": "KEEP",
+        "disagreed": false,
+        "humanVerdict": null
+      }
+    ],
+    "example-rare/js": [
+      {
+        "cardId": "example-rare-01",
+        "waveFile": "findings/synthetic-wave-s1.json",
+        "repo": "example/docs",
+        "commit": "2222222222222222222222222222222222222222",
+        "file": "assets/prefetch.js",
+        "line": 12,
+        "fileFindingsAtMeasurement": [
+          12
+        ],
+        "githubUrl": "https://github.com/example/docs/blob/2222222222222222222222222222222222222222/assets/prefetch.js#L12",
+        "rawUrl": "https://raw.githubusercontent.com/example/docs/2222222222222222222222222222222222222222/assets/prefetch.js",
+        "consensusVerdict": "legit",
+        "isLegitConsensus": true,
+        "verifierDecision": "KEEP",
+        "disagreed": false,
+        "humanVerdict": null
+      }
+    ],
+    "example-scroll/js": [
+      {
+        "cardId": "example-scroll-01",
+        "waveFile": "findings/synthetic-wave-s2.json",
+        "repo": "example/shop",
+        "commit": "3333333333333333333333333333333333333333",
+        "file": "scripts/nav-highlight.js",
+        "line": 58,
+        "fileFindingsAtMeasurement": [
+          58,
+          91
+        ],
+        "githubUrl": "https://github.com/example/shop/blob/3333333333333333333333333333333333333333/scripts/nav-highlight.js#L58",
+        "rawUrl": "https://raw.githubusercontent.com/example/shop/3333333333333333333333333333333333333333/scripts/nav-highlight.js",
+        "consensusVerdict": "legit",
+        "isLegitConsensus": true,
+        "verifierDecision": "KEEP",
+        "disagreed": false,
+        "humanVerdict": null
+      }
+    ],
+    "example-scrollbar": [
+      {
+        "cardId": "example-scrollbar-01",
+        "waveFile": "findings/synthetic-wave-s2.json",
+        "repo": "example/docs",
+        "commit": "2222222222222222222222222222222222222222",
+        "file": "styles/scrollbars.css",
+        "line": 17,
+        "fileFindingsAtMeasurement": [
+          17
+        ],
+        "githubUrl": "https://github.com/example/docs/blob/2222222222222222222222222222222222222222/styles/scrollbars.css#L17",
+        "rawUrl": "https://raw.githubusercontent.com/example/docs/2222222222222222222222222222222222222222/styles/scrollbars.css",
+        "consensusVerdict": "not-target",
+        "isLegitConsensus": false,
+        "verifierDecision": "DROP",
+        "disagreed": false,
+        "humanVerdict": null
+      }
+    ],
+    "example-toggle": [
+      {
+        "cardId": "example-toggle-01",
+        "waveFile": "findings/synthetic-wave-s1.json",
+        "repo": "example/app",
+        "commit": "1111111111111111111111111111111111111111",
+        "file": "src/components/toggle.html",
+        "line": 14,
+        "fileFindingsAtMeasurement": [
+          14,
+          42
+        ],
+        "githubUrl": "https://github.com/example/app/blob/1111111111111111111111111111111111111111/src/components/toggle.html#L14",
+        "rawUrl": "https://raw.githubusercontent.com/example/app/1111111111111111111111111111111111111111/src/components/toggle.html",
+        "consensusVerdict": "legit",
+        "isLegitConsensus": true,
+        "verifierDecision": "KEEP",
+        "disagreed": false,
+        "humanVerdict": null
+      },
+      {
+        "cardId": "example-toggle-02",
+        "waveFile": "findings/synthetic-wave-s1.json",
+        "repo": "example/shop",
+        "commit": "3333333333333333333333333333333333333333",
+        "file": "src/ui/switch-control.html",
+        "line": 31,
+        "fileFindingsAtMeasurement": [
+          31
+        ],
+        "githubUrl": "https://github.com/example/shop/blob/3333333333333333333333333333333333333333/src/ui/switch-control.html#L31",
+        "rawUrl": "https://raw.githubusercontent.com/example/shop/3333333333333333333333333333333333333333/src/ui/switch-control.html",
+        "consensusVerdict": "not-target",
+        "isLegitConsensus": false,
+        "verifierDecision": "DROP",
+        "disagreed": true,
+        "humanVerdict": "right"
+      }
+    ]
+  }
+}

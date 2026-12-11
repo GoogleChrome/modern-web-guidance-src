@@ -15,6 +15,7 @@ export interface SkillsRunner {
 const NPX: SkillsRunner = { cmd: "npx", prefixArgs: ["-y"] };
 const PNPX: SkillsRunner = { cmd: "pnpx", prefixArgs: [] };
 const YARN_DLX: SkillsRunner = { cmd: "yarn", prefixArgs: ["dlx"] };
+const BUN_X: SkillsRunner = { cmd: "bun", prefixArgs: ["x"] };
 
 function parseMajor(version: unknown): number | null {
   if (typeof version !== "string") return null;
@@ -25,6 +26,7 @@ function parseMajor(version: unknown): number | null {
 function runnerForManager(name: string, version: unknown, defaultYarnToV2: boolean): SkillsRunner | null {
   const pm = name.trim().toLowerCase();
   if (pm === "pnpm") return PNPX;
+  if (pm === "bun") return BUN_X;
   if (pm === "yarn") {
     const major = parseMajor(version);
     const useDlx = major !== null ? major >= 2 : defaultYarnToV2;
@@ -67,18 +69,19 @@ function readDevEnginesRunner(cwd: string, isNpmUa: boolean): SkillsRunner | nul
   return null;
 }
 
-/** Selects `pnpx`, `yarn dlx`, or `npx -y` for invoking `skills`, avoiding EBADDEVENGINES. */
+/** Selects `pnpx`, `yarn dlx`, `bun x`, or `npx -y` for invoking `skills`, avoiding EBADDEVENGINES. */
 export function getSkillsRunner(
   env: NodeJS.ProcessEnv = process.env,
   cwd: string = process.cwd(),
+  isBun: boolean = Boolean(process.versions.bun),
 ): SkillsRunner {
   const firstToken = env.npm_config_user_agent?.trim().split(/\s+/)[0] ?? "";
   const slashIdx = firstToken.indexOf("/");
   const uaName = slashIdx > 0 ? firstToken.slice(0, slashIdx).toLowerCase() : "";
   if (slashIdx > 0) {
     const uaRunner = runnerForManager(uaName, firstToken.slice(slashIdx + 1), false);
-    // Explicit non-npm UAs (pnpm, yarn 1/2+) take precedence; npm and unknown UAs fall through to devEngines.
+    // Explicit non-npm UAs (pnpm, yarn 1/2+, bun) take precedence; npm and unknown UAs fall through to devEngines.
     if (uaRunner && uaName !== "npm") return uaRunner;
   }
-  return readDevEnginesRunner(cwd, uaName === "npm") ?? NPX;
+  return readDevEnginesRunner(cwd, uaName === "npm") ?? (isBun && uaName !== "npm" ? BUN_X : NPX);
 }

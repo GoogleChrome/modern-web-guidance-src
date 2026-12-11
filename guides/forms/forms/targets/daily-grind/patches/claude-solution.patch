@@ -1,0 +1,525 @@
+diff --git a/index.html b/index.html
+index 5db718e..faaaff8 100644
+--- a/index.html
++++ b/index.html
+@@ -137,6 +137,216 @@
+       background: #3e2723;
+     }
+ 
++    /* Order Form */
++    .order-section {
++      margin-block-start: 3rem;
++      scroll-margin-block-start: 5rem;
++    }
++
++    .order-section > h2 {
++      text-align: center;
++    }
++
++    .order-intro {
++      text-align: center;
++      margin-block: 0.5rem 1.5rem;
++    }
++
++    .order-form {
++      max-width: 36rem;
++      margin-inline: auto;
++      background: white;
++      padding: 1.5rem;
++      border-radius: 8px;
++      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
++    }
++
++    .form-group {
++      display: flex;
++      flex-direction: column;
++      align-items: stretch;
++      gap: 0.25rem;
++      margin-block-end: 1.5rem;
++    }
++
++    .order-form fieldset {
++      border: 1px solid #767676;
++      border-radius: 6px;
++      padding: 0.75rem 1rem 1rem;
++      margin-block-end: 1.5rem;
++    }
++
++    .order-form legend {
++      font-weight: 600;
++      padding-inline: 0.25rem;
++    }
++
++    .order-form label {
++      font-weight: 600;
++    }
++
++    .required-note {
++      font-size: 0.9rem;
++      margin-block-end: 1rem;
++    }
++
++    .required {
++      color: #a4161a;
++    }
++
++    .hint {
++      font-size: 0.9rem;
++      color: #555;
++    }
++
++    .order-form input:not([type="radio"]):not([type="checkbox"]),
++    .order-form select,
++    .order-form textarea {
++      font: inherit;
++      font-size: max(1rem, 1em);
++      line-height: 1.4;
++      width: 100%;
++      min-height: 48px;
++      padding: 0.75rem;
++      border: 1px solid #767676;
++      border-radius: 4px;
++      background-color: white;
++      color: var(--text);
++    }
++
++    .order-form textarea {
++      resize: vertical;
++      min-height: 6rem;
++    }
++
++    .order-form select {
++      appearance: none;
++      padding-inline-end: 2.5rem;
++      background-image: linear-gradient(45deg, transparent 50%, var(--text) 50%),
++        linear-gradient(135deg, var(--text) 50%, transparent 50%);
++      background-position: right 1.25rem center, right 0.9rem center;
++      background-size: 0.4rem 0.4rem, 0.4rem 0.4rem;
++      background-repeat: no-repeat;
++    }
++
++    .order-form input:focus-visible,
++    .order-form select:focus-visible,
++    .order-form textarea:focus-visible,
++    .order-form button:focus-visible,
++    .btn:focus-visible {
++      outline: 3px solid #0b57d0;
++      outline-offset: 2px;
++    }
++
++    .choice {
++      display: flex;
++      align-items: center;
++      gap: 0.5rem;
++      min-height: 48px;
++    }
++
++    .choice input {
++      width: 1.25rem;
++      height: 1.25rem;
++      flex-shrink: 0;
++      accent-color: var(--primary);
++    }
++
++    .choice label {
++      font-weight: normal;
++      flex: 1;
++      padding-block: 0.75rem;
++      cursor: pointer;
++    }
++
++    .order-form input:user-invalid,
++    .order-form select:user-invalid,
++    .order-form textarea:user-invalid,
++    .order-form [aria-invalid="true"] {
++      border-color: #a4161a;
++      border-width: 2px;
++    }
++
++    .error-message {
++      color: #a4161a;
++      font-size: 0.9rem;
++      font-weight: 600;
++    }
++
++    .error-message:empty {
++      display: none;
++    }
++
++    .error-message:not(:empty)::before {
++      content: "\26A0\FE0F  ";
++    }
++
++    .visually-hidden,
++    .honeypot {
++      position: absolute;
++      clip-path: inset(50%);
++      overflow: hidden;
++      width: 1px;
++      height: 1px;
++      margin: -1px;
++      padding: 0;
++      border: 0;
++      white-space: nowrap;
++    }
++
++    .submit-btn {
++      font: inherit;
++      font-size: max(1rem, 1em);
++      font-weight: 600;
++      width: 100%;
++      min-height: 48px;
++      padding: 0.75rem 1.5rem;
++      border: none;
++      border-radius: 5px;
++      background: var(--primary);
++      color: white;
++      cursor: pointer;
++    }
++
++    .submit-btn:hover {
++      background: #3e2723;
++    }
++
++    .submit-btn:disabled {
++      opacity: 0.7;
++      cursor: progress;
++    }
++
++    .form-status {
++      margin-block-start: 1rem;
++      font-weight: 600;
++    }
++
++    .form-status:empty {
++      display: none;
++    }
++
++    .form-status.is-success::before {
++      content: "\2714\FE0F  ";
++    }
++
++    .form-status.is-error {
++      color: #a4161a;
++    }
++
++    .form-status.is-error::before {
++      content: "\26A0\FE0F  ";
++    }
++
++    @media (pointer: coarse) {
++      .order-form input:not([type="radio"]):not([type="checkbox"]),
++      .order-form select,
++      .submit-btn,
++      .choice {
++        min-height: 52px;
++      }
++    }
++
+     footer {
+       background: var(--secondary);
+       text-align: center;
+@@ -173,7 +383,7 @@
+   <header class="hero">
+     <h1>Wake Up Your Senses</h1>
+     <p>Ethically sourced, locally roasted, delivered to your cup.</p>
+-    <a href="/order-online" class="btn">Order Now</a>
++    <a href="#order" class="btn">Order Now</a>
+   </header>
+ 
+   <main class="container">
+@@ -197,6 +407,129 @@
+         </div>
+       </div>
+     </section>
++
++    <section id="order" class="order-section" aria-labelledby="order-heading">
++      <h2 id="order-heading">Order Online</h2>
++      <p class="order-intro">Pick your seasonal favorite and we'll have it ready for pickup.</p>
++
++      <form id="order-form" class="order-form" action="/order-online" method="POST" aria-labelledby="order-heading">
++        <input type="hidden" name="csrf_token" id="csrf-token" value="">
++
++        <p class="required-note">Required fields are marked with an asterisk (<span class="required">*</span>).</p>
++
++        <fieldset id="drink-group" aria-describedby="drink-error">
++          <legend>Drink <span class="required" aria-hidden="true">*</span><span class="visually-hidden">(required)</span></legend>
++          <div class="choice">
++            <input type="radio" id="drink-maple" name="drink" value="maple-oat-latte" required>
++            <label for="drink-maple">Maple Oat Latte</label>
++          </div>
++          <div class="choice">
++            <input type="radio" id="drink-espresso" name="drink" value="dark-roast-espresso">
++            <label for="drink-espresso">Dark Roast Espresso</label>
++          </div>
++          <div class="choice">
++            <input type="radio" id="drink-cold-brew" name="drink" value="cold-brew">
++            <label for="drink-cold-brew">Cold Brew</label>
++          </div>
++          <span id="drink-error" class="error-message" aria-live="polite"></span>
++        </fieldset>
++
++        <fieldset id="size-group" aria-describedby="size-error">
++          <legend>Size <span class="required" aria-hidden="true">*</span><span class="visually-hidden">(required)</span></legend>
++          <div class="choice">
++            <input type="radio" id="size-small" name="size" value="small" required>
++            <label for="size-small">Small (12 oz)</label>
++          </div>
++          <div class="choice">
++            <input type="radio" id="size-medium" name="size" value="medium" checked>
++            <label for="size-medium">Medium (16 oz)</label>
++          </div>
++          <div class="choice">
++            <input type="radio" id="size-large" name="size" value="large">
++            <label for="size-large">Large (20 oz)</label>
++          </div>
++          <span id="size-error" class="error-message" aria-live="polite"></span>
++        </fieldset>
++
++        <div class="form-group">
++          <label for="milk">Milk</label>
++          <select id="milk" name="milk">
++            <option value="house">House default</option>
++            <option value="whole">Whole milk</option>
++            <option value="skim">Skim milk</option>
++            <option value="oat">Oat milk</option>
++            <option value="almond">Almond milk</option>
++            <option value="soy">Soy milk</option>
++            <option value="none">No milk</option>
++          </select>
++        </div>
++
++        <fieldset>
++          <legend>Extras</legend>
++          <div class="choice">
++            <input type="checkbox" id="extra-shot" name="extras" value="extra-shot">
++            <label for="extra-shot">Extra espresso shot</label>
++          </div>
++          <div class="choice">
++            <input type="checkbox" id="extra-whip" name="extras" value="whipped-cream">
++            <label for="extra-whip">Whipped cream</label>
++          </div>
++          <div class="choice">
++            <input type="checkbox" id="extra-decaf" name="extras" value="decaf">
++            <label for="extra-decaf">Make it decaf</label>
++          </div>
++        </fieldset>
++
++        <div class="form-group">
++          <label for="quantity">Quantity <span class="required" aria-hidden="true">*</span></label>
++          <input type="text" id="quantity" name="quantity" value="1" inputmode="numeric" pattern="([1-9]|10)"
++            required maxlength="2" autocomplete="off" enterkeyhint="next" aria-describedby="quantity-hint quantity-error">
++          <span id="quantity-hint" class="hint">A whole number from 1 to 10.</span>
++          <span id="quantity-error" class="error-message" aria-live="polite"></span>
++        </div>
++
++        <div class="form-group">
++          <label for="full-name">Full name <span class="required" aria-hidden="true">*</span></label>
++          <input type="text" id="full-name" name="full_name" autocomplete="name" required maxlength="100"
++            enterkeyhint="next" aria-describedby="full-name-hint full-name-error">
++          <span id="full-name-hint" class="hint">We'll call this name when your order is ready.</span>
++          <span id="full-name-error" class="error-message" aria-live="polite"></span>
++        </div>
++
++        <div class="form-group">
++          <label for="email">Email <span class="required" aria-hidden="true">*</span></label>
++          <input type="email" id="email" name="email" autocomplete="email" required maxlength="254"
++            autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next"
++            aria-describedby="email-hint email-error">
++          <span id="email-hint" class="hint">For your order confirmation, e.g. name@example.com.</span>
++          <span id="email-error" class="error-message" aria-live="polite"></span>
++        </div>
++
++        <div class="form-group">
++          <label for="phone">Phone (optional)</label>
++          <input type="tel" id="phone" name="phone" autocomplete="tel" maxlength="20" pattern="[0-9+()\-. ]{7,20}"
++            enterkeyhint="next" aria-describedby="phone-hint phone-error">
++          <span id="phone-hint" class="hint">Only used to text you when your order is ready.</span>
++          <span id="phone-error" class="error-message" aria-live="polite"></span>
++        </div>
++
++        <div class="form-group">
++          <label for="notes">Special instructions (optional)</label>
++          <textarea id="notes" name="notes" rows="3" maxlength="300" enterkeyhint="done"
++            aria-describedby="notes-hint"></textarea>
++          <span id="notes-hint" class="hint">Up to 300 characters.</span>
++        </div>
++
++        <div class="honeypot" aria-hidden="true">
++          <label for="website">Leave this field empty</label>
++          <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
++        </div>
++
++        <button type="submit" class="submit-btn" id="order-submit">Place order</button>
++
++        <p id="order-status" class="form-status" role="status" aria-live="polite"></p>
++      </form>
++    </section>
+   </main>
+ 
+   <footer>
+@@ -209,6 +542,164 @@
+     <p>&copy; 2026 The Daily Grind Coffee Co. All rights reserved.</p>
+   </footer>
+ 
++  <script>
++    (() => {
++      const form = document.getElementById('order-form');
++      if (!(form instanceof HTMLFormElement)) return;
++
++      const submitBtn = document.getElementById('order-submit');
++      const status = document.getElementById('order-status');
++      const csrfInput = document.getElementById('csrf-token');
++
++      // Anti-CSRF: double-submit token. A cryptographically secure random value is
++      // stored in a SameSite=Strict cookie and mirrored in the form/header; the
++      // server must reject POSTs where the two do not match.
++      const CSRF_COOKIE = 'csrf_token';
++      const readCookie = (name) => {
++        const match = document.cookie.split('; ').find((c) => c.startsWith(name + '='));
++        return match ? decodeURIComponent(match.slice(name.length + 1)) : '';
++      };
++      let csrfToken = readCookie(CSRF_COOKIE);
++      if (!/^[0-9a-f]{64}$/.test(csrfToken) && window.crypto && crypto.getRandomValues) {
++        const bytes = crypto.getRandomValues(new Uint8Array(32));
++        csrfToken = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
++        const secure = location.protocol === 'https:' ? '; Secure' : '';
++        document.cookie = `${CSRF_COOKIE}=${csrfToken}; Path=/; SameSite=Strict${secure}`;
++      }
++      if (csrfInput instanceof HTMLInputElement) csrfInput.value = csrfToken;
++
++      // JS is available: take over validation messaging (native validation remains
++      // the fallback when scripts fail to load).
++      form.noValidate = true;
++
++      const groups = {
++        drink: { fieldset: document.getElementById('drink-group'), error: document.getElementById('drink-error') },
++        size: { fieldset: document.getElementById('size-group'), error: document.getElementById('size-error') },
++      };
++
++      const messages = {
++        drink: () => 'Please choose a drink.',
++        size: () => 'Please choose a size.',
++        quantity: (el) => el.validity.valueMissing
++          ? 'Please enter how many drinks you would like.'
++          : 'Please enter a whole number from 1 to 10.',
++        full_name: (el) => el.validity.valueMissing
++          ? 'Please enter your name so we can call your order.'
++          : 'Please enter a name of 100 characters or fewer.',
++        email: (el) => el.validity.valueMissing
++          ? 'Please enter your email address.'
++          : 'Please enter a valid email address, such as name@example.com.',
++        phone: () => 'Please enter a valid phone number using digits, spaces, +, -, ( or ).',
++      };
++
++      const validatable = () => Array.from(form.elements).filter((el) =>
++        (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) &&
++        el.name in messages
++      );
++
++      const errorElFor = (el) => {
++        if (el instanceof HTMLInputElement && el.type === 'radio') return groups[el.name]?.error ?? null;
++        return document.getElementById(`${el.id}-error`);
++      };
++
++      const setState = (el, message) => {
++        const targets = el instanceof HTMLInputElement && el.type === 'radio'
++          ? Array.from(form.querySelectorAll(`input[type="radio"][name="${el.name}"]`))
++          : [el];
++        targets.forEach((t) => {
++          if (message) t.setAttribute('aria-invalid', 'true');
++          else t.removeAttribute('aria-invalid');
++          t.setCustomValidity(message);
++        });
++        const errorEl = errorElFor(el);
++        if (errorEl) errorEl.textContent = message;
++      };
++
++      const check = (el) => {
++        el.setCustomValidity('');
++        const valid = el.checkValidity();
++        const message = valid ? '' : messages[el.name](el);
++        setState(el, message);
++        return valid;
++      };
++
++      // Validate on blur only if the field was edited.
++      const edited = new WeakSet();
++      form.addEventListener('input', (e) => {
++        const el = e.target;
++        if (!(el instanceof HTMLElement) || !('name' in el) || !(el.name in messages)) return;
++        edited.add(el);
++        // Clear errors as soon as the value becomes valid; never add new ones while typing.
++        if (el.getAttribute('aria-invalid') === 'true') {
++          el.setCustomValidity('');
++          if (el.checkValidity()) setState(el, '');
++        }
++      });
++
++      form.addEventListener('change', (e) => {
++        const el = e.target;
++        if (el instanceof HTMLInputElement && el.type === 'radio' && el.name in groups) check(el);
++      });
++
++      form.addEventListener('focusout', (e) => {
++        const el = e.target;
++        if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) || el.type === 'radio') return;
++        if (el.name in messages && edited.has(el)) check(el);
++      });
++
++      let submitting = false;
++
++      form.addEventListener('submit', async (e) => {
++        e.preventDefault();
++        if (submitting) return;
++
++        status.textContent = '';
++        status.className = 'form-status';
++
++        // Validate every field; radios once per group.
++        const seen = new Set();
++        let firstInvalid = null;
++        validatable().forEach((el) => {
++          if (el instanceof HTMLInputElement && el.type === 'radio') {
++            if (seen.has(el.name)) return;
++            seen.add(el.name);
++          }
++          if (!check(el) && !firstInvalid) firstInvalid = el;
++        });
++
++        if (firstInvalid) {
++          firstInvalid.focus();
++          return;
++        }
++
++        submitting = true;
++        submitBtn.disabled = true;
++        submitBtn.textContent = 'Placing order…';
++
++        try {
++          const response = await fetch(form.action, {
++            method: 'POST',
++            body: new FormData(form),
++            credentials: 'same-origin',
++            headers: { 'Accept': 'application/json', 'X-CSRF-Token': csrfToken },
++          });
++          if (!response.ok) throw new Error(`HTTP ${response.status}`);
++
++          form.reset();
++          status.classList.add('is-success');
++          status.textContent = 'Thanks! Your order has been placed. A confirmation is on its way to your email.';
++        } catch {
++          status.classList.add('is-error');
++          status.textContent = 'Sorry, we could not place your order. Please check your connection and try again.';
++        } finally {
++          submitting = false;
++          submitBtn.disabled = false;
++          submitBtn.textContent = 'Place order';
++        }
++      });
++    })();
++  </script>
++
+ </body>
+ 
+ </html>
