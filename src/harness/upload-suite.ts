@@ -17,6 +17,12 @@ import {
 const PROJECT_ID = 'chrome-kiwi-air-force-dev';
 const BUCKET_NAME = 'guidance-evals';
 
+/** Top-level GCS prefixes in `guidance-evals` that are not eval suites. */
+export const NON_SUITE_GCS_PREFIXES: ReadonlySet<string> = new Set([
+  'legacy-scan',
+  'single_task',
+]);
+
 const TEXT_UPLOAD_EXTENSIONS = new Set([
   '.txt', '.log', '.json', '.jsonl', '.patch', '.md', '.css', '.js', '.mjs', '.cjs',
   '.ts', '.mts', '.cts', '.tsx', '.jsx', '.astro', '.svelte', '.vue', '.htm',
@@ -178,7 +184,11 @@ export async function reconcileAndUploadManifest(
     pageToken = nextQuery?.pageToken;
   } while (pageToken);
 
-  const activeSuiteIds = new Set<string>(gcsPrefixes.map((p: string) => p.replace(/\/$/, '')));
+  const activeSuiteIds = new Set<string>(
+    gcsPrefixes
+      .map((p: string) => p.replace(/\/$/, ''))
+      .filter((id: string) => id.length > 0 && !NON_SUITE_GCS_PREFIXES.has(id)),
+  );
   if (uploadedSuiteName) {
     activeSuiteIds.add(uploadedSuiteName);
   }

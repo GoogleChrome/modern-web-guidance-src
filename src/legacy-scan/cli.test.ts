@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
   CLI_HELP,
@@ -40,15 +40,9 @@ describe('runLegacyScanCli', () => {
     assert.match(res1.output, /Usage: modern-web-guidance legacy-scan/);
     assert.equal(res1.output, `${CLI_HELP}\n`);
 
-    const res2 = await runLegacyScanCli(['legacy-scan', '-h']);
+    const res2 = await runLegacyScanCli(['-h']);
     assert.equal(res2.exitCode, 0);
-    assert.match(res2.output, /Usage: modern-web-guidance legacy-scan/);
     assert.equal(res2.output, `${CLI_HELP}\n`);
-
-    const res3 = await runLegacyScanCli(['analyze', '-h']);
-    assert.equal(res3.exitCode, 0);
-    assert.match(res3.output, /Usage: modern-web-guidance legacy-scan/);
-    assert.equal(res3.output, `${CLI_HELP}\n`);
   });
 
   it('handles non-existent target path with error and exit code 1', async () => {
@@ -117,8 +111,9 @@ describe('runLegacyScanCli', () => {
   });
 
   it('reports zero findings cleanly in default qualified mode', async () => {
-    await withTempDir(async (emptyDir) => {
-      const resDefault = await runLegacyScanCli([emptyDir]);
+    await withTempDir(async (cleanDir) => {
+      await writeFile(join(cleanDir, 'index.html'), '<main><p>Clean page</p></main>\n', 'utf8');
+      const resDefault = await runLegacyScanCli([cleanDir]);
       assert.equal(resDefault.exitCode, 0);
       assert.match(
         resDefault.output,
@@ -131,12 +126,13 @@ describe('runLegacyScanCli', () => {
         ),
       );
 
-      const resDefaultJson = await runLegacyScanCli([emptyDir, '--json']);
+      const resDefaultJson = await runLegacyScanCli([cleanDir, '--json']);
       assert.equal(resDefaultJson.exitCode, 0);
       const parsedDefault = JSON.parse(resDefaultJson.output) as ScanJsonOutput;
       assert.equal(parsedDefault.totalFindings, 0);
+      assert.equal(parsedDefault.scannedFileCount, 1);
       assert.deepEqual(parsedDefault.guides, []);
-      assert.equal(parsedDefault.targetDir, emptyDir);
+      assert.deepEqual(parsedDefault.targets, [cleanDir]);
       assert.equal(parsedDefault.activeRuleCount, QUALIFIED_RULES.length);
       assert.equal(parsedDefault.activeGuideCount, QUALIFIED_GUIDE_IDS.length);
       assert.equal(
@@ -170,9 +166,11 @@ describe('runLegacyScanCli', () => {
       assert.equal(resJson.exitCode, 0);
       assert.ok(resJson.data);
       assert.equal(resJson.data.totalFindings, 0);
-      assert.equal(
-        resJson.data.note,
-        `No legacy patterns found across ${QUALIFIED_GUIDE_IDS.length} guides (${QUALIFIED_RULES.length} rules; ~20% of the guidance corpus). Use 'search <topic>' for feature-specific guidance.`,
+      assert.match(
+        resJson.data.note ?? '',
+        new RegExp(
+          `^0 scannable files found; checked 0 of ${QUALIFIED_GUIDE_IDS.length} guides \\(${QUALIFIED_RULES.length} rules; ~20% of the guidance corpus\\)\\.`,
+        ),
       );
     });
   });
@@ -198,7 +196,7 @@ describe('runLegacyScanCli', () => {
 }`;
       await writeFile(join(testDir, 'accordion.css'), cssContent, 'utf8');
 
-      const res = await runLegacyScanCli(['legacy-scan', testDir]);
+      const res = await runLegacyScanCli([testDir]);
       assert.equal(res.exitCode, 0);
 
       assert.match(res.output, /Modern Web Guidance legacy-scan —/);
@@ -248,7 +246,7 @@ describe('runLegacyScanCli', () => {
       assert.equal(res.exitCode, 0);
 
       const parsed = JSON.parse(res.output) as ScanJsonOutput;
-      assert.equal(parsed.targetDir, testDir);
+      assert.deepEqual(parsed.targets, [testDir]);
       assert.ok(parsed.totalFindings >= 1);
       assert.equal(
         parsed.note,
@@ -364,7 +362,7 @@ describe('runLegacyScanCli', () => {
     });
   });
 
-  it('skips string option values when resolving targetDir on parse error', async () => {
+  it('skips string option values when resolving targets on parse error', async () => {
     const resSkillVer = await runLegacyScanCli([
       '--skill-version',
       '2026_01_01',
@@ -375,8 +373,12 @@ describe('runLegacyScanCli', () => {
     assert.equal(resSkillVer.exitCode, 1);
     assert.ok(resSkillVer.data);
     const parsedSkillVer = JSON.parse(resSkillVer.output) as ScanJsonOutput;
-    assert.equal(parsedSkillVer.targetDir, 'some/dir');
+    assert.deepEqual(parsedSkillVer.targets, ['some/dir']);
     assert.match(parsedSkillVer.error ?? '', /Unknown option '--unknown-flag'/);
+
+    const resTwoPaths = await runLegacyScanCli(['a/dir', '--unknown-flag', 'b/file.html', '--json']);
+    assert.equal(resTwoPaths.exitCode, 1);
+    assert.deepEqual(resTwoPaths.data?.targets, ['a/dir', 'b/file.html']);
 
     const resGuide = await runLegacyScanCli([
       '--guide',
@@ -388,7 +390,7 @@ describe('runLegacyScanCli', () => {
     assert.equal(resGuide.exitCode, 1);
     assert.ok(resGuide.data);
     const parsedGuide = JSON.parse(resGuide.output) as ScanJsonOutput;
-    assert.equal(parsedGuide.targetDir, 'other/dir');
+    assert.deepEqual(parsedGuide.targets, ['other/dir']);
     assert.match(parsedGuide.error ?? '', /Unknown option '--unknown-flag'/);
 
     const resNoDir = await runLegacyScanCli([
@@ -400,7 +402,7 @@ describe('runLegacyScanCli', () => {
     assert.equal(resNoDir.exitCode, 1);
     assert.ok(resNoDir.data);
     const parsedNoDir = JSON.parse(resNoDir.output) as ScanJsonOutput;
-    assert.equal(parsedNoDir.targetDir, '.');
+    assert.deepEqual(parsedNoDir.targets, ['.']);
 
     const resMaxFiles = await runLegacyScanCli([
       '--max-files',
@@ -412,7 +414,7 @@ describe('runLegacyScanCli', () => {
     assert.equal(resMaxFiles.exitCode, 1);
     assert.ok(resMaxFiles.data);
     const parsedMaxFiles = JSON.parse(resMaxFiles.output) as ScanJsonOutput;
-    assert.equal(parsedMaxFiles.targetDir, 'capped/dir');
+    assert.deepEqual(parsedMaxFiles.targets, ['capped/dir']);
     assert.match(parsedMaxFiles.error ?? '', /Unknown option '--unknown-flag'/);
   });
 
@@ -726,7 +728,7 @@ describe('runLegacyScanCli', () => {
       assert.ok(resFindings.data, 'Expected JSON data in result');
       const parsedFindings = JSON.parse(resFindings.output) as ScanJsonOutput;
       assert.equal(parsedFindings.totalFindings, 1);
-      assert.equal(parsedFindings.targetDir, filePath);
+      assert.deepEqual(parsedFindings.targets, [filePath]);
       assert.equal(parsedFindings.guides.length, 1);
       assert.equal(parsedFindings.guides[0]?.guideId, 'autofill-sign-in-form');
       assert.equal(parsedFindings.guides[0]?.rules[0]?.findings[0]?.file, 'SignInForm.html');
@@ -798,7 +800,7 @@ describe('runLegacyScanCli', () => {
         const resJsonEq = await runLegacyScanCli([nonExistentDir, `--max-files=${bad}`, '--json']);
         assert.equal(resJsonEq.exitCode, 1);
         assert.ok(resJsonEq.data);
-        assert.equal(resJsonEq.data.targetDir, nonExistentDir);
+        assert.deepEqual(resJsonEq.data.targets, [nonExistentDir]);
         assert.equal(resJsonEq.data.totalFindings, 0);
         assert.match(resJsonEq.data.error ?? '', /Invalid --max-files value/);
 
@@ -809,7 +811,7 @@ describe('runLegacyScanCli', () => {
 
         const resJsonSpace = await runLegacyScanCli([nonExistentDir, '--max-files', bad, '--json']);
         assert.equal(resJsonSpace.exitCode, 1);
-        assert.equal(resJsonSpace.data?.targetDir, nonExistentDir);
+        assert.deepEqual(resJsonSpace.data?.targets, [nonExistentDir]);
         assert.doesNotMatch(resJsonSpace.data?.error ?? '', /Target path not found/);
       }
 
@@ -985,6 +987,676 @@ describe('runLegacyScanCli', () => {
         const resDirEmptyRules = await runLegacyScanCli([edgeDir, '--json'], { rules: [] });
         assert.equal(resDirEmptyRules.exitCode, 0);
         assert.equal(resDirEmptyRules.data?.scannedFileCount, 0);
+      });
+    });
+  });
+
+  describe('multiple target paths', () => {
+    const LEGACY_FORM = '<form action="/login"><input type="password" name="password"></form>';
+    const JSON_ARGS = ['--guide', 'autofill-sign-in-form', '--json'];
+
+    async function writeLegacyFiles(dir: string, relPaths: readonly string[]): Promise<void> {
+      for (const relPath of relPaths) {
+        const filePath = join(dir, relPath);
+        await mkdir(dirname(filePath), { recursive: true });
+        await writeFile(filePath, LEGACY_FORM, 'utf8');
+      }
+    }
+
+    function findingFiles(data: ScanJsonOutput | undefined): string[] {
+      assert.ok(data, 'Expected JSON data in result');
+      return data.guides
+        .flatMap((guide) => guide.rules.flatMap((rule) => rule.findings.map((f) => f.file)))
+        .sort();
+    }
+
+    it('documents [paths...] in CLI_HELP', () => {
+      assert.match(CLI_HELP, /legacy-scan \[paths\.\.\.\] \[options\]/);
+      assert.match(CLI_HELP, /--max-files <count>.*in total across directories/);
+    });
+
+    it('scans every explicit file and lists them in targets', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['a/SignIn.html', 'b/SignIn.html']);
+        const fileA = join(dir, 'a/SignIn.html');
+        const fileB = join(dir, 'b/SignIn.html');
+
+        const res = await runLegacyScanCli([fileA, fileB, ...JSON_ARGS], { cwd: dir });
+        assert.equal(res.exitCode, 0);
+        assert.equal(res.data?.totalFindings, 2);
+        assert.equal(res.data?.scannedFileCount, 2);
+        assert.deepEqual(res.data?.targets, [fileA, fileB]);
+        assert.deepEqual(findingFiles(res.data), ['a/SignIn.html', 'b/SignIn.html']);
+
+        const single = await runLegacyScanCli([fileA, ...JSON_ARGS], { cwd: dir });
+        assert.equal(single.data?.totalFindings, 1);
+        assert.deepEqual(single.data?.targets, [fileA]);
+      });
+    });
+
+    it('keeps same-named files from different directory targets distinct', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['a/SignIn.html', 'b/SignIn.html']);
+
+        const res = await runLegacyScanCli(['a', 'b', ...JSON_ARGS], { cwd: dir });
+        assert.equal(res.exitCode, 0);
+        assert.deepEqual(res.data?.targets, ['a', 'b']);
+        assert.deepEqual(findingFiles(res.data), ['a/SignIn.html', 'b/SignIn.html']);
+      });
+    });
+
+    it('scans a directory together with a separate file', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['app/SignIn.html', 'extra.html']);
+
+        const resJson = await runLegacyScanCli(['app', 'extra.html', ...JSON_ARGS], { cwd: dir });
+        assert.equal(resJson.exitCode, 0);
+        assert.deepEqual(findingFiles(resJson.data), ['app/SignIn.html', 'extra.html']);
+
+        const resHuman = await runLegacyScanCli(['app', 'extra.html'], { cwd: dir });
+        assert.equal(resHuman.exitCode, 0);
+        assert.match(resHuman.output, /legacy-scan — app, extra\.html/);
+        assert.match(resHuman.output, /app\/SignIn\.html:1/);
+        assert.match(resHuman.output, /extra\.html:1/);
+      });
+    });
+
+    it('scans an explicit test file that its parent directory scan skips', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['app/SignIn.html', 'app/SignIn.test.html']);
+
+        const dirOnly = await runLegacyScanCli([dir, ...JSON_ARGS], { cwd: dir });
+        assert.deepEqual(findingFiles(dirOnly.data), ['app/SignIn.html']);
+
+        const res = await runLegacyScanCli([dir, join(dir, 'app/SignIn.test.html'), ...JSON_ARGS], { cwd: dir });
+        assert.equal(res.exitCode, 0);
+        assert.deepEqual(findingFiles(res.data), ['app/SignIn.html', 'app/SignIn.test.html']);
+      });
+    });
+
+    it('reports each finding once when targets overlap', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['app/SignIn.html', 'extra.html']);
+
+        const res = await runLegacyScanCli([dir, join(dir, 'app'), ...JSON_ARGS], { cwd: dir });
+        assert.equal(res.exitCode, 0);
+        assert.equal(res.data?.totalFindings, 2);
+        assert.deepEqual(findingFiles(res.data), ['app/SignIn.html', 'extra.html']);
+        assert.equal(res.data?.scannedFileCount, 2);
+      });
+    });
+
+    it('counts each file once when overlapping targets hit --max-files', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['app/one.html', 'app/two.html']);
+
+        for (const order of [['.', 'app'], ['app', '.']]) {
+          const res = await runLegacyScanCli([...order, '--max-files', '1', ...JSON_ARGS], { cwd: dir });
+          assert.equal(res.data?.scannedFileCount, 1);
+          assert.equal(res.data?.eligibleFileCount, 2);
+          assert.equal(res.data?.truncatedByMaxFiles, true);
+          assert.deepEqual(findingFiles(res.data), ['app/one.html']);
+        }
+      });
+    });
+
+    it('counts a file once when it is passed explicitly and inside a directory', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['app/one.html', 'app/two.html']);
+
+        const res = await runLegacyScanCli(['app', 'app/one.html', ...JSON_ARGS], { cwd: dir });
+        assert.equal(res.data?.scannedFileCount, 2);
+
+        const capped = await runLegacyScanCli(['app/one.html', 'app', '--max-files', '1', ...JSON_ARGS], { cwd: dir });
+        assert.equal(capped.data?.scannedFileCount, 1);
+        assert.equal(capped.data?.eligibleFileCount, 2);
+      });
+    });
+
+    it('does not count a file as skipped when another directory target scans it', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['app/SignIn.html', 'tests/SignIn.html']);
+
+        const res = await runLegacyScanCli(['.', 'tests', ...JSON_ARGS], { cwd: dir });
+        assert.equal(res.data?.scannedFileCount, 2);
+        assert.ok(res.data && !('skippedDocsAndTestsCount' in res.data));
+      });
+    });
+
+    it('does not count an explicitly scanned test file as skipped', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['app/SignIn.html', 'app/SignIn.test.html', 'app/Other.test.html']);
+
+        const res = await runLegacyScanCli(['.', 'app/SignIn.test.html', ...JSON_ARGS], { cwd: dir });
+        assert.equal(res.data?.scannedFileCount, 2);
+        assert.equal(res.data?.skippedDocsAndTestsCount, 1);
+      });
+    });
+
+    it('keeps findings that overlapping targets report differently for the same file', async () => {
+      await withTempDir(async (dir) => {
+        // Scanned from the root, libs/aos.js is a vendored library; scanned from libs/, it is source.
+        await mkdir(join(dir, 'libs'), { recursive: true });
+        await writeFile(join(dir, 'libs/aos.js'), "import AOS from 'aos';\n\n\nAOS.init();\n", 'utf8');
+        const findingLines = (data: ScanJsonOutput | undefined): string[] => {
+          assert.ok(data, 'Expected JSON data in result');
+          return data.guides
+            .flatMap((guide) => guide.rules.flatMap((rule) => rule.findings.map((f) => `${f.file}:${f.line}`)))
+            .sort();
+        };
+
+        const rootFirst = await runLegacyScanCli(['.', 'libs', '--json'], { cwd: dir });
+        const libsFirst = await runLegacyScanCli(['libs', '.', '--json'], { cwd: dir });
+        assert.deepEqual(findingLines(rootFirst.data), ['libs/aos.js:1', 'libs/aos.js:4']);
+        assert.deepEqual(findingLines(libsFirst.data), ['libs/aos.js:1', 'libs/aos.js:4']);
+        assert.equal(rootFirst.data?.scannedFileCount, 1);
+
+        // The second look at an already scanned file is not charged to the cap.
+        const capped = await runLegacyScanCli(['.', 'libs', '--max-files', '1', '--json'], { cwd: dir });
+        assert.deepEqual(findingLines(capped.data), ['libs/aos.js:1', 'libs/aos.js:4']);
+        assert.ok(capped.data && !('truncatedByMaxFiles' in capped.data));
+      });
+    });
+
+    it('reports cwd-relative paths for a directory whose name starts with two dots', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['..foo/SignIn.html', 'app/SignIn.html']);
+
+        const res = await runLegacyScanCli(['..foo', 'app', ...JSON_ARGS], { cwd: dir });
+        assert.equal(res.exitCode, 0);
+        assert.deepEqual(findingFiles(res.data), ['..foo/SignIn.html', 'app/SignIn.html']);
+      });
+    });
+
+    it('treats an exact repeat as a single target', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['app/SignIn.html']);
+        const cwd = join(dir, 'app');
+
+        const once = await runLegacyScanCli([dir, ...JSON_ARGS], { cwd });
+        const twice = await runLegacyScanCli([dir, dir, ...JSON_ARGS], { cwd });
+        assert.equal(once.data?.totalFindings, 1);
+        assert.deepEqual(twice.data, once.data);
+      });
+    });
+
+    it('fails without scanning when a later target is missing', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['SignIn.html']);
+        const file = join(dir, 'SignIn.html');
+        const missing = join(dir, 'missing.html');
+
+        const resJson = await runLegacyScanCli([file, missing, ...JSON_ARGS]);
+        assert.equal(resJson.exitCode, 1);
+        assert.equal(resJson.data?.error, `Target path not found: ${missing}`);
+        assert.deepEqual(resJson.data?.targets, [file, missing]);
+        assert.deepEqual(resJson.data?.guides, []);
+
+        const resHuman = await runLegacyScanCli([file, missing]);
+        assert.equal(resHuman.exitCode, 1);
+        assert.equal(resHuman.stdout, '');
+        assert.equal(resHuman.stderr, `Error: Target path not found: ${missing}\n`);
+      });
+    });
+
+    it('fails without scanning when a later target file is oversized', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['SignIn.html']);
+        const largeFile = join(dir, 'large.html');
+        await writeFile(largeFile, Buffer.alloc(MAX_SOURCE_FILE_BYTES + 10));
+
+        const res = await runLegacyScanCli([join(dir, 'SignIn.html'), largeFile, ...JSON_ARGS]);
+        assert.equal(res.exitCode, 1);
+        assert.match(res.data?.error ?? '', /Target file exceeds maximum size/);
+        assert.ok(res.data?.error?.endsWith(largeFile));
+        assert.equal(res.data?.totalFindings, 0);
+      });
+    });
+
+    it('shares one --max-files budget across directories', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['a/one.html', 'a/two.html', 'b/one.html', 'b/two.html']);
+
+        const res = await runLegacyScanCli(['a', 'b', '--max-files', '3', ...JSON_ARGS], { cwd: dir });
+        assert.equal(res.exitCode, 0);
+        assert.equal(res.data?.scannedFileCount, 3);
+        assert.equal(res.data?.eligibleFileCount, 4);
+        assert.equal(res.data?.truncatedByMaxFiles, true);
+        assert.deepEqual(findingFiles(res.data), ['a/one.html', 'a/two.html', 'b/one.html']);
+
+        const exhausted = await runLegacyScanCli(['a', 'b', '--max-files', '1', ...JSON_ARGS], { cwd: dir });
+        assert.equal(exhausted.data?.scannedFileCount, 1);
+        assert.equal(exhausted.data?.eligibleFileCount, 4);
+        assert.deepEqual(findingFiles(exhausted.data), ['a/one.html']);
+
+        const uncapped = await runLegacyScanCli(['a', 'b', '--max-files', '4', ...JSON_ARGS], { cwd: dir });
+        assert.equal(uncapped.data?.scannedFileCount, 4);
+        assert.ok(uncapped.data && !('truncatedByMaxFiles' in uncapped.data));
+
+        await writeLegacyFiles(dir, ['c.html']);
+        const mixed = await runLegacyScanCli(['a', 'c.html', '--max-files', '1', ...JSON_ARGS], { cwd: dir });
+        assert.equal(mixed.exitCode, 0);
+        assert.equal(mixed.data?.scannedFileCount, 2);
+        assert.equal(mixed.data?.eligibleFileCount, 3);
+        assert.equal(mixed.data?.truncatedByMaxFiles, true);
+        assert.deepEqual(findingFiles(mixed.data), ['a/one.html', 'c.html']);
+      });
+    });
+
+    it('scans a first path named after the command', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['analyze/SignIn.html', 'legacy-scan/SignIn.html', 'app/SignIn.html']);
+
+        const res = await runLegacyScanCli(['analyze', 'app', ...JSON_ARGS], { cwd: dir });
+        assert.equal(res.exitCode, 0);
+        assert.deepEqual(res.data?.targets, ['analyze', 'app']);
+        assert.deepEqual(findingFiles(res.data), ['analyze/SignIn.html', 'app/SignIn.html']);
+
+        const single = await runLegacyScanCli(['legacy-scan', ...JSON_ARGS], { cwd: dir });
+        assert.deepEqual(single.data?.targets, ['legacy-scan']);
+        assert.equal(single.data?.totalFindings, 1);
+      });
+    });
+
+    it('reports absolute finding paths for targets outside cwd', async () => {
+      await withTempDir(async (dir) => {
+        await writeLegacyFiles(dir, ['work/inside.html', 'other/outside.html', 'lib/SignIn.html']);
+        const outsideFile = join(dir, 'other/outside.html');
+        const outsideDir = join(dir, 'lib');
+
+        const res = await runLegacyScanCli(['inside.html', outsideFile, outsideDir, ...JSON_ARGS], {
+          cwd: join(dir, 'work'),
+        });
+        assert.equal(res.exitCode, 0);
+        assert.deepEqual(
+          findingFiles(res.data),
+          [`${outsideDir}/SignIn.html`, outsideFile, 'inside.html'].map((p) => p.replace(/\\/g, '/')).sort(),
+        );
+      });
+    });
+  });
+
+  describe('symlink and scan-root containment', () => {
+    const CSS_TEST_RULES: readonly ScanRule[] = [
+      {
+        id: 'test-symlink/css',
+        guideId: 'animate-to-intrinsic-sizes',
+        guideHash: '1234567890ab',
+        summary: 'Test CSS rule',
+        matcher: {
+          kind: 'css',
+          fastTokens: ['.legacy-hit'],
+          matchRule: (rule) =>
+            rule.selectorText.includes('.legacy-hit') ? { message: 'Legacy hit' } : null,
+        },
+        verifierRubric: {
+          keepWhen: ['Always'],
+          dropWhen: ['Never'],
+        },
+      },
+    ];
+
+    it('rejects symlinks pointing outside the scan root in human and --json modes without reading target', async () => {
+      await withTempDir(async (workspace) => {
+        const repoDir = join(workspace, 'repo');
+        const outsideDir = join(workspace, 'outside');
+        await mkdir(repoDir, { recursive: true });
+        await mkdir(outsideDir, { recursive: true });
+
+        const secretFile = join(outsideDir, 'secret.css');
+        await writeFile(secretFile, '.legacy-hit { color: red; }\n', 'utf8');
+        await symlink(secretFile, join(repoDir, 'escape.css'));
+        await symlink(outsideDir, join(repoDir, 'escape-dir'));
+
+        // Relative symlink inside cwd escaping scan root
+        const resHuman = await runLegacyScanCli(['escape.css'], { cwd: repoDir, rules: CSS_TEST_RULES });
+        assert.equal(resHuman.exitCode, 1);
+        assert.equal(resHuman.stdout, '');
+        assert.match(resHuman.stderr ?? resHuman.output, /Error: .*symlink.*scan root/);
+
+        const resJson = await runLegacyScanCli(['escape.css', '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resJson.exitCode, 1);
+        const parsed = JSON.parse(resJson.output) as ScanJsonOutput;
+        assert.deepEqual(parsed.targets, ['escape.css']);
+        assert.equal(parsed.totalFindings, 0);
+        assert.deepEqual(parsed.guides, []);
+        assert.match(parsed.error ?? '', /symlink.*scan root/);
+
+        // Directory symlink escaping cwd
+        const resDirEscape = await runLegacyScanCli(['escape-dir', '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resDirEscape.exitCode, 1);
+        assert.match(resDirEscape.data?.error ?? '', /symlink.*scan root/);
+
+        // Explicit external symlink path whose target escapes its parent directory
+        const externalHolder = join(workspace, 'external-holder');
+        await mkdir(externalHolder, { recursive: true });
+        const externalEscapeLink = join(externalHolder, 'ext-escape.css');
+        await symlink(secretFile, externalEscapeLink);
+        const resExternalEscape = await runLegacyScanCli([externalEscapeLink, '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resExternalEscape.exitCode, 1);
+        assert.match(resExternalEscape.data?.error ?? '', /symlink.*scan root/);
+      });
+    });
+
+    it('rejects files accessed via a relative symlinked parent directory escaping cwd', async () => {
+      await withTempDir(async (workspace) => {
+        const repoDir = join(workspace, 'repo');
+        const outsideDir = join(workspace, 'outside');
+        await mkdir(repoDir, { recursive: true });
+        await mkdir(outsideDir, { recursive: true });
+
+        await writeFile(join(outsideDir, 'secret.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await symlink(outsideDir, join(repoDir, 'linked-dir'));
+
+        const resHuman = await runLegacyScanCli(['linked-dir/secret.css'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resHuman.exitCode, 1);
+        assert.match(resHuman.stderr ?? resHuman.output, /Error: .*escapes scan root via symlink/);
+
+        const resJson = await runLegacyScanCli(['linked-dir/secret.css', '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resJson.exitCode, 1);
+        assert.equal(resJson.data?.totalFindings, 0);
+        assert.match(resJson.data?.error ?? '', /escapes scan root via symlink/);
+      });
+    });
+
+    it('rejects multi-target invocation cleanly when a later target is an escaping symlink', async () => {
+      await withTempDir(async (workspace) => {
+        const repoDir = join(workspace, 'repo');
+        const outsideDir = join(workspace, 'outside');
+        await mkdir(repoDir, { recursive: true });
+        await mkdir(outsideDir, { recursive: true });
+
+        await writeFile(join(repoDir, 'valid.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        const secretFile = join(outsideDir, 'secret.css');
+        await writeFile(secretFile, '.legacy-hit { color: blue; }\n', 'utf8');
+        await symlink(secretFile, join(repoDir, 'escape.css'));
+
+        const resJson = await runLegacyScanCli(['valid.css', 'escape.css', '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resJson.exitCode, 1);
+        assert.deepEqual(resJson.data?.targets, ['valid.css', 'escape.css']);
+        assert.equal(resJson.data?.totalFindings, 0);
+        assert.deepEqual(resJson.data?.guides, []);
+        assert.match(resJson.data?.error ?? '', /Target symlink escapes scan root: escape\.css/);
+
+        const resHuman = await runLegacyScanCli(['valid.css', 'escape.css'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resHuman.exitCode, 1);
+        assert.equal(resHuman.stdout, '');
+        assert.match(resHuman.stderr ?? resHuman.output, /Error: Target symlink escapes scan root: escape\.css/);
+      });
+    });
+
+    it('scans symlinks resolving inside the scan root, rejects broken symlinks, and allows external regular files', async () => {
+      await withTempDir(async (workspace) => {
+        const repoDir = join(workspace, 'repo');
+        const subDir = join(repoDir, 'src');
+        const externalDir = join(workspace, 'external');
+        await mkdir(subDir, { recursive: true });
+        await mkdir(externalDir, { recursive: true });
+
+        await writeFile(join(subDir, 'app.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await symlink(join(subDir, 'app.css'), join(repoDir, 'alias.css'));
+        await symlink(subDir, join(repoDir, 'src-alias'));
+        await symlink(join(subDir, 'missing.css'), join(repoDir, 'broken.css'));
+
+        // Symlink pointing to a file inside scan root
+        const resInRootFile = await runLegacyScanCli(['alias.css', '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resInRootFile.exitCode, 0);
+        assert.equal(resInRootFile.data?.totalFindings, 1);
+        assert.equal(resInRootFile.data?.guides[0]?.rules[0]?.findings[0]?.file, 'alias.css');
+
+        // Symlink pointing to a directory inside scan root
+        const resInRootDir = await runLegacyScanCli(['src-alias', '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resInRootDir.exitCode, 0);
+        assert.equal(resInRootDir.data?.totalFindings, 1);
+        assert.equal(resInRootDir.data?.guides[0]?.rules[0]?.findings[0]?.file, 'app.css');
+
+        // Broken symlink
+        const resBrokenHuman = await runLegacyScanCli(['broken.css'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resBrokenHuman.exitCode, 1);
+        assert.match(resBrokenHuman.output, /Error: Target path not found: broken\.css/);
+
+        const resBrokenJson = await runLegacyScanCli(['broken.css', '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resBrokenJson.exitCode, 1);
+        assert.match(resBrokenJson.data?.error ?? '', /Target path not found: broken\.css/);
+
+        // Regular file at an external absolute path still scans normally
+        const externalRegular = join(externalDir, 'external.css');
+        await writeFile(externalRegular, '.legacy-hit { color: red; }\n', 'utf8');
+        const resExternalRegular = await runLegacyScanCli([externalRegular, '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resExternalRegular.exitCode, 0);
+        assert.equal(resExternalRegular.data?.totalFindings, 1);
+        assert.equal(resExternalRegular.data?.guides[0]?.rules[0]?.findings[0]?.file, 'external.css');
+
+        // External symlink resolving inside its own parent directory scans normally
+        const externalSub = join(externalDir, 'nested');
+        await mkdir(externalSub, { recursive: true });
+        await writeFile(join(externalSub, 'inner.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        const externalSafeLink = join(externalDir, 'safe-link.css');
+        await symlink(join(externalSub, 'inner.css'), externalSafeLink);
+        const resExternalSafeLink = await runLegacyScanCli([externalSafeLink, '--json'], {
+          cwd: repoDir,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resExternalSafeLink.exitCode, 0);
+        assert.equal(resExternalSafeLink.data?.totalFindings, 1);
+      });
+    });
+
+    it('resolves symlinked options.cwd so in-root files scan and out-of-root symlinks are rejected', async () => {
+      await withTempDir(async (workspace) => {
+        const realRepoDir = join(workspace, 'real-repo');
+        const outsideDir = join(workspace, 'outside');
+        const cwdLink = join(workspace, 'cwd-link');
+        await mkdir(realRepoDir, { recursive: true });
+        await mkdir(outsideDir, { recursive: true });
+
+        await writeFile(join(realRepoDir, 'app.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await writeFile(join(outsideDir, 'secret.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await symlink(join(outsideDir, 'secret.css'), join(realRepoDir, 'escape.css'));
+        await symlink(realRepoDir, cwdLink);
+
+        const resInRoot = await runLegacyScanCli(['app.css', '--json'], {
+          cwd: cwdLink,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resInRoot.exitCode, 0);
+        assert.equal(resInRoot.data?.totalFindings, 1);
+        assert.equal(resInRoot.data?.guides[0]?.rules[0]?.findings[0]?.file, 'app.css');
+
+        const resEscape = await runLegacyScanCli(['escape.css', '--json'], {
+          cwd: cwdLink,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resEscape.exitCode, 1);
+        assert.match(resEscape.data?.error ?? '', /Target symlink escapes scan root/);
+      });
+    });
+
+    it('anchors external directory and git-repo targets while blocking symlink escapes and symlinked cwd parent aliases', async () => {
+      await withTempDir(async (workspace) => {
+        const unrelatedCwd = join(workspace, 'unrelated-cwd');
+        const outsideDir = join(workspace, 'outside');
+        const repoDir = join(workspace, 'shop');
+        const repoLink = join(workspace, 'shop-link');
+        await mkdir(unrelatedCwd, { recursive: true });
+        await mkdir(outsideDir, { recursive: true });
+        await mkdir(join(repoDir, '.git'), { recursive: true });
+        await mkdir(join(repoDir, 'src'), { recursive: true });
+        await mkdir(join(repoDir, 'shared'), { recursive: true });
+
+        await writeFile(join(outsideDir, 'secret.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await writeFile(join(repoDir, 'shared', 'base.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await symlink(join(repoDir, 'shared', 'base.css'), join(repoDir, 'src', 'alias.css'));
+        await symlink(join(outsideDir, 'secret.css'), join(repoDir, 'evil.css'));
+        await symlink(outsideDir, join(repoDir, 'linked-dir'));
+        await symlink(repoDir, repoLink);
+
+        // 1. Symlink to external directory becomes its own scan root while skipping symlinks inside it
+        const resExternalDirLink = await runLegacyScanCli([repoLink, '--json'], {
+          cwd: unrelatedCwd,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resExternalDirLink.exitCode, 0);
+        assert.equal(resExternalDirLink.data?.totalFindings, 1);
+        assert.equal(resExternalDirLink.data?.guides[0]?.rules[0]?.findings[0]?.file, 'shared/base.css');
+
+        // 2. Intra-repo file symlink resolving within enclosing .git root succeeds
+        const resIntraRepoAlias = await runLegacyScanCli([join(repoDir, 'src', 'alias.css'), '--json'], {
+          cwd: unrelatedCwd,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resIntraRepoAlias.exitCode, 0);
+        assert.equal(resIntraRepoAlias.data?.totalFindings, 1);
+
+        // 3. External file symlink escaping enclosing .git root is blocked
+        const resEvilFile = await runLegacyScanCli([join(repoDir, 'evil.css'), '--json'], {
+          cwd: unrelatedCwd,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resEvilFile.exitCode, 1);
+        assert.match(resEvilFile.data?.error ?? '', /Target symlink escapes scan root/);
+
+        // 4. External file accessed via symlinked directory inside repo is blocked
+        const resLinkedDirFile = await runLegacyScanCli([join(repoDir, 'linked-dir', 'secret.css'), '--json'], {
+          cwd: unrelatedCwd,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resLinkedDirFile.exitCode, 1);
+        assert.match(resLinkedDirFile.data?.error ?? '', /Target path escapes scan root via symlink/);
+
+        // 4b. External file accessed via symlinked directory whose target subdir has its own .git is also blocked
+        await mkdir(join(outsideDir, 'sub', '.git'), { recursive: true });
+        await writeFile(join(outsideDir, 'sub', 'secret.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        const resLinkedNestedGitFile = await runLegacyScanCli(
+          [join(repoDir, 'linked-dir', 'sub', 'secret.css'), '--json'],
+          {
+            cwd: unrelatedCwd,
+            rules: CSS_TEST_RULES,
+          },
+        );
+        assert.equal(resLinkedNestedGitFile.exitCode, 1);
+        assert.match(resLinkedNestedGitFile.data?.error ?? '', /Target path escapes scan root via symlink/);
+
+        // 5. Symlinked parent alias for cwd is blocked even without .git
+        const plainRepo = join(workspace, 'plain-repo');
+        const plainRepoLink = join(workspace, 'plain-repo-link');
+        await mkdir(plainRepo, { recursive: true });
+        await writeFile(join(plainRepo, 'local.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await symlink(outsideDir, join(plainRepo, 'linked-dir'));
+        await symlink(plainRepo, plainRepoLink);
+
+        const resAliasEscape = await runLegacyScanCli([join(plainRepoLink, 'linked-dir', 'secret.css'), '--json'], {
+          cwd: plainRepo,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resAliasEscape.exitCode, 1);
+        assert.match(resAliasEscape.data?.error ?? '', /Target path escapes scan root via symlink/);
+
+        const resAliasSafe = await runLegacyScanCli([join(plainRepoLink, 'local.css'), '--json'], {
+          cwd: plainRepo,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(resAliasSafe.exitCode, 0);
+        assert.equal(resAliasSafe.data?.totalFindings, 1);
+        assert.equal(resAliasSafe.data?.guides[0]?.rules[0]?.findings[0]?.file, 'local.css');
+      });
+    });
+
+    it('deduplicates multi-target findings when a directory target is a symlink alias of cwd', async () => {
+      await withTempDir(async (workspace) => {
+        const realRepo = join(workspace, 'real-repo');
+        const cwdLink = join(workspace, 'cwd-link');
+        await mkdir(realRepo, { recursive: true });
+        await writeFile(join(realRepo, 'app.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await symlink(realRepo, cwdLink);
+
+        const res = await runLegacyScanCli([cwdLink, 'app.css', '--json'], {
+          cwd: realRepo,
+          rules: CSS_TEST_RULES,
+        });
+        assert.equal(res.exitCode, 0);
+        assert.equal(res.data?.totalFindings, 1);
+        assert.equal(res.data?.scannedFileCount, 1);
+        assert.equal(res.data?.guides[0]?.rules[0]?.findings[0]?.file, 'app.css');
+      });
+    });
+
+    it('counts canonical files once across directory and file symlink aliases with --max-files', async () => {
+      await withTempDir(async (workspace) => {
+        const realRepo = join(workspace, 'real-repo');
+        const linkRepo = join(workspace, 'link-repo');
+        await mkdir(join(realRepo, 'src'), { recursive: true });
+        await writeFile(join(realRepo, 'src', 'a.css'), '.legacy-hit { color: red; }\n', 'utf8');
+        await writeFile(join(realRepo, 'src', 'b.css'), '.legacy-hit { color: blue; }\n', 'utf8');
+        await writeFile(join(realRepo, 'src', 'a.test.css'), '.legacy-hit { color: green; }\n', 'utf8');
+        await symlink(join(realRepo, 'src', 'a.css'), join(realRepo, 'src', 'alias.css'));
+        await symlink(join(realRepo, 'src', 'a.test.css'), join(realRepo, 'src', 'alias.test.css'));
+        await symlink(realRepo, linkRepo);
+
+        // Directory symlink alias + explicit file symlink alias share canonical path counts
+        const resAliasFile = await runLegacyScanCli(
+          [linkRepo, 'src/alias.css', '--max-files', '1', '--json'],
+          { cwd: realRepo, rules: CSS_TEST_RULES },
+        );
+        assert.equal(resAliasFile.exitCode, 0);
+        assert.equal(resAliasFile.data?.scannedFileCount, 1);
+        assert.equal(resAliasFile.data?.eligibleFileCount, 2);
+        assert.equal(resAliasFile.data?.truncatedByMaxFiles, true);
+
+        // Directory symlink alias + real subdirectory share one --max-files budget
+        const resAliasSubdir = await runLegacyScanCli(
+          [linkRepo, join(realRepo, 'src'), '--max-files', '1', '--json'],
+          { cwd: realRepo, rules: CSS_TEST_RULES },
+        );
+        assert.equal(resAliasSubdir.exitCode, 0);
+        assert.equal(resAliasSubdir.data?.scannedFileCount, 1);
+        assert.equal(resAliasSubdir.data?.eligibleFileCount, 2);
+        assert.equal(resAliasSubdir.data?.truncatedByMaxFiles, true);
+
+        // Explicit test-file symlink alias removes its target from skippedDocsAndTestsCount
+        const resExplicitTestAlias = await runLegacyScanCli(
+          ['.', 'src/alias.test.css', '--json'],
+          { cwd: realRepo, rules: CSS_TEST_RULES },
+        );
+        assert.equal(resExplicitTestAlias.exitCode, 0);
+        assert.equal(resExplicitTestAlias.data?.scannedFileCount, 3);
+        assert.ok(resExplicitTestAlias.data && !('skippedDocsAndTestsCount' in resExplicitTestAlias.data));
       });
     });
   });

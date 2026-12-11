@@ -95,7 +95,7 @@ Commands:
     -c, --category <slug>   Filter by category slug (comma-separated or repeated)
     --categories            List category slugs with guide counts
   retrieve <ids>            Retrieve use case(s) by ID(s), comma-separated
-  legacy-scan [path] [options]  Analyze codebase for legacy web platform patterns
+  legacy-scan [paths...] [options]  Analyze codebase for legacy web platform patterns
   set-allow-origin-trials   Opt in to experimental Origin Trial guidance
   set-allow-volatile-features Opt in to volatile feature guidance
   install [options]         Install the modern-web-guidance skill
@@ -365,7 +365,7 @@ async function main() {
       console.error("Install failed:", result.error);
       process.exit(1);
     }
-    process.exit(result.status ?? 0);
+    process.exit(result.status ?? 1);
   } else if (command === "update") {
     const startTime = Date.now();
     const skills = getOurCLIAdjacentSkillIDs();
@@ -378,7 +378,9 @@ async function main() {
     await getLogger().logToolCommand(Date.now() - startTime, success, CommandType.UPDATE);
     if (result.error) {
       console.error("Update failed:", result.error);
+      process.exit(1);
     }
+    process.exit(result.status ?? 1);
   } else if (command === "set-baseline") {
     const normalized = normalizeBaselineTarget(arg);
     if (!normalized) {
@@ -408,7 +410,9 @@ async function main() {
     await getLogger().logToolCommand(Date.now() - startTime, success, CommandType.UNINSTALL);
     if (result.error) {
       console.error("Uninstall failed:", result.error);
+      process.exit(1);
     }
+    process.exit(result.status ?? 1);
   } else {
     console.error(`Unknown command: ${command}`);
     printUsage();

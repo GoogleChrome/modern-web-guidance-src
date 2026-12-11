@@ -1,17 +1,23 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { chmod, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import test from 'node:test';
+import { promisify } from 'node:util';
 import { SyntaxKind } from 'ts-morph';
 import type { RuleMatcher, ScanRule } from '../schema.ts';
 import {
   DEFAULT_MAX_FILES,
+  isPathWithinRoot,
   resolveMaxFiles,
   scanFiles,
   scanRepoFiles,
+  type MultiRootScanState,
   type RepoScanStats,
 } from './index.ts';
+
+const execFileAsync = promisify(execFile);
 
 function makeTestRule(id: string, guideId: string, matcher: RuleMatcher): ScanRule {
   return {
@@ -157,6 +163,61 @@ void test('scanRepoFiles: batched streaming, Project rotation, maxFiles, package
       assert.equal(fullStats.scannedFileCount, 4);
       assert.equal(fullStats.eligibleFileCount, 4);
       assert.equal(fullStats.truncatedByMaxFiles, false);
+    });
+  });
+
+  await t.test('shares maxFiles and file sets across roots through multiRoot state', async () => {
+    await withTempRepo('multi-root-', async (tempDir) => {
+      await mkdir(join(tempDir, 'src'), { recursive: true });
+      for (const name of ['a.ts', 'b.ts', 'c.ts']) {
+        await writeFile(join(tempDir, 'src', name), 'legacyTarget();\n');
+      }
+      await writeFile(join(tempDir, 'src', 'd.test.ts'), 'legacyTarget();\n');
+      const rule = makeCallRule('test/multi-root', 'legacyTarget');
+      const multiRoot = { scanned: new Set<string>(), eligible: new Set<string>(), skippedDocsAndTests: new Set<string>() };
+
+      const first = await scanRepoFiles(tempDir, [rule], { maxFiles: 2, multiRoot });
+      assert.deepEqual(first.map((f) => f.file), ['src/a.ts', 'src/b.ts']);
+
+      const stats: RepoScanStats = {};
+      const second = await scanRepoFiles(join(tempDir, 'src'), [rule], { maxFiles: 2, multiRoot, stats });
+      assert.deepEqual(second.map((f) => f.file), ['a.ts', 'b.ts'], 'rescans seen files but spends no budget on new ones');
+      assert.equal(stats.scannedFileCount, 0);
+
+      assert.deepEqual([...multiRoot.scanned].sort(), [join(tempDir, 'src', 'a.ts'), join(tempDir, 'src', 'b.ts')]);
+      assert.equal(multiRoot.eligible.size, 3);
+      assert.deepEqual([...multiRoot.skippedDocsAndTests], [join(tempDir, 'src', 'd.test.ts')]);
+    });
+  });
+
+  await t.test('deduplicates multiRoot parseErrors and skippedUnsupported across overlapping roots', async () => {
+    await withTempRepo('multi-root-diag-', async (tempDir) => {
+      await mkdir(join(tempDir, 'src'), { recursive: true });
+      await writeFile(join(tempDir, 'src', 'broken.css'), '.hit {\n' + '{\n'.repeat(3000));
+      await writeFile(join(tempDir, 'src', 'ok.css'), '.hit { color: red; }\n');
+      await writeFile(join(tempDir, 'src', 'view.phtml'), '<p>hi</p>\n');
+      const cssRule = makeTestRule('test/multi-root-css', 'css-guide', {
+        kind: 'css',
+        fastTokens: ['.hit'],
+        matchRule: (r) => (r.selectorText === '.hit' ? { message: 'css hit' } : null),
+      });
+      const multiRoot: MultiRootScanState = {
+        scanned: new Set(),
+        eligible: new Set(),
+        skippedDocsAndTests: new Set(),
+        parseErrors: new Set(),
+        skippedUnsupported: new Map(),
+      };
+
+      const first = await scanRepoFiles(tempDir, [cssRule], { multiRoot });
+      const second = await scanRepoFiles(join(tempDir, 'src'), [cssRule], { multiRoot });
+      assert.deepEqual(first.map((f) => f.file), ['src/ok.css']);
+      assert.deepEqual(second.map((f) => f.file), ['ok.css']);
+      assert.deepEqual([...(multiRoot.parseErrors ?? [])], [join(tempDir, 'src', 'broken.css')]);
+      assert.deepEqual(
+        [...(multiRoot.skippedUnsupported?.entries() ?? [])],
+        [[join(tempDir, 'src', 'view.phtml'), '.phtml']],
+      );
     });
   });
 
@@ -331,6 +392,245 @@ void test('scanRepoFiles: batched streaming, Project rotation, maxFiles, package
       assert.deepEqual(repoFindings.map((f) => f.file), ['src/Valid.vue']);
       assert.equal(repoStats.scannedFileCount, 1);
       assert.equal(repoStats.eligibleFileCount, 1);
+    });
+  });
+  await t.test('counts unsupported web format files by sorted extension in scanRepoFiles and scanFiles while respecting directory/path filters and maxFiles', async () => {
+    const domRule = makeTestRule('unsupported/dom', 'dom-guide', {
+      kind: 'dom',
+      selector: 'legacy-el',
+      fastTokens: ['legacy-el'],
+      matchElement: () => ({ message: 'dom' }),
+    });
+
+    const inMemoryStats: RepoScanStats = {};
+    scanFiles(
+      new Map([
+        ['views/card.phtml', '<p>hi</p>'],
+        ['views/nav.twig', '<nav></nav>'],
+        ['views/modal.hbs', '<div></div>'],
+        ['views/page.sass', 'body\n  color: red'],
+        ['views/slide.pug', 'p hi'],
+        ['views/dup.phtml', '<p>dup</p>'],
+        ['node_modules/pkg/ignored.twig', '<p></p>'],
+        ['vendor/lib/ignored.hbs', '<p></p>'],
+        ['.hidden/ignored.phtml', '<p></p>'],
+        ['docs/sample.twig', '<p></p>'],
+        ['tests/spec.phtml', '<p></p>'],
+        ['src/button.test.hbs', '<p></p>'],
+        ['README.md', '# readme'],
+        ['logo.png', 'png'],
+        ['data.json', '{}'],
+        ['config.yaml', 'a: 1'],
+        ['package.lock', '{}'],
+      ]),
+      [domRule],
+      { stats: inMemoryStats },
+    );
+    assert.deepEqual(inMemoryStats.skippedUnsupportedFiles, {
+      '.hbs': 1,
+      '.phtml': 2,
+      '.pug': 1,
+      '.sass': 1,
+      '.twig': 1,
+    });
+    assert.deepEqual(Object.keys(inMemoryStats.skippedUnsupportedFiles ?? {}), [
+      '.hbs',
+      '.phtml',
+      '.pug',
+      '.sass',
+      '.twig',
+    ]);
+    assert.equal(inMemoryStats.scannedFileCount, 0);
+
+    await withTempRepo('unsupported-repo-', async (tempDir) => {
+      for (const dir of ['views', 'node_modules/pkg', 'vendor/lib', '.git/hooks', 'dist', 'docs', 'tests']) {
+        await mkdir(join(tempDir, dir), { recursive: true });
+      }
+      await writeFile(join(tempDir, 'views', 'a.html'), '<legacy-el></legacy-el>');
+      await writeFile(join(tempDir, 'views', 'b.html'), '<legacy-el></legacy-el>');
+      await writeFile(join(tempDir, 'views', 'c.html'), '<legacy-el></legacy-el>');
+      await writeFile(join(tempDir, 'views', 'one.phtml'), '<p>1</p>');
+      await writeFile(join(tempDir, 'views', 'two.PHTML'), '<p>2</p>');
+      await writeFile(join(tempDir, 'views', 'three.twig'), '<p>3</p>');
+      await writeFile(join(tempDir, 'views', 'four.hbs'), '<p>4</p>');
+      await writeFile(join(tempDir, 'views', 'five.sass'), 'body\n  color: red');
+      await writeFile(join(tempDir, 'views', 'six.pug'), 'p hi');
+      await writeFile(join(tempDir, 'node_modules', 'pkg', 'ignored.twig'), '<p></p>');
+      await writeFile(join(tempDir, 'vendor', 'lib', 'ignored.hbs'), '<p></p>');
+      await writeFile(join(tempDir, '.git', 'hooks', 'ignored.phtml'), '<p></p>');
+      await writeFile(join(tempDir, 'dist', 'ignored.pug'), 'p hi');
+      await writeFile(join(tempDir, 'docs', 'guide.twig'), '<p></p>');
+      await writeFile(join(tempDir, 'tests', 'view.phtml'), '<p></p>');
+      await writeFile(join(tempDir, 'views', 'card.test.hbs'), '<p></p>');
+      await writeFile(join(tempDir, 'README.md'), '# ignore');
+      await writeFile(join(tempDir, 'logo.png'), 'png');
+      await writeFile(join(tempDir, 'data.json'), '{}');
+      await writeFile(join(tempDir, 'config.yaml'), 'a: 1');
+      await writeFile(join(tempDir, 'bun.lock'), '{}');
+
+      const cappedStats: RepoScanStats = {};
+      const cappedFindings = await scanRepoFiles(tempDir, [domRule], { maxFiles: 1, stats: cappedStats });
+      assert.equal(cappedFindings.length, 1);
+      assert.equal(cappedStats.truncatedByMaxFiles, true);
+      assert.deepEqual(cappedStats.skippedUnsupportedFiles, {
+        '.hbs': 1,
+        '.phtml': 2,
+        '.pug': 1,
+        '.sass': 1,
+        '.twig': 1,
+      });
+
+      const includedDocsStats: RepoScanStats = {};
+      await scanRepoFiles(tempDir, [domRule], { includeDocsAndTests: true, stats: includedDocsStats });
+      assert.deepEqual(includedDocsStats.skippedUnsupportedFiles, {
+        '.hbs': 2,
+        '.phtml': 3,
+        '.pug': 1,
+        '.sass': 1,
+        '.twig': 2,
+      });
+    });
+  });
+
+  await t.test('isPathWithinRoot enforces directory boundaries without prefix or dot-dot bypasses', () => {
+    const repo = resolve('/repo');
+    assert.equal(isPathWithinRoot(repo, repo), true);
+    assert.equal(isPathWithinRoot(resolve(repo, 'src/app.ts'), repo), true);
+    assert.equal(isPathWithinRoot(resolve(repo, '..foo.ts'), repo), true);
+    assert.equal(isPathWithinRoot(resolve('/repo-other/app.ts'), repo), false);
+    assert.equal(isPathWithinRoot(resolve('/etc/passwd'), repo), false);
+    assert.equal(isPathWithinRoot(resolve(repo, '..'), repo), false);
+    assert.equal(isPathWithinRoot(resolve('/repo/a'), resolve('/')), true);
+    assert.equal(isPathWithinRoot('/repo', '/repo/'), true);
+    assert.equal(isPathWithinRoot('/repo/../etc/passwd', '/repo'), false);
+  });
+
+  await t.test('git mode skips tracked symlinks, untracked symlinks, and external directory symlinks', async () => {
+    await withTempRepo('git-symlinks-root-', async (workspace) => {
+      const outsideDir = join(workspace, 'outside');
+      const repoDir = join(workspace, 'repo');
+      await mkdir(join(outsideDir, 'nested'), { recursive: true });
+      await mkdir(join(repoDir, 'src'), { recursive: true });
+
+      await writeFile(join(outsideDir, 'secret.ts'), 'legacyTarget("outside");\n');
+      await writeFile(join(outsideDir, 'nested', 'deep.ts'), 'legacyTarget("deep-outside");\n');
+      await writeFile(join(repoDir, 'src', 'real.ts'), 'legacyTarget("real");\n');
+      await writeFile(join(repoDir, 'src', 'exec.ts'), 'legacyTarget("exec");\n');
+      await chmod(join(repoDir, 'src', 'exec.ts'), 0o755);
+      await writeFile(join(repoDir, 'src', 'untracked.ts'), 'legacyTarget("untracked");\n');
+      await writeFile(join(repoDir, '.gitignore'), 'ignored.ts\n');
+      await writeFile(join(repoDir, 'ignored.ts'), 'legacyTarget("ignored");\n');
+
+      // Tracked symlinks (mode 120000) to outside and inside files
+      await symlink(join(outsideDir, 'secret.ts'), join(repoDir, 'src', 'tracked-outside-link.ts'));
+      await symlink(join(repoDir, 'src', 'real.ts'), join(repoDir, 'src', 'tracked-inside-link.ts'));
+      // Untracked symlinks to outside file and outside directory
+      await symlink(join(outsideDir, 'secret.ts'), join(repoDir, 'src', 'untracked-outside-link.ts'));
+      await symlink(outsideDir, join(repoDir, 'linked-outside-dir'));
+
+      await execFileAsync('git', ['init'], { cwd: repoDir });
+      await execFileAsync(
+        'git',
+        ['add', '.gitignore', 'src/real.ts', 'src/exec.ts', 'src/tracked-outside-link.ts', 'src/tracked-inside-link.ts'],
+        { cwd: repoDir },
+      );
+      await execFileAsync(
+        'git',
+        ['update-index', '--add', '--cacheinfo', '160000,e69de29bb2d1d6434b8b29ae775ad8c2e48c5391,src/submod'],
+        { cwd: repoDir },
+      );
+
+      const rule = makeCallRule('test/git-symlinks', 'legacyTarget');
+      const stats: RepoScanStats = {};
+      const findings = await scanRepoFiles(repoDir, [rule], { stats });
+
+      assert.deepEqual(
+        findings.map((f) => f.file).sort(),
+        ['src/exec.ts', 'src/real.ts', 'src/untracked.ts'],
+      );
+      assert.equal(stats.scannedFileCount, 3);
+      assert.equal(stats.eligibleFileCount, 3);
+
+      // Repo with only untracked files must still enumerate them cleanly
+      const untrackedOnlyDir = join(workspace, 'untracked-only');
+      await mkdir(untrackedOnlyDir, { recursive: true });
+      await execFileAsync('git', ['init'], { cwd: untrackedOnlyDir });
+      await writeFile(join(untrackedOnlyDir, 'only.ts'), 'legacyTarget("only");\n');
+      const untrackedFindings = await scanRepoFiles(untrackedOnlyDir, [rule]);
+      assert.deepEqual(untrackedFindings.map((f) => f.file), ['only.ts']);
+
+      // Repo with only a tracked symlink + excluded file must NOT fall back to directory walk
+      const symlinkOnlyDir = join(workspace, 'symlink-only');
+      await mkdir(symlinkOnlyDir, { recursive: true });
+      await execFileAsync('git', ['init'], { cwd: symlinkOnlyDir });
+      await writeFile(join(symlinkOnlyDir, '.git', 'info', 'exclude'), 'ignored.ts\n');
+      await writeFile(join(symlinkOnlyDir, 'ignored.ts'), 'legacyTarget("ignored");\n');
+      await symlink(join(outsideDir, 'secret.ts'), join(symlinkOnlyDir, 'link.ts'));
+      await execFileAsync('git', ['add', 'link.ts'], { cwd: symlinkOnlyDir });
+      const symlinkOnlyFindings = await scanRepoFiles(symlinkOnlyDir, [rule]);
+      assert.deepEqual(symlinkOnlyFindings, []);
+    });
+  });
+
+  await t.test('non-git walk skips internal/external file and directory symlinks and circular symlink loops', async () => {
+    await withTempRepo('nongit-symlinks-root-', async (workspace) => {
+      const outsideDir = join(workspace, 'outside');
+      const rootDir = join(workspace, 'scan-root');
+      await mkdir(outsideDir, { recursive: true });
+      await mkdir(join(rootDir, 'src'), { recursive: true });
+
+      await writeFile(join(outsideDir, 'secret.ts'), 'legacyTarget("outside");\n');
+      await writeFile(join(rootDir, 'src', 'app.ts'), 'legacyTarget("inside");\n');
+
+      // File symlinks (outside & inside)
+      await symlink(join(outsideDir, 'secret.ts'), join(rootDir, 'src', 'outside-file-link.ts'));
+      await symlink(join(rootDir, 'src', 'app.ts'), join(rootDir, 'src', 'inside-file-link.ts'));
+      // Directory symlinks (outside, inside, and circular self-loop)
+      await symlink(outsideDir, join(rootDir, 'outside-dir-link'));
+      await symlink(join(rootDir, 'src'), join(rootDir, 'inside-dir-link'));
+      await symlink(rootDir, join(rootDir, 'src', 'loop-to-root'));
+
+      const rule = makeCallRule('test/nongit-symlinks', 'legacyTarget');
+      const stats: RepoScanStats = {};
+      const findings = await scanRepoFiles(rootDir, [rule], { stats });
+
+      assert.deepEqual(findings.map((f) => f.file), ['src/app.ts']);
+      assert.equal(stats.scannedFileCount, 1);
+      assert.equal(stats.eligibleFileCount, 1);
+    });
+  });
+
+  await t.test('deduplicates multiRoot state across a symlinked root and its canonical real path', async () => {
+    await withTempRepo('multi-root-symlink-', async (workspace) => {
+      const realWorkspace = await realpath(workspace);
+      const realRepo = join(realWorkspace, 'real-repo');
+      const linkRepo = join(realWorkspace, 'link-repo');
+      await mkdir(join(realRepo, 'src'), { recursive: true });
+      await writeFile(join(realRepo, 'src', 'a.ts'), 'legacyTarget("a");\n');
+      await writeFile(join(realRepo, 'src', 'b.ts'), 'legacyTarget("b");\n');
+      await writeFile(join(realRepo, 'src', 'c.test.ts'), 'legacyTarget("c");\n');
+      await symlink(realRepo, linkRepo);
+
+      const rule = makeCallRule('test/multi-root-symlink', 'legacyTarget');
+      const multiRoot = {
+        scanned: new Set<string>(),
+        eligible: new Set<string>(),
+        skippedDocsAndTests: new Set<string>(),
+      };
+
+      const first = await scanRepoFiles(linkRepo, [rule], { maxFiles: 1, multiRoot });
+      assert.deepEqual(first.map((f) => f.file), ['src/a.ts']);
+
+      const stats: RepoScanStats = {};
+      const second = await scanRepoFiles(join(realRepo, 'src'), [rule], { maxFiles: 1, multiRoot, stats });
+      assert.deepEqual(second.map((f) => f.file), ['a.ts']);
+      assert.equal(stats.scannedFileCount, 0);
+      assert.deepEqual([...multiRoot.scanned], [join(realRepo, 'src', 'a.ts')]);
+      assert.deepEqual([...multiRoot.eligible].sort(), [
+        join(realRepo, 'src', 'a.ts'),
+        join(realRepo, 'src', 'b.ts'),
+      ]);
+      assert.deepEqual([...multiRoot.skippedDocsAndTests], [join(realRepo, 'src', 'c.test.ts')]);
     });
   });
 });

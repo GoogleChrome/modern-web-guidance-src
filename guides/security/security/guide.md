@@ -62,6 +62,8 @@ Before attempting to deploy global security policies, focus on code-level hygien
 - **DO**: Deliver resources over HTTPS to protect against both passive and active network attackers.
 - **DO**: Serve a header like `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload` to force HTTPS whenever possible.
 - **TIP**: In production rollout, start with a short `max-age` (e.g., 300 seconds) and incrementally increase to 1 year. A misconfigured HSTS with a long max-age can render the site permanently inaccessible until the cache expires in every browser that saw it.
+- **DO**: Enable TLS 1.3 with hybrid post-quantum key exchange (`X25519MLKEM768` preferred first) across both edge/CDN and origin (including edge-to-origin links) on modern TLS stacks (such as OpenSSL 3.5+, BoringSSL, or Go 1.24+), and remove hardcoded legacy curve pins (such as `ssl_ecdh_curve` or `CurvePreferences` restricted to `P-256`/`X25519`) that override modern defaults. Use `P-384` as the classical fallback on controlled edge-to-origin links or where policy restricts 256-bit curves; on public endpoints, keep standard classical fallback curves behind `X25519MLKEM768` to avoid extra HelloRetryRequest round-trips or breaking older clients.
+- **DO**: Automate TLS certificate renewal (for example, via ACME) so certificates can rotate rapidly as Web PKI transitions to post-quantum certificates.
 
 ### 1.2 Avoid Dangerous DOM Sinks
 - **DO**: Prefer `textContent` or `innerText` over `innerHTML` when setting text content.
@@ -89,6 +91,7 @@ Ensure session and application cookies are configured securely by default, wheth
 - **DO**: Set `HttpOnly` (`httpOnly: true`) on session and authentication cookies so they cannot be read by injected client-side scripts, and explicitly set `SameSite=Lax` (`sameSite: 'lax'`) for standard first-party cookies.
 - **DO**: If your application will be embedded as an iframe in third-party contexts, use `SameSite=None; Secure; Partitioned`.
 - **DO NOT**: Rely on unpartitioned `SameSite=None` — these are being systematically blocked for tracking prevention.
+- **DO**: For tamper-proof session cookies, use opaque random session IDs or server-side symmetric authentication/encryption (`HMAC-SHA256` or `AES-GCM`) — which are already post-quantum safe and compact — rather than asymmetrically signed cookies or JWTs (which rely on quantum-vulnerable classical algorithms or approach/exceed RFC 6265's 4,096-byte cookie limit with Base64url-encoded post-quantum signatures).
 
 ```http
 Set-Cookie: __Host-session_id=value; SameSite=Lax; HttpOnly; Secure; Path=/
