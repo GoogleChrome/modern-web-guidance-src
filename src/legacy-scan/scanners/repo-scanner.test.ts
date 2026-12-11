@@ -13,6 +13,7 @@ import {
   resolveMaxFiles,
   scanFiles,
   scanRepoFiles,
+  type MultiRootScanState,
   type RepoScanStats,
 } from './index.ts';
 
@@ -189,6 +190,37 @@ void test('scanRepoFiles: batched streaming, Project rotation, maxFiles, package
     });
   });
 
+  await t.test('deduplicates multiRoot parseErrors and skippedUnsupported across overlapping roots', async () => {
+    await withTempRepo('multi-root-diag-', async (tempDir) => {
+      await mkdir(join(tempDir, 'src'), { recursive: true });
+      await writeFile(join(tempDir, 'src', 'broken.css'), '.hit {\n' + '{\n'.repeat(3000));
+      await writeFile(join(tempDir, 'src', 'ok.css'), '.hit { color: red; }\n');
+      await writeFile(join(tempDir, 'src', 'view.phtml'), '<p>hi</p>\n');
+      const cssRule = makeTestRule('test/multi-root-css', 'css-guide', {
+        kind: 'css',
+        fastTokens: ['.hit'],
+        matchRule: (r) => (r.selectorText === '.hit' ? { message: 'css hit' } : null),
+      });
+      const multiRoot: MultiRootScanState = {
+        scanned: new Set(),
+        eligible: new Set(),
+        skippedDocsAndTests: new Set(),
+        parseErrors: new Set(),
+        skippedUnsupported: new Map(),
+      };
+
+      const first = await scanRepoFiles(tempDir, [cssRule], { multiRoot });
+      const second = await scanRepoFiles(join(tempDir, 'src'), [cssRule], { multiRoot });
+      assert.deepEqual(first.map((f) => f.file), ['src/ok.css']);
+      assert.deepEqual(second.map((f) => f.file), ['ok.css']);
+      assert.deepEqual([...(multiRoot.parseErrors ?? [])], [join(tempDir, 'src', 'broken.css')]);
+      assert.deepEqual(
+        [...(multiRoot.skippedUnsupported?.entries() ?? [])],
+        [[join(tempDir, 'src', 'view.phtml'), '.phtml']],
+      );
+    });
+  });
+
   await t.test('prioritizes package.json ahead of alphabetical source files under cap', async () => {
     await withTempRepo('pkg-priority-', async (tempDir) => {
       await mkdir(join(tempDir, 'a-src'), { recursive: true });
@@ -360,6 +392,103 @@ void test('scanRepoFiles: batched streaming, Project rotation, maxFiles, package
       assert.deepEqual(repoFindings.map((f) => f.file), ['src/Valid.vue']);
       assert.equal(repoStats.scannedFileCount, 1);
       assert.equal(repoStats.eligibleFileCount, 1);
+    });
+  });
+  await t.test('counts unsupported web format files by sorted extension in scanRepoFiles and scanFiles while respecting directory/path filters and maxFiles', async () => {
+    const domRule = makeTestRule('unsupported/dom', 'dom-guide', {
+      kind: 'dom',
+      selector: 'legacy-el',
+      fastTokens: ['legacy-el'],
+      matchElement: () => ({ message: 'dom' }),
+    });
+
+    const inMemoryStats: RepoScanStats = {};
+    scanFiles(
+      new Map([
+        ['views/card.phtml', '<p>hi</p>'],
+        ['views/nav.twig', '<nav></nav>'],
+        ['views/modal.hbs', '<div></div>'],
+        ['views/page.sass', 'body\n  color: red'],
+        ['views/slide.pug', 'p hi'],
+        ['views/dup.phtml', '<p>dup</p>'],
+        ['node_modules/pkg/ignored.twig', '<p></p>'],
+        ['vendor/lib/ignored.hbs', '<p></p>'],
+        ['.hidden/ignored.phtml', '<p></p>'],
+        ['docs/sample.twig', '<p></p>'],
+        ['tests/spec.phtml', '<p></p>'],
+        ['src/button.test.hbs', '<p></p>'],
+        ['README.md', '# readme'],
+        ['logo.png', 'png'],
+        ['data.json', '{}'],
+        ['config.yaml', 'a: 1'],
+        ['package.lock', '{}'],
+      ]),
+      [domRule],
+      { stats: inMemoryStats },
+    );
+    assert.deepEqual(inMemoryStats.skippedUnsupportedFiles, {
+      '.hbs': 1,
+      '.phtml': 2,
+      '.pug': 1,
+      '.sass': 1,
+      '.twig': 1,
+    });
+    assert.deepEqual(Object.keys(inMemoryStats.skippedUnsupportedFiles ?? {}), [
+      '.hbs',
+      '.phtml',
+      '.pug',
+      '.sass',
+      '.twig',
+    ]);
+    assert.equal(inMemoryStats.scannedFileCount, 0);
+
+    await withTempRepo('unsupported-repo-', async (tempDir) => {
+      for (const dir of ['views', 'node_modules/pkg', 'vendor/lib', '.git/hooks', 'dist', 'docs', 'tests']) {
+        await mkdir(join(tempDir, dir), { recursive: true });
+      }
+      await writeFile(join(tempDir, 'views', 'a.html'), '<legacy-el></legacy-el>');
+      await writeFile(join(tempDir, 'views', 'b.html'), '<legacy-el></legacy-el>');
+      await writeFile(join(tempDir, 'views', 'c.html'), '<legacy-el></legacy-el>');
+      await writeFile(join(tempDir, 'views', 'one.phtml'), '<p>1</p>');
+      await writeFile(join(tempDir, 'views', 'two.PHTML'), '<p>2</p>');
+      await writeFile(join(tempDir, 'views', 'three.twig'), '<p>3</p>');
+      await writeFile(join(tempDir, 'views', 'four.hbs'), '<p>4</p>');
+      await writeFile(join(tempDir, 'views', 'five.sass'), 'body\n  color: red');
+      await writeFile(join(tempDir, 'views', 'six.pug'), 'p hi');
+      await writeFile(join(tempDir, 'node_modules', 'pkg', 'ignored.twig'), '<p></p>');
+      await writeFile(join(tempDir, 'vendor', 'lib', 'ignored.hbs'), '<p></p>');
+      await writeFile(join(tempDir, '.git', 'hooks', 'ignored.phtml'), '<p></p>');
+      await writeFile(join(tempDir, 'dist', 'ignored.pug'), 'p hi');
+      await writeFile(join(tempDir, 'docs', 'guide.twig'), '<p></p>');
+      await writeFile(join(tempDir, 'tests', 'view.phtml'), '<p></p>');
+      await writeFile(join(tempDir, 'views', 'card.test.hbs'), '<p></p>');
+      await writeFile(join(tempDir, 'README.md'), '# ignore');
+      await writeFile(join(tempDir, 'logo.png'), 'png');
+      await writeFile(join(tempDir, 'data.json'), '{}');
+      await writeFile(join(tempDir, 'config.yaml'), 'a: 1');
+      await writeFile(join(tempDir, 'bun.lock'), '{}');
+
+      const cappedStats: RepoScanStats = {};
+      const cappedFindings = await scanRepoFiles(tempDir, [domRule], { maxFiles: 1, stats: cappedStats });
+      assert.equal(cappedFindings.length, 1);
+      assert.equal(cappedStats.truncatedByMaxFiles, true);
+      assert.deepEqual(cappedStats.skippedUnsupportedFiles, {
+        '.hbs': 1,
+        '.phtml': 2,
+        '.pug': 1,
+        '.sass': 1,
+        '.twig': 1,
+      });
+
+      const includedDocsStats: RepoScanStats = {};
+      await scanRepoFiles(tempDir, [domRule], { includeDocsAndTests: true, stats: includedDocsStats });
+      assert.deepEqual(includedDocsStats.skippedUnsupportedFiles, {
+        '.hbs': 2,
+        '.phtml': 3,
+        '.pug': 1,
+        '.sass': 1,
+        '.twig': 2,
+      });
     });
   });
 
