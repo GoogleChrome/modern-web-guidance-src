@@ -243,6 +243,12 @@
   "contrast-color": [
     "css"
   ],
+  "corner": [
+    "css"
+  ],
+  "corner-shape": [
+    "css"
+  ],
   "cors": [
     "security"
   ],
@@ -582,6 +588,9 @@
     "css"
   ],
   "ic": [
+    "css"
+  ],
+  "ident-function": [
     "css"
   ],
   "if": [
