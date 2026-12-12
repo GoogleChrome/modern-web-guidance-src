@@ -24,7 +24,7 @@ These enable built-in browser functionality, improve accessibility, and add mean
 
 ### Use the `<label>` element to label form fields for data entry
 
-To label an `<input>`, `<select>`, or `<textarea>`, use a `<label>`. Associate a label with an input by giving the label's `for` attribute the same value as the input's unique `id` (never point `for` at a `name` attribute or reuse duplicate IDs). Always include a stable, semantic `name` attribute on every control as well (including controlled JavaScript or React inputs), and do not rely on runtime-generated IDs (such as React `useId()`) as the sole identifier.
+Label every `<input>`, `<select>`, and `<textarea>` with a `<label>` whose `for` matches its unique `id` (not `name`), and keep a stable, semantic `name` on autofilled controls even in controlled JS frameworks or when `id` comes from `useId()`.
 
 ### Make the most of HTML attributes
 
@@ -38,7 +38,7 @@ Always use `type="email"` for email addresses and `type="tel"` for phone numbers
 <input type="tel" id="phone" name="phone" autocomplete="tel">
 ```
 
-Every `<input>`, `<select>`, and `<textarea>` element SHOULD have an appropriate `autocomplete` attribute, to improve accessibility and help users avoid re-entering data.
+Every personal, contact, and address control SHOULD use a standard WHATWG `autocomplete` token to improve accessibility and help users avoid re-entering data.
 
 ### Make buttons helpful
 
@@ -77,9 +77,9 @@ If your data model needs separate address lines, use one `<input>` per line with
 <input type="text" id="address-line2" name="address-line2" autocomplete="address-line2">
 ```
 
-### Help save users from accidentally missing data fields
+### Use standard `autocomplete` tokens for address fields
 
-Add the `required` attribute to mandatory fields, and use standard WHATWG `autocomplete` tokens for city (`address-level2`), state or region (`address-level1`), postal code (`postal-code`, using plain `type="text"` without `inputmode="numeric"` so alphanumeric postcodes work on mobile), and country (`country`). Avoid non-standard tokens such as `city`, `state`, or `zip`, and do not set `autocomplete="off"` on the user's own address forms or fields. When a page collects multiple addresses (such as shipping and billing, or sender and recipient), prefix tokens with `shipping`, `billing`, or `section-*` (for example, `shipping postal-code` and `billing postal-code`).
+Use standard WHATWG tokens—`address-level2` (city), `address-level1` (state/region), `postal-code` (plain `type="text"`, no `inputmode="numeric"`, so alphanumeric postcodes work), and `country` (ISO alpha-2) or `country-name` (full name)—not `city`, `state`, `zip`, or `autocomplete="off"`. For multiple addresses, prefix with `shipping`/`billing`, or with `section-*` for other parties (ordering `section-*` before `shipping`/`billing` if combined).
 
 ```html
 <label for="city">City</label>
@@ -91,7 +91,7 @@ Add the `required` attribute to mandatory fields, and use standard WHATWG `autoc
 <label for="postal-code">ZIP or postal code</label>
 <input type="text" id="postal-code" name="postal-code" autocomplete="postal-code">
 
-<!-- autocomplete="country" expects ISO 3166-1 alpha-2 codes (use country-name for full country names) -->
+<!-- country expects ISO 3166-1 alpha-2 values; use country-name for free-text/full names -->
 <label for="country">Country</label>
 <select id="country" name="country" autocomplete="country" required>
   <option value="">Select a country</option>
@@ -99,6 +99,10 @@ Add the `required` attribute to mandatory fields, and use standard WHATWG `autoc
   <option value="US">United States</option>
 </select>
 ```
+
+### Help save users from accidentally missing data fields
+
+Add `required` to mandatory fields (such as name, street address, city, and country). Leave state/region and postal code optional for international users, since not every country uses them.
 
 ### Fallback strategies
 
