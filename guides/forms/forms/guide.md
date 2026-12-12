@@ -9,18 +9,20 @@ description: Best practices for building accessible, secure, and user-friendly w
 
 ### Guidelines
 
-- **DO** use the `<form>` element to wrap interactive controls for data collection.
+- **DO** use `<form>` to wrap submittable controls (including forms inside modals, drawers, and single-page applications) so inputs keep form boundaries for autofill and password saving. Do not force `<form>` or submit buttons onto non-submittable UI controls such as theme switches or live calculators.
 - **DO** wrap search forms and filtering controls in a `<search>` element.
 - **DO** give `<form>` elements an accessible name via `aria-labelledby` (pointing to the form's heading) when a page has multiple forms.
 - **DO** use `method="POST"` for sensitive data and mutations; use `method="GET"` for idempotent requests (e.g., search).
 - **DO** specify the `action` attribute for the destination URL.
-- **DO** specify a `name` attribute for every form control to identify data on submission.
+- **DO** specify a unique, stable, semantic `name` attribute on every form control (including controlled JavaScript/React inputs using `value` and `onChange`) to identify submitted data and help browsers recognise fields reliably across page loads.
 - **DO** use semantic tags like `<button type="submit">`, `<textarea>`, `<select>`, and specific `<input>` types.
-- **DO** explicitly set `type="button"` on secondary or helper buttons so they don't default to type="submit".
-- **DO** use `<fieldset>` and `<legend>` (with `<legend>` as the first child) to group related controls. **DON'T** use `<fieldset>` for visual styling without a `<legend>`
+- **DO** explicitly set `type="button"` on secondary or helper buttons so they don't default to `type="submit"`.
+- **DO** use `<fieldset>` and `<legend>` (with `<legend>` as the first child) to group related controls. **DON'T** use `<fieldset>` for visual styling without a `<legend>`.
 - **DO** use actionable language on submit buttons (e.g., "Save changes").
 
 - **DON'T** nest `<form>` elements inside other `<form>` elements.
+- **DON'T** rely on `id` alone, use runtime-generated IDs (such as React `useId()` tokens like `:r0:` or UUIDs) without a stable `name`, or reuse the same `name` across distinct non-radio/checkbox controls (use indexed names such as `passengers[0].name` for repeating rows).
+- **DON'T** duplicate `id` attributes anywhere in the document.
 - **DON'T** use `GET` for sensitive data (it exposes data in history/logs).
 - **DON'T** use generic `<div>`, `<span>`, or `<a>` elements for form controls.
 - **DON'T** use `type="button"` for primary submission buttons.
@@ -65,18 +67,21 @@ description: Best practices for building accessible, secure, and user-friendly w
 
 ### Guidelines
 
-- **DO** always associate `<label>` with its input using `for` and `id`.
+- **DO** always associate every `<label>` with a single native labelable control using `for` matching a unique `id` (or by wrapping the control inside `<label>`). If using a generated `id` (such as React `useId()`) for `htmlFor`, still add a stable semantic `name` attribute on the control.
 - **DO** place `<label>` elements before text inputs, `<textarea>`, and `<select>` controls in the DOM and stack them visually above the control for faster scanning.
 - **DO** place `<label>` elements inline immediately after `<input type="checkbox">` and `<input type="radio">` controls for consistent alignment.
-- **DO** use visible labels and keep critical format instructions (e.g., `3-12 characters`) in the label or persistent helper text; do not rely on `placeholder` alone.
+- **DO** use visible `<label>` elements on standard form fields and keep critical format instructions (e.g., `3-12 characters`) in the label or persistent helper text; do not rely on `placeholder` alone.
+- **DO** provide a visually hidden `<label>` (`.visually-hidden`) or `aria-label` / `aria-labelledby` for compact controls (header search bars, chat composers, inline table cells, or composite sub-fields inside `<fieldset><legend>`).
 - **DO** ensure the vertical margin between a label and its input is less than the margin between form groups (**Gestalt Proximity Rule**).
 - **DO** set `aria-invalid="true"` on form controls that fail custom validation, and clear it once resolved.
-- **DO** use `aria-describedby` to link inputs with help text or error messages.
+- **DO** use `aria-describedby` to link inputs with help text or error messages, and ensure every `aria-labelledby` / `aria-describedby` ID exists in the document.
 - **DO** define the `lang` attribute on `<html>` for proper device translation.
 - **DO** use non-color visual cues (icons, text) to communicate state (don't rely on color alone).
 - **DO** indicate clearly which fields are required both visually in the label and programmatically with the `required` attribute.
 - **DO** use `aria-live` for dynamic error announcements.
-  
+
+- **DON'T** use `<label>` as a visual heading over custom `<button>` toggles, radio/checkbox groups, or non-labelable widgets. Use `<fieldset>` with `<legend>` for native option groups, or a heading/`<p>` linked with `aria-labelledby` for custom widget groups.
+- **DON'T** point `<label for="...">` at a control's `name` attribute, a missing `id`, or a non-labelable element such as a `<div>` or `<span>`.
 - **DON'T** use `aria-label` when a visible `<label>` can be used or override visible text with a mismatched `aria-label`.
 
 ### Code Example
@@ -108,20 +113,35 @@ description: Best practices for building accessible, secure, and user-friendly w
 
 ### Guidelines
 
-- **DO** use the `autocomplete` attribute to specify expected data (e.g., `email`, `tel`, `current-password`, `new-password`).
-- **DO** use `inputmode` to optimize on-screen keyboards (e.g., `inputmode="numeric"` for PINs).
+- **DO** add a valid WHATWG `autocomplete` token to every control collecting the user's own personal, contact, address, payment, or authentication data, including contact, application, booking, and account-opening forms (prefix with `shipping`, `billing`, or `section-*` for multiple addresses or parties). See {{ GUIDE_REF("autofill-address-form") }}, {{ GUIDE_REF("autofill-payment-form") }}, {{ GUIDE_REF("autofill-sign-in-form") }}, and {{ GUIDE_REF("autofill-sign-up-form") }}.
+- **DO** omit personal `autocomplete` tokens on staff/admin forms entering other people's records and on non-person fields (such as project or product names).
+- **DO** use `autocomplete="tel-national"` instead of `tel` when a local phone input sits beside a separate `tel-country-code` input or enforces a national-length `maxlength`.
+- **DO** use `inputmode="numeric"` only for strictly numeric inputs (PINs, credit cards, CVV, numeric OTPs, or US-only 5-digit ZIP codes); keep general international `postal-code` fields as plain `type="text"` without `inputmode="numeric"` so users can enter letters.
 - **DO** use `enterkeyhint` to set the Enter key label (e.g., `next`, `done`).
 - **DO** turn off text correction on fields that hold identifiers rather than prose: `autocorrect="off"` (plus `autocapitalize="none"` and `spellcheck="false"`) on usernames, emails, URLs, codes, and search inputs. Leave the defaults on for free-text fields like messages and comments.
 - **DO** use single-field inputs for complex numbers (credit cards, phones) to help autofill.
 - **DO** use a single `<input type="text" inputmode="numeric" autocomplete="one-time-code">` and the WebOTP API for SMS one-time passcode verification. See guide {{ GUIDE_REF("sms-otp-form") }}.
+- **DO** sync controlled framework state (React, Vue, etc.) from `input`/`change` events so page JavaScript does not clear or overwrite autofilled values.
 
+- **DON'T** leave `autocomplete=""` empty, set `autocomplete="off"` on `<form>` or the user's own data inputs (reserve `off` for custom comboboxes/typeaheads and third-party admin records), or invent non-standard values (`phone`, `zip`, `city`, `first-name`, or compound `username email`).
+- **DON'T** rely on setting a token in `id` or `name` (such as `name="email"` or `id="postal-code"`) as a substitute for the `autocomplete` attribute.
 - **DON'T** use `type="number"` for credit cards, ZIP codes, or one-time passcodes (causes UI scroll issues and removes leading zeros).
 - **DON'T** split a single value (such as a 6-digit OTP, phone number, or credit card) across multiple `<input>` boxes that auto-advance focus on keypress. Instead, use `type="text"` with `inputmode="numeric"` (`type=number` adds spinner buttons). If needed, styling can convey a similar UI. JS can set a `--value-length` CSS variable for higher fidelity styling that resembles these inputs, without their usability and accessibility issues.
 - **DON'T** block copy-and-paste (`paste` events) or disable `autocomplete` on passwords, verification codes, or other authentication fields.
 
+### Common Standard `autocomplete` Tokens
+
+| Category | Standard WHATWG Tokens | Common Mistakes to Avoid |
+| :--- | :--- | :--- |
+| **Identity & Contact** | `name`, `given-name`, `family-name`, `email`, `tel`, `tel-country-code`, `tel-national`, `organization` | `full-name`, `first-name`, `last-name`, `phone`, `mobile`, `company` |
+| **Address** | `street-address`, `address-line1`, `address-line2`, `address-level2` (city), `address-level1` (state/region), `postal-code`, `country` (optionally prefixed with `shipping`, `billing`, or `section-*`) | `address`, `city`, `state`, `zip`, `postcode`, `address-line-1` |
+| **Payment** | `cc-name`, `cc-number`, `cc-exp`, `cc-exp-month`, `cc-exp-year`, `cc-csc` | `card-number`, `expiry`, `cvv`, `cvc` |
+| **Authentication** | `username`, `current-password`, `new-password`, `one-time-code` | `password`, `username email`, `otp`, `off` |
+
 ### Code Example
 
 ```html
+<!-- US 5-digit ZIP only; omit inputmode="numeric" for international postal codes -->
 <label for="zip">ZIP Code:</label>
 <input type="text" id="zip" name="zip" autocomplete="postal-code" inputmode="numeric" pattern="\d{5}" enterkeyhint="next">
 
@@ -280,11 +300,12 @@ form.addEventListener('submit', (e) => {
 
 ### Guidelines
 
-- **DO** use `autocomplete="new-password"` for sign-up and `autocomplete="current-password"` for sign-in.
+- **DO** use `autocomplete="new-password"` for sign-up and password-change new passwords, and `autocomplete="current-password"` for sign-in and existing-password confirmation.
+- **DO** keep per-form password roles unambiguous: at most one `autocomplete="username"` (on the email field only when email is the sign-in identifier; otherwise use `username` on the username field and `email` on the email field), one `autocomplete="current-password"`, and two `autocomplete="new-password"` inputs per `<form>`. Apply password tokens only to password inputs (standard show/hide toggles that switch `type` on click are fine; never mask `cc-csc` with `type="password"`). Exceeding these limits or misapplying tokens can cause password managers to ignore `autocomplete` hints and fall back to heuristics.
 - **DO** allow pasting into password fields.
 - **DO** provide an accessible toggle `<button type="button">` with `aria-pressed` allowing users to unmask password input.
 - **DO** indicate exact amounts on pay buttons (e.g., "Pay $100").
-- **DO** use `autocomplete="cc-number"`, `cc-exp`, `cc-csc`.
+- **DO** use standard payment `autocomplete` tokens (`cc-name`, `cc-number`, `cc-exp` or `cc-exp-month`/`cc-exp-year`, `cc-csc`; see {{ GUIDE_REF("autofill-payment-form") }}).
 - **DO** use HTTPS for all pages.
 - **DO** implement cryptographically secure anti-CSRF tokens for mutating actions (POST/PUT/DELETE).
 - **DO** sanitize user input (e.g., via DOMPurify) before injecting it into the DOM to prevent XSS.
@@ -415,6 +436,6 @@ form.addEventListener('submit', (e) => {
   </ol>
 </nav>
 
-<button type="button" onclick="history.back()" enterkeyhint="previous">Previous</button>
+<button type="button" id="prev-step" enterkeyhint="previous">Previous</button>
 <button type="submit" enterkeyhint="next">Next</button>
 ```

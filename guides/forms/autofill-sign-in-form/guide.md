@@ -28,7 +28,7 @@ These enable built-in browser functionality, improve accessibility, and add mean
 
 ### Use the `<label>` element to label form fields for data entry
 
-To label an `<input>`, `<select>`, or `<textarea>`, use a `<label>`. Associate a label with an input by giving the label's `for` attribute the same value as the input's `id`.
+To label an `<input>`, `<select>`, or `<textarea>`, use a `<label>`. Associate a label with an input by giving the label's `for` attribute the same value as the input's unique `id` (never point `for` at a `name` attribute or reuse duplicate IDs). Always include a stable, semantic `name` attribute on every control as well (including controlled JavaScript or React inputs), and do not rely on runtime-generated IDs (such as React `useId()`) as the sole identifier.
 
 ### Make the most of HTML attributes
 
@@ -107,7 +107,12 @@ You can help browsers store data correctly and autofill inputs, so users don't h
 1.  The `autocomplete`, `name`, `id`, and `type` attributes help browsers understand the role of inputs in order to store data that can later be used for autofill. To allow data to be stored for autofill, modern browsers also require inputs to have a stable `name` or `id` value (not randomly generated on each page load or site deployment), and to be in a `<form>` element with a `submit` button.
 1.  The `autocomplete` attribute helps browsers correctly autofill inputs using stored data.
 
-For email inputs use `autocomplete="username"`, since `username` is recognized by password managers in modern browsers—even though you should use `type="email"` and you may want to use `id="email"` and `name="email"`. For password inputs, use the appropriate `autocomplete` value to help browsers differentiate between new and current passwords (`autocomplete="new-password"` and `autocomplete="current-password"` respectively).
+When email is the sign-in identifier, use `autocomplete="username"` on the email input, since `username` is recognized by password managers in modern browsers—even though you should use `type="email"` and you may want to use `id="email"` and `name="email"`. If the form also has a separate username field, use `autocomplete="username"` on the username input and `autocomplete="email"` on the email input. Always keep a stable semantic `name` attribute even if `id` is generated at runtime (such as with React `useId()`). For password inputs, use the appropriate `autocomplete` value to help browsers differentiate between new and current passwords (`autocomplete="new-password"` and `autocomplete="current-password"` respectively).
+
+Keep per-form password roles unambiguous so password managers do not ignore your `autocomplete` hints and fall back to heuristics:
+- Include at most one `autocomplete="username"`, one `autocomplete="current-password"`, and two `autocomplete="new-password"` controls per `<form>`.
+- Apply `current-password` and `new-password` only to password inputs (standard show/hide password toggles that switch `type` on click are fine).
+- Never combine tokens (such as `autocomplete="username email"`), leave `autocomplete=""` empty, or set `autocomplete="off"` on sign-in fields.
 
 ### Use autocomplete="current-password" for an existing password
 
@@ -115,8 +120,8 @@ MANDATORY: Use `autocomplete="current-password"` for the password input in a sig
 
 For a sign-in form:
 
-```
-<input type="password" autocomplete="current-password" id="current-password" …>
+```html
+<input type="password" autocomplete="current-password" id="current-password" name="current-password" required>
 ```
 
 ### Enable the browser to suggest a strong password
