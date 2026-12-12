@@ -47,6 +47,8 @@ Verify the assertion returned by the client:
 
 **Verify Account Ownership**: The verification endpoint MUST explicitly verify that the resulting authenticated credential ID returned by the client resolves to a stored credential record whose associated user ID strictly matches the active signed-in user (`storedCredential.passkeyUserId === req.user.id`). If a valid passkey of a _different_ user is returned, authentication MUST be rejected immediately.
 
+{{ INCLUDE("../passkeys/guide.md#explicit-origin-allowlist-verification") }}
+
 ## Client-Side Flow Deltas
 
 Applications choose from two reauthentication interfaces depending on the transaction UI:
