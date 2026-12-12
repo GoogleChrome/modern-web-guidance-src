@@ -20,6 +20,60 @@ export interface ScenarioCheck {
   browserErrors?: string;
 }
 
+export type CheckBucket = 'func' | 'mwg' | 'reg';
+export const CHECK_BUCKETS: readonly CheckBucket[] = ['func', 'mwg', 'reg'];
+
+export interface BucketStats {
+  passed: number;
+  total: number;
+  rate: number;
+}
+
+export type BucketSummary = Partial<Record<CheckBucket, BucketStats>>;
+
+export function classifyCheckBucket(message: string): CheckBucket | null {
+  const trimmed = message.trim();
+  if (/^\[func\]/i.test(trimmed)) return 'func';
+  if (/^\[mwg(?::[^\]]+)?\]/i.test(trimmed)) return 'mwg';
+  if (/^\[reg\]/i.test(trimmed)) return 'reg';
+  return null;
+}
+
+export function getGuideRecall(run: Pick<RunResult, 'expectedGuides' | 'guidesUsed'>): {
+  matched: string[];
+  missed: string[];
+  total: number;
+  ratio: number;
+  rate: number;
+} | null {
+  if (!run.expectedGuides || run.expectedGuides.length === 0) return null;
+  const used = new Set(run.guidesUsed || []);
+  const matched = run.expectedGuides.filter(g => used.has(g));
+  const missed = run.expectedGuides.filter(g => !used.has(g));
+  const total = run.expectedGuides.length;
+  const ratio = matched.length / total;
+  return { matched, missed, total, ratio, rate: Math.round(ratio * 100) };
+}
+
+function summarizeBuckets(counts: Record<CheckBucket, { passed: number; total: number }>): BucketSummary | undefined {
+  const summary: BucketSummary = {};
+  for (const key of CHECK_BUCKETS) {
+    const { passed, total } = counts[key];
+    if (total > 0) {
+      summary[key] = { passed, total, rate: Math.round((passed / total) * 100) };
+    }
+  }
+  return Object.keys(summary).length > 0 ? summary : undefined;
+}
+
+function createEmptyBucketCounts(): Record<CheckBucket, { passed: number; total: number }> {
+  return {
+    func: { passed: 0, total: 0 },
+    mwg: { passed: 0, total: 0 },
+    reg: { passed: 0, total: 0 },
+  };
+}
+
 export interface RunResult {
   runNumber: number;
   results: ScenarioCheck[];
@@ -28,6 +82,7 @@ export interface RunResult {
   fileReadGuides?: string[];
   guidanceToolsUsed?: string[];
   expectedToolPrefixes?: string[];
+  expectedGuides?: string[];
   guideName?: string;
   taskName?: string;
   /** Guide category (e.g. `security`); per-guide views group charts by it. */
@@ -59,6 +114,9 @@ export interface Metrics {
     totalGuidedRuns?: number;
     toolActivationRate?: number;
     toolActivationCount?: number;
+    multiGuideRecallRate?: number;
+    unguidedBuckets?: BucketSummary;
+    guidedBuckets?: BucketSummary;
 
     unguidedEarlyFailures?: number;
     unguidedEarlyFailureRate?: number;
@@ -73,6 +131,8 @@ export interface Metrics {
     runPassRates: number[];
     runsUsingGuide?: number;
     runsWithToolActivation?: number;
+    multiGuideRecallRate?: number;
+    buckets?: BucketSummary;
     runCount?: number;
     passedChecks: number;
     totalChecks: number;
@@ -134,6 +194,7 @@ export function calculateMetrics(allResults: Record<string, RunResult[]>, runsPe
 
     let earlyFailures = 0;
     const passRates: number[] = [];
+    const bucketCounts = createEmptyBucketCounts();
     for (const run of runs) {
       const checks = run.results;
       if (isEarlyFailureRun(checks)) {
@@ -147,6 +208,13 @@ export function calculateMetrics(allResults: Record<string, RunResult[]>, runsPe
       if (totalCount > 0) {
         passRates.push((passCount / totalCount) * 100);
       }
+      for (const check of checks) {
+        const bucket = classifyCheckBucket(check.message);
+        if (bucket) {
+          bucketCounts[bucket].total++;
+          if (check.passed) bucketCounts[bucket].passed++;
+        }
+      }
     }
     passRates.sort((a, b) => a - b);
 
@@ -157,8 +225,12 @@ export function calculateMetrics(allResults: Record<string, RunResult[]>, runsPe
         : passRates[mid]
     );
 
+    const buckets = summarizeBuckets(bucketCounts);
+
     let guideUsageCount = 0;
     let toolActivationCount = 0;
+    let recallSum = 0;
+    let recallRunCount = 0;
     const [, , runType] = name.split(' - ');
 
     if (runType === 'guided') {
@@ -166,10 +238,19 @@ export function calculateMetrics(allResults: Record<string, RunResult[]>, runsPe
         if (isEarlyFailureRun(run.results)) {
           return;
         }
-        const guidesUsed = run.guidesUsed || [];
-        const expectedGuide = run.guideName;
-        if (expectedGuide && guidesUsed.includes(expectedGuide)) {
-          guideUsageCount++;
+        const recall = getGuideRecall(run);
+        if (recall) {
+          if (recall.matched.length > 0) {
+            guideUsageCount++;
+          }
+          recallSum += recall.ratio;
+          recallRunCount++;
+        } else {
+          const guidesUsed = run.guidesUsed || [];
+          const expectedGuide = run.guideName;
+          if (expectedGuide && guidesUsed.includes(expectedGuide)) {
+            guideUsageCount++;
+          }
         }
 
         const toolsUsed = run.guidanceToolsUsed || [];
@@ -196,6 +277,8 @@ export function calculateMetrics(allResults: Record<string, RunResult[]>, runsPe
       runPassRates: passRates.map(r => Math.round(r)),
       runsUsingGuide: runType === 'guided' ? guideUsageCount : undefined,
       runsWithToolActivation: runType === 'guided' ? toolActivationCount : undefined,
+      ...(runType === 'guided' && recallRunCount > 0 ? { multiGuideRecallRate: Math.round((recallSum / recallRunCount) * 100) } : {}),
+      ...(buckets ? { buckets } : {}),
       runCount: runs.length,
       passedChecks,
       totalChecks,
@@ -225,6 +308,9 @@ export function calculateMetrics(allResults: Record<string, RunResult[]>, runsPe
     let totalTokens = 0;
     let cachedTokens = 0;
     let configsWithTokenData = 0;
+    let recallSum = 0;
+    let recallCount = 0;
+    const aggBuckets = createEmptyBucketCounts();
 
     for (const prefix of uniqueTasks) {
       const k = `${prefix} - ${runType}`;
@@ -239,6 +325,15 @@ export function calculateMetrics(allResults: Record<string, RunResult[]>, runsPe
         passed += stats.passedChecks;
         total += stats.totalChecks;
         medians.push(stats.medianPassRate);
+        if (stats.buckets) {
+          for (const b of CHECK_BUCKETS) {
+            const bStats = stats.buckets[b];
+            if (bStats) {
+              aggBuckets[b].passed += bStats.passed;
+              aggBuckets[b].total += bStats.total;
+            }
+          }
+        }
       }
       earlyFailures += stats.earlyFailures || 0;
       totalRuns += stats.runCount || 0;
@@ -254,6 +349,14 @@ export function calculateMetrics(allResults: Record<string, RunResult[]>, runsPe
         toolActivationCount += stats.runsWithToolActivation || 0;
         totalGuidedRuns += stats.runCount || 0;
         guidedEarlyFailures += stats.earlyFailures || 0;
+        for (const run of allResults[k] || []) {
+          if (isEarlyFailureRun(run.results)) continue;
+          const recall = getGuideRecall(run);
+          if (recall) {
+            recallSum += recall.ratio;
+            recallCount++;
+          }
+        }
       }
     }
 
@@ -265,6 +368,7 @@ export function calculateMetrics(allResults: Record<string, RunResult[]>, runsPe
         : sortedMedians[mid]);
 
     const completedGuidedRuns = totalGuidedRuns - guidedEarlyFailures;
+    const summaryBuckets = summarizeBuckets(aggBuckets);
 
     return {
       median: Math.round(median),
@@ -279,6 +383,8 @@ export function calculateMetrics(allResults: Record<string, RunResult[]>, runsPe
       earlyFailureRate: totalRuns ? Math.round((earlyFailures / totalRuns) * 100) : 0,
       toolActivationRate: completedGuidedRuns ? Math.round((toolActivationCount / completedGuidedRuns) * 100) : 0,
       guideUsageRate: completedGuidedRuns ? Math.round((guideUsageCount / completedGuidedRuns) * 100) : 0,
+      multiGuideRecallRate: recallCount > 0 ? Math.round((recallSum / recallCount) * 100) : undefined,
+      buckets: summaryBuckets,
       totalTokens: configsWithTokenData > 0 ? { total: totalTokens, cached: cachedTokens } : undefined
     };
   };
@@ -313,6 +419,9 @@ export function calculateMetrics(allResults: Record<string, RunResult[]>, runsPe
       totalGuidedRuns: gStats.totalGuidedRuns,
       toolActivationRate: gStats.toolActivationRate,
       toolActivationCount: gStats.toolActivationCount,
+      ...(gStats.multiGuideRecallRate !== undefined ? { multiGuideRecallRate: gStats.multiGuideRecallRate } : {}),
+      ...(uStats.buckets ? { unguidedBuckets: uStats.buckets } : {}),
+      ...(gStats.buckets ? { guidedBuckets: gStats.buckets } : {}),
 
       unguidedEarlyFailures: uStats.earlyFailures,
       unguidedEarlyFailureRate: uStats.earlyFailureRate,

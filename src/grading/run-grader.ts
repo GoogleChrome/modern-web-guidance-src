@@ -27,6 +27,7 @@ export interface PlaywrightOptions {
   patchFile?: string;
   stdio?: StdioOptions;
   baselineTarget?: string;
+  baseApp?: string;
   prebuiltTargetUrl?: string;
   prebuiltTargetError?: string;
 }
@@ -122,6 +123,12 @@ export function executePlaywright(opts: PlaywrightOptions): ChildProcess {
     delete env.SERVER_PIDS_FILE;
   }
 
+  if (opts.baseApp) {
+    env.GD_BASE_APP = opts.baseApp;
+  } else {
+    delete env.GD_BASE_APP;
+  }
+
   const resolvedGraderPath = path.resolve(opts.graderPath);
   if (!resolvedGraderPath.startsWith(guidesDir + path.sep)) {
     env.PLAYWRIGHT_TEST_DIR = path.dirname(resolvedGraderPath);
@@ -142,6 +149,7 @@ export interface RunPlaywrightOptions {
   zeroPassrateFile?: string;
   testResultsDir?: string;
   baselineTarget?: string;
+  baseApp?: string;
 }
 
 function graderUsesTargetServer(graderPath: string): boolean {
@@ -171,6 +179,7 @@ export async function runPlaywright(
   const zeroPassrateFile = options.zeroPassrateFile;
   const testResultsDir = options.testResultsDir;
   const baselineTarget = options.baselineTarget;
+  const baseApp = options.baseApp ?? path.basename(path.dirname(graderPath));
 
   const tmpJson = path.join(os.tmpdir(), `pw-results-${Date.now()}-${Math.random().toString(36).substring(7)}.json`);
   const tmpPageLoadJson = `${tmpJson}-pageload.json`;
@@ -181,7 +190,6 @@ export async function runPlaywright(
   let cleanupGradingDir: (() => void) | null = null;
 
   if (patchFile) {
-    const baseApp = path.basename(path.dirname(graderPath));
     const { workDir: tempGradingDir, cleanup } = await stageGradingWorkspace(baseApp, patchFile, zeroPassrateFile);
     cleanupGradingDir = cleanup;
     effectiveTargetPath = isDir ? tempGradingDir : path.join(tempGradingDir, path.basename(targetPathAbs));
@@ -226,6 +234,7 @@ export async function runPlaywright(
       patchFile: patchFile,
       stdio: stdio === 'ignore' || stdio === 'pipe' ? ['ignore', 'ignore', 'pipe'] : stdio,
       baselineTarget,
+      baseApp,
       prebuiltTargetUrl,
       prebuiltTargetError,
     });

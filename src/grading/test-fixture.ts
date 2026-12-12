@@ -446,10 +446,10 @@ const BASE_APP_DEFAULT_FILES: Record<string, string[]> = {
   ],
 };
 
-export function getTargetFiles(testFileUrl: string): string[] {
+export function getTargetFiles(testFileUrl: string, baseAppOverride?: string): string[] {
   const patchFile = process.env.PATCH_FILE;
   const rootDir = process.cwd();
-  const baseAppName = path.basename(path.dirname(fileURLToPath(testFileUrl)));
+  const baseAppName = baseAppOverride || process.env.GD_BASE_APP || path.basename(path.dirname(fileURLToPath(testFileUrl)));
   const patchTargetFiles = patchFile ? extractTargetFilesFromPatch(patchFile) : [];
   const defaultFiles = BASE_APP_DEFAULT_FILES[baseAppName] || [];
   const targetFiles = Array.from(new Set([...patchTargetFiles, ...defaultFiles]));

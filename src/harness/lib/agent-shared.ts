@@ -705,7 +705,8 @@ export function getGraderScriptContent(
   targetDir: string,
   graderPath: string,
   guideName: string,
-  baselineTarget?: string
+  baselineTarget?: string,
+  baseApp?: string
 ): string {
   const runGraderModulePath = path.join(rootDir, 'src/grading/run-grader.ts');
   const targetFile = path.join(targetDir, 'index.html');
@@ -713,6 +714,7 @@ export function getGraderScriptContent(
   const agentPatch = path.join(targetDir, 'agent.patch');
   const zeroPassratePatch = path.join(path.dirname(graderPath), ZERO_PASSRATE_PATCH_FILE);
   const resolvedBaselineTarget = baselineTarget || 'widely';
+  const baseAppLine = baseApp ? `\n        baseApp: ${JSON.stringify(baseApp)},` : '';
 
   return `import fs from 'fs';
 import { runPlaywright } from ${JSON.stringify(runGraderModulePath)};
@@ -728,7 +730,7 @@ async function run() {
         stdio: 'inherit',
         patchFile,
         zeroPassrateFile,
-        baselineTarget: ${JSON.stringify(resolvedBaselineTarget)},
+        baselineTarget: ${JSON.stringify(resolvedBaselineTarget)},${baseAppLine}
       }
     );
     fs.writeFileSync(${JSON.stringify(graderResults)}, JSON.stringify(json, null, 2));

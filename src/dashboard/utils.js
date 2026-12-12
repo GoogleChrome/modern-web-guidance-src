@@ -276,8 +276,11 @@ export function isInfraErrorTrial(checks) {
  */
 export function isUnguidedLeakTrial(trial, fallbackGuide = '') {
     if (!trial) return false;
-    const expected = trial.guideName || fallbackGuide;
     const guides = trial.guidesUsed || (trial.guideUsed && trial.guideUsed.guidesUsed) || [];
+    if (Array.isArray(trial.expectedGuides) && trial.expectedGuides.length > 0) {
+        return trial.expectedGuides.some(g => guides.includes(g));
+    }
+    const expected = trial.guideName || fallbackGuide;
     return !!(expected && guides.includes(expected));
 }
 
