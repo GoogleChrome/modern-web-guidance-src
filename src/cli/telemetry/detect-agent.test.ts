@@ -39,6 +39,24 @@ describe('determineAgent', () => {
     );
   });
 
+  test('ignores Qoder IDE terminal TERM_PROGRAM unless QODER*_CLI markers are present', () => {
+    for (const isTTY of [true, false]) {
+      assert.deepStrictEqual(
+        determineAgent({ TERM_PROGRAM: 'QoderLoop' }, noFs, isTTY),
+        { isAgent: false, agent: undefined },
+      );
+    }
+
+    assert.strictEqual(
+      determineAgent({ TERM_PROGRAM: 'QoderLoop', QODER_CLI: '1' }, noFs, true).agent?.name,
+      KNOWN_AGENTS.QODER,
+    );
+    assert.strictEqual(
+      determineAgent({ TERM_PROGRAM: 'QoderLoop', QODERCN_CLI: '1' }, noFs, true).agent?.name,
+      KNOWN_AGENTS.QODER,
+    );
+  });
+
   test('detects strong agent environment markers with expected precedence', () => {
     const cases: Array<[NodeJS.ProcessEnv, string]> = [
       [{ CLAUDECODE: '1' }, KNOWN_AGENTS.CLAUDE],
@@ -52,6 +70,8 @@ describe('determineAgent', () => {
       [{ AGENT: 'amp', CLAUDECODE: '1' }, KNOWN_AGENTS.AMP],
       [{ QWEN_CODE: '1' }, KNOWN_AGENTS.QWEN_CODE],
       [{ QWEN_CODE: '1', GEMINI_CLI: '1' }, KNOWN_AGENTS.QWEN_CODE],
+      [{ QODER_CLI: '1' }, KNOWN_AGENTS.QODER],
+      [{ QODERCN_CLI: '1' }, KNOWN_AGENTS.QODER],
       [{ GEMINI_CLI: '1' }, KNOWN_AGENTS.GEMINI],
       [{ CLINE_ACTIVE: 'true' }, KNOWN_AGENTS.CLINE],
       [{ CODEX_SANDBOX: 'seatbelt' }, KNOWN_AGENTS.CODEX],
@@ -139,6 +159,7 @@ describe('determineAgent', () => {
       ['qoder-cli', KNOWN_AGENTS.QODER],
       ['qoder-cn', KNOWN_AGENTS.QODER],
       ['qodercn', KNOWN_AGENTS.QODER],
+      ['qoderclicn', KNOWN_AGENTS.QODER],
       ['v0-agent', KNOWN_AGENTS.V0],
       ['fx-runner', KNOWN_AGENTS.FX],
       ['eve', KNOWN_AGENTS.EVE],
@@ -177,5 +198,7 @@ describe('determineAgent', () => {
     }
     assert.ok(DETECTED_AGENT_ENV_VARS.has('CLAUDECODE'));
     assert.ok(DETECTED_AGENT_ENV_VARS.has('QWEN_CODE'));
+    assert.ok(DETECTED_AGENT_ENV_VARS.has('QODER_CLI'));
+    assert.ok(DETECTED_AGENT_ENV_VARS.has('QODERCN_CLI'));
   });
 });

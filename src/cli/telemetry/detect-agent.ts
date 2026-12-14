@@ -56,6 +56,7 @@ const AI_AGENT_ALIASES: Readonly<Record<string, KnownAgentNames>> = {
   qwen: KNOWN_AGENTS.QWEN_CODE,
   qodercli: KNOWN_AGENTS.QODER,
   qodercn: KNOWN_AGENTS.QODER,
+  qoderclicn: KNOWN_AGENTS.QODER,
 };
 
 const KNOWN_AGENT_PREFIXES = [
@@ -90,6 +91,8 @@ const AGENT_RULES: readonly AgentRule[] = [
   { name: KNOWN_AGENTS.AMP, envVars: ['AMP_CURRENT_THREAD_ID'], envEquals: { AGENT: 'amp' } },
   // Qwen Code forked from Gemini CLI and injects QWEN_CODE=1; match before GEMINI_CLI.
   { name: KNOWN_AGENTS.QWEN_CODE, envVars: ['QWEN_CODE'] },
+  // Qoder IDE human terminals only set TERM_PROGRAM=QoderLoop; require QODER*_CLI agent markers.
+  { name: KNOWN_AGENTS.QODER, envVars: ['QODER_CLI', 'QODERCN_CLI'] },
   { name: KNOWN_AGENTS.GEMINI, envVars: ['GEMINI_CLI'] },
   { name: KNOWN_AGENTS.CLINE, envVars: ['CLINE_ACTIVE'] },
   { name: KNOWN_AGENTS.CODEX, envVars: ['CODEX_SANDBOX', 'CODEX_CI', 'CODEX_THREAD_ID', 'CODEX_SANDBOX_NETWORK_DISABLED'] },
