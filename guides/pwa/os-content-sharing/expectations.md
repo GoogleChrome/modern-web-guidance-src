@@ -1,0 +1,15 @@
+- The page contains a button that calls `navigator.share()` with the populated `title`, `text`, `url` and `files` fields.
+- Empty fields are omitted from the `ShareData` passed to `navigator.share()`.
+- The page checks `navigator.canShare()` before calling `navigator.share()` with files.
+- When `navigator.share()` is unavailable or rejects the payload, the share button opens a `<dialog>` with a copy-to-clipboard button.
+- When `navigator.share()` rejects with `AbortError`, the fallback dialog is not opened.
+- The share button uses `aria-disabled` rather than the `disabled` attribute while a share is in progress.
+- The linked web app manifest declares a `share_target` with a same-origin `action` and `params` for `title`, `text` and `url`.
+- A `share_target` that accepts files uses `"method": "POST"` and `"enctype": "multipart/form-data"`, and lists both MIME types and file extensions in `accept`.
+- A Service Worker handles the `POST` to the `share_target` action, stores the received data in IndexedDB, and responds with `Response.redirect(url, 303)`.
+- On load, the page removes `shared`, `share-target`, `title`, `text` and `url` query parameters with `history.replaceState()`.
+- Received titles, text and file names are rendered with `textContent`, not `innerHTML`.
+- Received URLs are validated with `new URL()` and only `http:` and `https:` URLs are assigned to a link's `href`.
+- Object URLs created with `URL.createObjectURL()` are released with `URL.revokeObjectURL()`.
+- A `paste` event listener on `document` adds pasted text or files to the received items, ignoring pastes into `input` and `textarea` elements.
+- A `<form method="POST" enctype="multipart/form-data">` with `title`, `text`, `url` and `files` fields targets the `share_target` action as an in-app import.
