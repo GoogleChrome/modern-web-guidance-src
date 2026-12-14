@@ -116,8 +116,8 @@ Choose the HTTP method based on the accepted payload:
 ```json
 {
   "id": "/",
-  "name": "Field Notes",
-  "short_name": "Notes",
+  "name": "Share Drop",
+  "short_name": "Share Drop",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -258,7 +258,8 @@ export async function consumeUrlShareParams(saveShare, statusEl) {
   const fromPostRedirect = params.has('shared');
 
   if (hasGetShare) {
-    await saveShare({ title, text, url: sharedUrl, files: [], receivedAt: Date.now() });
+    const { cleanText, resolvedUrl } = extractEmbeddedUrl(text, sharedUrl);
+    await saveShare({ title, text: cleanText, url: resolvedUrl, files: [], receivedAt: Date.now() });
   }
 
   if (hasGetShare || fromPostRedirect || params.has('share-target')) {
