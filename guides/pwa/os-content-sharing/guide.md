@@ -42,28 +42,6 @@ Keep a single `"Share…"` button (or an icon button with a descriptive `aria-la
 * **Treat `AbortError` as normal user dismissal:** Closing the OS share sheet without picking a target rejects with `AbortError`. Do not treat `AbortError` as an error or open the fallback dialog when the user intentionally canceled; route only genuine failures (`NotAllowedError`, `DataError`, `TypeError`) to the fallback UI.
 
 ```js
-function normalizeHttpUrl(rawUrl) {
-  const trimmed = String(rawUrl ?? '').trim();
-  if (!trimmed) return '';
-  try {
-    // Allow relative URLs resolved against the current page, but restrict schemes to HTTP(S).
-    const parsed = new URL(trimmed, location.href);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : '';
-  } catch {
-    return '';
-  }
-}
-
-function toShareData({ title, text, url, files }) {
-  const data = {};
-  if (title) data.title = title;
-  if (text) data.text = text;
-  if (url) data.url = url;
-  // Omit empty file arrays so canShare() only evaluates files when attachments exist.
-  if (files?.length) data.files = files;
-  return data;
-}
-
 function canUseNativeShare(shareData) {
   if (!('share' in navigator)) return false;
   if (shareData.files && (!('canShare' in navigator) || !navigator.canShare({ files: shareData.files }))) {
@@ -72,14 +50,24 @@ function canUseNativeShare(shareData) {
   return !('canShare' in navigator) || navigator.canShare(shareData);
 }
 
-export async function shareContent(payload, triggerButton, statusEl, openFallbackDialog) {
+export async function shareContent({ title, text, url, files }, triggerButton, statusEl, openFallbackDialog) {
   if (triggerButton.getAttribute('aria-disabled') === 'true') return;
 
-  const shareData = toShareData({ ...payload, url: normalizeHttpUrl(payload.url) });
+  const shareData = {};
+  if (title) shareData.title = title;
+  if (text) shareData.text = text;
+  if (url) {
+    try {
+      const parsed = new URL(String(url).trim(), location.href);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') shareData.url = parsed.href;
+    } catch {}
+  }
+  // Omit empty file arrays so canShare() only evaluates files when attachments exist.
+  if (files?.length) shareData.files = files;
   if (Object.keys(shareData).length === 0) return;
 
   if (!canUseNativeShare(shareData)) {
-    openFallbackDialog(payload);
+    openFallbackDialog({ title, text, url, files });
     return;
   }
 
@@ -94,7 +82,7 @@ export async function shareContent(payload, triggerButton, statusEl, openFallbac
       // User dismissed the OS share sheet; do not open fallback UI.
       statusEl.textContent = 'Sharing canceled.';
     } else {
-      openFallbackDialog(payload);
+      openFallbackDialog({ title, text, url, files });
     }
   } finally {
     triggerButton.removeAttribute('aria-disabled');
@@ -154,37 +142,8 @@ When `share_target` uses `POST`, register a Service Worker whose scope covers `s
 
 ```js
 // sw.js — Service Worker intercepting POST multipart/form-data shares
-const DB_NAME = 'os-content-sharing-db';
-const STORE_NAME = 'incoming-shares';
-
-function saveIncomingShare(record) {
-  return new Promise((resolve, reject) => {
-    const openReq = indexedDB.open(DB_NAME, 1);
-    openReq.onupgradeneeded = () => {
-      if (!openReq.result.objectStoreNames.contains(STORE_NAME)) {
-        openReq.result.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
-      }
-    };
-    openReq.onerror = () => reject(openReq.error);
-    openReq.onsuccess = () => {
-      const db = openReq.result;
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).add(record);
-      // Wait for transaction completion before closing the database connection.
-      tx.oncomplete = () => { db.close(); resolve(); };
-      tx.onerror = () => { db.close(); reject(tx.error); };
-      tx.onabort = () => { db.close(); reject(tx.error); };
-    };
-  });
-}
-
-self.addEventListener('install', () => {
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
-});
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
@@ -209,7 +168,7 @@ async function handleShareTarget(request) {
     .filter((entry) => entry instanceof File && (entry.size > 0 || entry.name !== ''));
 
   if (title || text || url || files.length > 0) {
-    await saveIncomingShare({ title, text, url, files, receivedAt: Date.now() });
+    // Persist { title, text, url, files, receivedAt: Date.now() } to IndexedDB before redirecting.
   }
 
   // MANDATORY: 303 See Other converts POST to GET so page reloads do not duplicate the share.
@@ -229,53 +188,32 @@ On page load, process incoming `GET` query parameters alongside any IndexedDB re
   * Revoke preview and download URLs created with `URL.createObjectURL(file)` via `URL.revokeObjectURL()` whenever the list re-renders or items are removed.
 
 ```js
-// Extract an HTTP(S) link from `text` when the sending app omits the explicit `url` field.
-export function extractEmbeddedUrl(text, explicitUrl) {
-  const checkHttp = (candidate) => {
-    try {
-      const parsed = new URL(String(candidate ?? '').trim());
-      return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : '';
-    } catch {
-      return '';
-    }
-  };
-
-  const safeExplicit = checkHttp(explicitUrl);
-  if (safeExplicit) return { cleanText: String(text ?? '').trim(), resolvedUrl: safeExplicit };
-
-  const match = String(text ?? '').match(/https?:\/\/[^\s<>")]+/i);
-  const embedded = match ? checkHttp(match[0]) : '';
-  if (!embedded) return { cleanText: String(text ?? '').trim(), resolvedUrl: '' };
-
-  return {
-    cleanText: String(text).replace(match[0], '').trim(),
-    resolvedUrl: embedded,
-  };
-}
-
 export async function consumeUrlShareParams(saveShare, statusEl) {
   const url = new URL(location.href);
   const params = url.searchParams;
   const title = (params.get('title') ?? '').trim();
-  const text = (params.get('text') ?? '').trim();
-  const sharedUrl = (params.get('url') ?? '').trim();
-  const hasGetShare = Boolean(title || text || sharedUrl);
+  const rawText = (params.get('text') ?? '').trim();
+  const explicitUrl = (params.get('url') ?? '').trim();
+  const hasGetShare = Boolean(title || rawText || explicitUrl);
   const fromPostRedirect = params.has('shared');
 
   if (hasGetShare) {
-    const { cleanText, resolvedUrl } = extractEmbeddedUrl(text, sharedUrl);
-    await saveShare({ title, text: cleanText, url: resolvedUrl, files: [], receivedAt: Date.now() });
+    // Extract an HTTP(S) link from text when the sending app omits the explicit url field.
+    const match = explicitUrl ? null : rawText.match(/https?:\/\/[^\s<>")]+/i);
+    let resolvedUrl = '';
+    try {
+      const parsed = new URL(explicitUrl || match?.[0] || '');
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') resolvedUrl = parsed.href;
+    } catch {}
+    const text = match && resolvedUrl ? rawText.replace(match[0], '').trim() : rawText;
+    await saveShare({ title, text, url: resolvedUrl, files: [], receivedAt: Date.now() });
   }
 
   if (hasGetShare || fromPostRedirect || params.has('share-target')) {
-    for (const key of ['shared', 'share-target', 'title', 'text', 'url']) {
-      params.delete(key);
-    }
+    for (const key of ['shared', 'share-target', 'title', 'text', 'url']) params.delete(key);
     // Clean the URL so reloading the page does not duplicate the incoming share.
     history.replaceState(null, '', `${url.pathname}${params.size ? `?${params}` : ''}${url.hash}`);
-    if (hasGetShare || fromPostRedirect) {
-      statusEl.textContent = 'Received shared content.';
-    }
+    if (hasGetShare || fromPostRedirect) statusEl.textContent = 'Received shared content.';
   }
 }
 ```
@@ -296,61 +234,52 @@ If your Baseline target does not support `navigator.share()`, or when `navigator
   <span id="fallback-copy-status" role="status"></span>
   <a id="fallback-mailto" href="mailto:">Share via email</a>
   <div id="fallback-files" hidden></div>
-  <form method="dialog">
-    <button type="submit">Done</button>
-  </form>
+  <form method="dialog"><button type="submit">Done</button></form>
 </dialog>
 ```
 
 ```js
 const dialog = document.querySelector('#share-fallback-dialog');
-const summaryEl = dialog.querySelector('#fallback-summary');
-const copyBtn = dialog.querySelector('#fallback-copy-btn');
-const copyStatus = dialog.querySelector('#fallback-copy-status');
-const mailtoLink = dialog.querySelector('#fallback-mailto');
-const filesBox = dialog.querySelector('#fallback-files');
 let activeObjectUrls = [];
 
-copyBtn.addEventListener('click', async () => {
+const revokeObjectUrls = () => {
+  for (const url of activeObjectUrls) URL.revokeObjectURL(url);
+  activeObjectUrls = [];
+};
+
+dialog.querySelector('#fallback-copy-btn').addEventListener('click', async () => {
+  const status = dialog.querySelector('#fallback-copy-status');
   try {
-    await navigator.clipboard.writeText(summaryEl.innerText.trim());
-    copyStatus.textContent = 'Copied';
+    await navigator.clipboard.writeText(dialog.querySelector('#fallback-summary').innerText.trim());
+    status.textContent = 'Copied';
   } catch {
-    copyStatus.textContent = 'Copy failed — select the text above to copy manually.';
+    status.textContent = 'Copy failed — select the text above to copy manually.';
   }
 });
 
 dialog.addEventListener('close', () => {
-  copyStatus.textContent = '';
-  for (const url of activeObjectUrls) URL.revokeObjectURL(url);
-  activeObjectUrls = [];
+  dialog.querySelector('#fallback-copy-status').textContent = '';
+  revokeObjectUrls();
 });
 
-export function openShareFallback(payload) {
-  for (const url of activeObjectUrls) URL.revokeObjectURL(url);
-  activeObjectUrls = [];
+export function openShareFallback({ title = '', text = '', url = '', files = [] }) {
+  revokeObjectUrls();
+  dialog.querySelector('#fallback-summary').textContent = [title, text, url].filter(Boolean).join('\n\n');
+  dialog.querySelector('#fallback-mailto').href =
+    `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent([text, url].filter(Boolean).join('\n\n'))}`;
 
-  summaryEl.textContent = [payload.title, payload.text, payload.url].filter(Boolean).join('\n\n');
-  mailtoLink.href = `mailto:?subject=${encodeURIComponent(payload.title || '')}&body=${encodeURIComponent(
-    [payload.text, payload.url].filter(Boolean).join('\n\n')
-  )}`;
-
-  filesBox.replaceChildren();
-  const files = payload.files ?? [];
-  filesBox.hidden = files.length === 0;
-
-  for (const file of files) {
+  const filesBox = dialog.querySelector('#fallback-files');
+  filesBox.replaceChildren(...files.map((file) => {
     // Create temporary download links so users can save and attach files manually.
     const objectUrl = URL.createObjectURL(file);
     activeObjectUrls.push(objectUrl);
-    const link = Object.assign(document.createElement('a'), {
+    return Object.assign(document.createElement('a'), {
       href: objectUrl,
       download: file.name || 'shared-file',
       textContent: `Download ${file.name || 'file'}`,
     });
-    filesBox.append(link);
-  }
-
+  }));
+  filesBox.hidden = files.length === 0;
   dialog.showModal();
 }
 ```
@@ -366,13 +295,10 @@ No polyfill can add an uninstalled or unsupported web app to the operating syste
 3. **Progressive installation:** Reveal an install button only when installation is supported so users on capable platforms can install the app and unlock OS share-sheet delivery (see {{ GUIDE_REF("install-web-app") }}).
 
 ```js
-// In-page paste and clipboard fallbacks when OS share_target is unavailable or uninstalled.
+// In-page paste fallback when OS share_target is unavailable or uninstalled.
 export function registerPasteFallback(ingestSharedContent) {
   document.addEventListener('paste', (event) => {
-    if (
-      event.target instanceof Element &&
-      event.target.closest('input, textarea, [contenteditable="true"]')
-    ) {
+    if (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable="true"]')) {
       return;
     }
     const dt = event.clipboardData;
@@ -383,36 +309,6 @@ export function registerPasteFallback(ingestSharedContent) {
     event.preventDefault();
     ingestSharedContent({ text, files });
   });
-}
-
-export async function pasteFromClipboardButton(ingestSharedContent, statusEl) {
-  try {
-    if ('clipboard' in navigator && 'read' in navigator.clipboard) {
-      const items = await navigator.clipboard.read();
-      const files = [];
-      let text = '';
-      for (const item of items) {
-        for (const type of item.types) {
-          if (type === 'text/plain' && !text) {
-            text = await (await item.getType(type)).text();
-          } else if (type.startsWith('image/')) {
-            const blob = await item.getType(type);
-            const ext = type.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'png';
-            files.push(new File([blob], `pasted-image.${ext}`, { type }));
-          }
-        }
-      }
-      await ingestSharedContent({ text, files });
-      return;
-    }
-    if ('clipboard' in navigator && 'readText' in navigator.clipboard) {
-      await ingestSharedContent({ text: await navigator.clipboard.readText(), files: [] });
-      return;
-    }
-    statusEl.textContent = 'Press Ctrl+V or Cmd+V on the page to paste shared content.';
-  } catch {
-    statusEl.textContent = 'Clipboard access denied. Press Ctrl+V or Cmd+V on the page instead.';
-  }
 }
 ```
 
