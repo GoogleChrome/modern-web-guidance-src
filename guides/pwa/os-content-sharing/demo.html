@@ -153,7 +153,7 @@
     <section aria-labelledby="receive-heading">
       <h2 id="receive-heading">Received from other apps</h2>
       <p>Shares arrive through <code>share_target</code> once the app is installed. Paste or import below to try it in a regular tab.</p>
-      <p id="receive-status" role="status"></p>
+      <p id="receive-status" role="status" tabindex="-1"></p>
       <ul id="inbox"></ul>
       <p id="inbox-empty">Nothing received yet.</p>
 
@@ -390,13 +390,13 @@
         title.textContent = record.title || 'Untitled share';
         item.append(title);
 
-        if (record.text) {
+        const { cleanText, resolvedUrl } = extractEmbeddedUrl(record.text, record.url);
+        if (cleanText) {
           const text = document.createElement('p');
-          text.textContent = record.text;
+          text.textContent = cleanText;
           item.append(text);
         }
 
-        const { resolvedUrl } = extractEmbeddedUrl('', record.url);
         if (resolvedUrl) {
           const link = document.createElement('a');
           link.href = resolvedUrl;
@@ -545,16 +545,51 @@
 
     // Reveal the install button only where installation is supported, so share-sheet delivery can be unlocked.
     const installBtn = document.querySelector('#install-btn');
+    const supportsWebInstall = typeof Navigator.prototype.install === 'function';
     let installPrompt;
+
+    if (supportsWebInstall) {
+      installBtn.hidden = false;
+    }
+
     window.addEventListener('beforeinstallprompt', (event) => {
       event.preventDefault();
       installPrompt = event;
-      installBtn.hidden = false;
+      if (!supportsWebInstall) {
+        installBtn.hidden = false;
+      }
     });
+
     installBtn.addEventListener('click', async () => {
-      await installPrompt?.prompt();
-      installPrompt = undefined;
-      installBtn.hidden = true;
+      if (installBtn.getAttribute('aria-disabled') === 'true') return;
+      installBtn.setAttribute('aria-disabled', 'true');
+
+      try {
+        if (supportsWebInstall) {
+          await navigator.install();
+          receiveStatus.textContent = 'The app was installed or opened.';
+          receiveStatus.focus();
+          installBtn.hidden = true;
+        } else if (installPrompt) {
+          const promptEvent = installPrompt;
+          installPrompt = undefined;
+          await promptEvent.prompt();
+          const { outcome } = await promptEvent.userChoice;
+          receiveStatus.textContent =
+            outcome === 'accepted' ? 'The app was installed.' : 'Installation canceled.';
+          if (!installPrompt) {
+            receiveStatus.focus();
+            installBtn.hidden = true;
+          }
+        }
+      } catch (error) {
+        receiveStatus.textContent =
+          error.name === 'AbortError'
+            ? 'Installation was canceled or could not complete.'
+            : 'Installation could not start.';
+      } finally {
+        installBtn.removeAttribute('aria-disabled');
+      }
     });
 
     if ('serviceWorker' in navigator) {

@@ -146,9 +146,9 @@ Choose the HTTP method based on the accepted payload:
 
 ### 2. Intercept `POST` shares in a Service Worker
 
-When `share_target` uses `POST`, register a Service Worker whose scope covers `share_target.action` and intercept the `POST` navigation in its `fetch` event:
+When `share_target` uses `POST`, register a Service Worker whose scope covers `share_target.action` (`if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js'); }`) and intercept the `POST` navigation in its `fetch` event:
 
-* **Store `File` payloads in IndexedDB before redirecting:** During the `fetch` event for an incoming `POST` navigation, the destination window client does not exist yet, so `client.postMessage()` alone will drop data, and `File` blobs cannot be placed in URL query strings or `localStorage`. Save the parsed record (`title`, `text`, `url`, `files`, `receivedAt`) to IndexedDB, which stores `File` and `Blob` objects via structured clone and is shared between the Service Worker and window contexts.
+* **Activate promptly and store `File` payloads in IndexedDB before redirecting:** Call `self.skipWaiting()` on `install` and `self.clients.claim()` on `activate` so the Service Worker controls incoming shares immediately. During the `fetch` event for an incoming `POST` navigation, the destination window client does not exist yet, so `client.postMessage()` alone will drop data, and `File` blobs cannot be placed in URL query strings or `localStorage`. Save the parsed record (`title`, `text`, `url`, `files`, `receivedAt`) to IndexedDB, which stores `File` and `Blob` objects via structured clone and is shared between the Service Worker and window contexts.
 * **Filter empty `File` placeholders:** `formData.getAll('files')` can return a 0-byte, empty-named `File` when an HTML `<form>` submits an unselected `<input type="file">`. Keep only entries with a non-empty name or non-zero size.
 * **MANDATORY — Redirect with `303 See Other` (Post/Redirect/Get):** Return `Response.redirect(url, 303)` pointing to a clean `GET` URL (such as `/?shared=1`). Status `303` converts the navigation to `GET` so reloading the app never re-submits the `POST` payload or triggers form-resubmission prompts.
 
@@ -173,9 +173,14 @@ function saveIncomingShare(record) {
       // Wait for transaction completion before closing the database connection.
       tx.oncomplete = () => { db.close(); resolve(); };
       tx.onerror = () => { db.close(); reject(tx.error); };
+      tx.onabort = () => { db.close(); reject(tx.error); };
     };
   });
 }
+
+self.addEventListener('install', () => {
+  self.skipWaiting();
+});
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
