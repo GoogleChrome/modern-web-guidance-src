@@ -28,7 +28,7 @@ These enable built-in browser functionality, improve accessibility, and add mean
 
 ### Use the `<label>` element to label form fields for data entry
 
-Label every `<input>`, `<select>`, and `<textarea>` with a `<label>` whose `for` matches its unique `id` (not `name`), and keep a stable, semantic `name` on autofilled controls even in controlled JS frameworks or when `id` comes from `useId()`.
+Associate each `<label>` with its `<input>`, `<select>`, or `<textarea>` using `for` matching the control's unique `id` (not `name`). Keep a stable, semantic `name` on autofilled controls when `id` is generated (for example, via `useId()`).
 
 ### Make the most of HTML attributes
 
@@ -36,7 +36,7 @@ Make it easy for users to enter data, by using the appropriate `<input>` element
 
 Always use `type="email"` for email addresses and `type="tel"` for phone numbers.
 
-Every credential and personal data control SHOULD use a standard WHATWG `autocomplete` token to improve accessibility and help users avoid re-entering data.
+Every credential and personal-data field SHOULD use a standard HTML `autocomplete` token.
 
 Username and email inputs hold identifiers, not prose. Add `spellcheck="false"` so the browser does not rewrite them into something the account does not match. `autocorrect` and `autocapitalize` are always disabled for `input type="email"`, but are required for non-email usernames.
 
@@ -111,7 +111,7 @@ When email is the sign-in identifier, use `autocomplete="username"` on the `type
 
 ### Use autocomplete="new-password" for a new password
 
-MANDATORY: Keep sign-up in its own `<form>` with a single `autocomplete="new-password"` input—never set `autocomplete="off"`, leave `autocomplete=""` empty, or combine multiple field-name tokens (such as `username email`).
+MANDATORY: Keep password sign-up in its own `<form>` (separate from sign-in) with `autocomplete="new-password"` on its password field(s). Never set `autocomplete="off"`, leave `autocomplete=""` empty, or combine multiple field names (such as `username email`).
 
 ```html
 <!-- new-password prevents password managers from auto-filling an existing password into this field -->

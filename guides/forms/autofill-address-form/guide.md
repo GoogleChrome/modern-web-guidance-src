@@ -24,7 +24,7 @@ These enable built-in browser functionality, improve accessibility, and add mean
 
 ### Use the `<label>` element to label form fields for data entry
 
-Label every `<input>`, `<select>`, and `<textarea>` with a `<label>` whose `for` matches its unique `id` (not `name`), and keep a stable, semantic `name` on autofilled controls even in controlled JS frameworks or when `id` comes from `useId()`.
+Associate each `<label>` with its `<input>`, `<select>`, or `<textarea>` using `for` matching the control's unique `id` (not `name`). Keep a stable, semantic `name` on autofilled controls when `id` is generated (for example, via `useId()`).
 
 ### Make the most of HTML attributes
 
@@ -38,7 +38,7 @@ Always use `type="email"` for email addresses and `type="tel"` for phone numbers
 <input type="tel" id="phone" name="phone" autocomplete="tel">
 ```
 
-Every personal, contact, and address control SHOULD use a standard WHATWG `autocomplete` token to improve accessibility and help users avoid re-entering data.
+Every personal, contact, and address field SHOULD use a standard HTML `autocomplete` token.
 
 ### Make buttons helpful
 
@@ -79,7 +79,7 @@ If your data model needs separate address lines, use one `<input>` per line with
 
 ### Use standard `autocomplete` tokens for address fields
 
-Use standard WHATWG tokens—`address-level2` (city), `address-level1` (state/region), `postal-code` (plain `type="text"`, no `inputmode="numeric"`, so alphanumeric postcodes work), and `country` (ISO alpha-2) or `country-name` (full name)—not `city`, `state`, `zip`, or `autocomplete="off"`. For multiple addresses, prefix with `shipping`/`billing`, or with `section-*` for other parties (ordering `section-*` before `shipping`/`billing` if combined).
+Use standard HTML tokens—`address-level2` (city), `address-level1` (state/region), `postal-code` (plain `type="text"`, no `inputmode="numeric"`, so alphanumeric postcodes work), and `country` or `country-name`—not `city`, `state`, `zip`, or `autocomplete="off"`. For multiple addresses, prefix with `shipping`/`billing`, or with `section-*` for additional distinct addresses (ordering `section-*` before `shipping`/`billing` if combined).
 
 ```html
 <label for="city">City</label>
@@ -102,7 +102,7 @@ Use standard WHATWG tokens—`address-level2` (city), `address-level1` (state/re
 
 ### Help save users from accidentally missing data fields
 
-Add `required` to mandatory fields (such as name, street address, city, and country). Leave state/region and postal code optional for international users, since not every country uses them.
+Add `required` only to mandatory fields. Leave state/region and postal code optional for international users, since not every country uses them.
 
 ### Fallback strategies
 
