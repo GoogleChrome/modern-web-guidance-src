@@ -111,7 +111,7 @@ When email is the sign-in identifier, use `autocomplete="username"` on the `type
 
 ### Use autocomplete="new-password" for a new password
 
-MANDATORY: Keep password sign-up in its own `<form>` (separate from sign-in) with `autocomplete="new-password"` on its password field(s). Never set `autocomplete="off"`, leave `autocomplete=""` empty, or combine multiple field names (such as `username email`).
+MANDATORY: Keep password sign-up in its own `<form>` (separate from sign-in) with `autocomplete="new-password"` on its password field. Never set `autocomplete="off"`, leave `autocomplete=""` empty, or combine multiple field names (such as `username email`).
 
 ```html
 <!-- new-password prevents password managers from auto-filling an existing password into this field -->

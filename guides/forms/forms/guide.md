@@ -65,7 +65,7 @@ description: Best practices for building accessible, secure, and user-friendly w
 
 ### Guidelines
 
-- **DO** associate every `<label>` with one native labelable control via `for` matching its unique `id` (not `name`), even when nested.
+- **DO** associate every `<label>` with one labelable control (native or form-associated custom element, not non-labelable elements like `<div>`) via `for` matching its unique `id` (not `name`), even when nested.
 - **DO** place `<label>` elements before text inputs, `<textarea>`, and `<select>` controls in the DOM and stack them visually above the control for faster scanning.
 - **DO** place `<label>` elements inline immediately after `<input type="checkbox">` and `<input type="radio">` controls for consistent alignment.
 - **DO** use visible labels and keep critical format instructions (e.g., `3-12 characters`) in the label or persistent helper text; do not rely on `placeholder` alone.
@@ -110,7 +110,7 @@ description: Best practices for building accessible, secure, and user-friendly w
 ### Guidelines
 
 - **DO** set a valid HTML `autocomplete` token on fields collecting the user's own personal, contact, address, payment, or auth data (not just login and checkout)—don't rely on `name`/`id` heuristics alone; omit personal tokens on admin/other-person records or non-person fields. See {{ GUIDE_REF("autofill-address-form") }}, {{ GUIDE_REF("autofill-payment-form") }}, {{ GUIDE_REF("autofill-sign-in-form") }}, and {{ GUIDE_REF("autofill-sign-up-form") }}.
-- **DO** use exact HTML tokens—`name`/`given-name`/`family-name`, `email`, `address-line1` (no hyphen before digit), `address-level2` (city), `address-level1` (region), `postal-code`, `country` (ISO alpha-2) vs `country-name` (full name)—with prefixes in strict order: `section-*` → `shipping`/`billing` → contact prefix (e.g., `mobile tel`, never bare `mobile`).
+- **DO** use exact HTML tokens—`name`/`given-name`/`family-name`, `email`, `address-line1` (no hyphen before digit), `address-level2` (city), `address-level1` (region), `postal-code`, `country` (ISO alpha-2) vs `country-name` (full name)—with prefixes in strict order: `section-*` → `shipping`/`billing` → contact prefix (`home`/`work`/`mobile`/`fax`/`pager`, only on `tel`/`tel-*`/`email`/`impp`, not `name` or `address-*`; e.g., `mobile tel`, never bare `mobile`).
 - **DO** use `inputmode` for on-screen keyboards (`numeric` for PINs/cards/OTPs, `decimal` for currency), but omit `inputmode="numeric"` on general `postal-code` inputs so international alphanumeric postcodes work.
 - **DO** use `enterkeyhint` to set the Enter key label (e.g., `next`, `done`).
 - **DO** turn off text correction on fields that hold identifiers rather than prose: `autocorrect="off"` (plus `autocapitalize="none"` and `spellcheck="false"`) on usernames, emails, URLs, codes, and search inputs. Leave the defaults on for free-text fields like messages and comments.
