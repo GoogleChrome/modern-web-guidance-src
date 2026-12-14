@@ -210,10 +210,6 @@
       display: flex;
       align-items: center;
       gap: 0.5rem;
-    }
-
-    .control-item label {
-      margin-block: 0;
       cursor: pointer;
     }
 
@@ -444,18 +440,18 @@
           <fieldset class="form-group">
             <legend class="group-label">Notification Frequency</legend>
             <div class="radio-group">
-              <div class="control-item">
-                <input type="radio" id="freqDaily" name="frequency" value="daily" checked>
-                <label for="freqDaily">Daily</label>
-              </div>
-              <div class="control-item">
-                <input type="radio" id="freqWeekly" name="frequency" value="weekly">
-                <label for="freqWeekly">Weekly</label>
-              </div>
-              <div class="control-item">
-                <input type="radio" id="freqMonthly" name="frequency" value="monthly">
-                <label for="freqMonthly">Monthly</label>
-              </div>
+              <label class="control-item">
+                <input type="radio" name="frequency" value="daily" checked>
+                <span>Daily</span>
+              </label>
+              <label class="control-item">
+                <input type="radio" name="frequency" value="weekly">
+                <span>Weekly</span>
+              </label>
+              <label class="control-item">
+                <input type="radio" name="frequency" value="monthly">
+                <span>Monthly</span>
+              </label>
             </div>
           </fieldset>
 
@@ -502,18 +498,18 @@
           <fieldset class="form-group">
             <legend class="group-label">Interests</legend>
             <div class="checkbox-group">
-              <div class="control-item">
-                <input type="checkbox" id="interestTech" name="interests" value="tech">
-                <label for="interestTech">Technology</label>
-              </div>
-              <div class="control-item">
-                <input type="checkbox" id="interestDesign" name="interests" value="design">
-                <label for="interestDesign">Design</label>
-              </div>
-              <div class="control-item">
-                <input type="checkbox" id="interestBusiness" name="interests" value="business">
-                <label for="interestBusiness">Business</label>
-              </div>
+              <label class="control-item">
+                <input type="checkbox" name="interests" value="tech">
+                <span>Technology</span>
+              </label>
+              <label class="control-item">
+                <input type="checkbox" name="interests" value="design">
+                <span>Design</span>
+              </label>
+              <label class="control-item">
+                <input type="checkbox" name="interests" value="business">
+                <span>Business</span>
+              </label>
             </div>
           </fieldset>
         </fieldset>
@@ -549,8 +545,8 @@
 
       <!-- Controls -->
       <div class="button-group">
-        <button type="button" id="prevBtn" class="secondary" style="display: none;">Previous</button>
-        <button type="button" id="nextBtn" class="primary">Next</button>
+        <button type="button" id="prevBtn" class="secondary" style="display: none;" enterkeyhint="previous">Previous</button>
+        <button type="button" id="nextBtn" class="primary" enterkeyhint="next">Next</button>
         <button type="submit" id="submitBtn" class="primary" style="display: none;">Complete Registration</button>
       </div>
     </form>
