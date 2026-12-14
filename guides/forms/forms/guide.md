@@ -110,7 +110,7 @@ description: Best practices for building accessible, secure, and user-friendly w
 ### Guidelines
 
 - **DO** set a valid HTML `autocomplete` token on fields collecting the user's own personal, contact, address, payment, or auth data (not just login and checkout)—don't rely on `name`/`id` heuristics alone; omit personal tokens on admin/other-person records or non-person fields. See {{ GUIDE_REF("autofill-address-form") }}, {{ GUIDE_REF("autofill-payment-form") }}, {{ GUIDE_REF("autofill-sign-in-form") }}, and {{ GUIDE_REF("autofill-sign-up-form") }}.
-- **DO** use exact HTML tokens—`name`/`given-name`/`family-name`, `address-line1` (no hyphen before digit), `address-level2` (city), `address-level1` (region), `postal-code`, `country` (ISO alpha-2) vs `country-name` (full name)—with prefixes in strict order: `section-*` → `shipping`/`billing` → contact prefix (e.g., `mobile tel`, never bare `mobile`).
+- **DO** use exact HTML tokens—`name`/`given-name`/`family-name`, `email`, `address-line1` (no hyphen before digit), `address-level2` (city), `address-level1` (region), `postal-code`, `country` (ISO alpha-2) vs `country-name` (full name)—with prefixes in strict order: `section-*` → `shipping`/`billing` → contact prefix (e.g., `mobile tel`, never bare `mobile`).
 - **DO** use `inputmode` for on-screen keyboards (`numeric` for PINs/cards/OTPs, `decimal` for currency), but omit `inputmode="numeric"` on general `postal-code` inputs so international alphanumeric postcodes work.
 - **DO** use `enterkeyhint` to set the Enter key label (e.g., `next`, `done`).
 - **DO** turn off text correction on fields that hold identifiers rather than prose: `autocorrect="off"` (plus `autocapitalize="none"` and `spellcheck="false"`) on usernames, emails, URLs, codes, and search inputs. Leave the defaults on for free-text fields like messages and comments.
@@ -289,7 +289,7 @@ form.addEventListener('submit', (e) => {
 
 ### Guidelines
 
-- **DO** keep sign-in, sign-up, and password-change in separate `<form>` elements, using `autocomplete="current-password"` for existing passwords, `autocomplete="new-password"` for new passwords, and `autocomplete="username"` on email only when email is the sign-in identifier (use `email` when a separate username exists).
+- **DO** keep sign-in, sign-up, and password-change in separate `<form>` elements, using `autocomplete="current-password"` for existing passwords, `autocomplete="new-password"` for new passwords, and `autocomplete="username"` on email only when email is the sign-in identifier (use `email` otherwise).
 - **DO** allow pasting into password fields.
 - **DO** provide an accessible toggle `<button type="button">` with `aria-pressed` allowing users to unmask password input.
 - **DO** indicate exact amounts on pay buttons (e.g., "Pay $100").
@@ -317,6 +317,7 @@ form.addEventListener('submit', (e) => {
 
   <div class="form-group">        
     <label for="email">Email</label>
+    <!-- Email is the sign-in identifier here; use autocomplete="email" otherwise -->
     <input id="email" name="email" type="email" autocomplete="username" required>
   </div>
 
