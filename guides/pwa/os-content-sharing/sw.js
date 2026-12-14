@@ -1,3 +1,5 @@
+/ @ts-nocheck
+
 const DB_NAME = 'os-content-sharing-db';
 const STORE_NAME = 'incoming-shares';
 
