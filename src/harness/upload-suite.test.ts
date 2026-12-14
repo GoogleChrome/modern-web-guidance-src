@@ -175,7 +175,9 @@ describe('uploadDirectory fail-closed & staging guard', () => {
       assert.deepEqual(uploaded, []);
     });
   });
+});
 
+describe('createStorageOptions', () => {
   test('configures GCS Storage with RetryAlways and maxRetries 3', () => {
     const storage = new Storage(createStorageOptions());
     assert.strictEqual(storage.retryOptions.autoRetry, true);

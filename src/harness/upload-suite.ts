@@ -18,7 +18,7 @@ import {
 
 const PROJECT_ID = 'chrome-kiwi-air-force-dev';
 const BUCKET_NAME = 'guidance-evals';
-const DEFAULT_UPLOAD_CONCURRENCY = 16;
+const UPLOAD_CONCURRENCY = 16;
 const UPLOAD_MAX_RETRIES = 3;
 const RESUMABLE_THRESHOLD_BYTES = 5 * 1024 * 1024;
 const RESUMABLE_CHUNK_SIZE_BYTES = 8 * 1024 * 1024;
@@ -161,11 +161,12 @@ export async function uploadDirectory(
       await bucket.upload(entry.localPath, uploadOpts);
     };
 
+    // Upload evals.json last so failed runs don't leave partial suites visible as complete.
     const evalsDestination = path.join(gcsPrefix, 'evals.json');
     const deferredEntries = entries.filter(entry => entry.destinationPath === evalsDestination);
     const primaryEntries = entries.filter(entry => entry.destinationPath !== evalsDestination);
 
-    await mapWithConcurrency(primaryEntries, DEFAULT_UPLOAD_CONCURRENCY, uploadEntry);
+    await mapWithConcurrency(primaryEntries, UPLOAD_CONCURRENCY, uploadEntry);
     for (const entry of deferredEntries) {
       await uploadEntry(entry);
     }
