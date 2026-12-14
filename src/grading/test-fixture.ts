@@ -493,26 +493,44 @@ function unescapeJsString(raw: string): string {
   return raw.replace(/\\(['"`\\])/g, '$1');
 }
 
+function skipJsComment(src: string, index: number): number {
+  if (src[index] === '/' && src[index + 1] === '/') {
+    const nl = src.indexOf('\n', index + 2);
+    return nl === -1 ? src.length : nl + 1;
+  }
+  if (src[index] === '/' && src[index + 1] === '*') {
+    const end = src.indexOf('*/', index + 2);
+    return end === -1 ? src.length : end + 2;
+  }
+  return index;
+}
+
+function scanQuotedString(src: string, openQuoteIndex: number): { value: string; nextIndex: number } {
+  const quote = src[openQuoteIndex];
+  let i = openQuoteIndex + 1;
+  while (i < src.length) {
+    if (src[i] === '\\') {
+      i += 2;
+      continue;
+    }
+    if (src[i] === quote) {
+      return { value: unescapeJsString(src.slice(openQuoteIndex + 1, i)), nextIndex: i + 1 };
+    }
+    i++;
+  }
+  return { value: unescapeJsString(src.slice(openQuoteIndex + 1)), nextIndex: src.length };
+}
+
 function findMatchingBrace(src: string, openBraceIndex: number): number {
   let depth = 1;
-  let quote: "'" | '"' | '`' | null = null;
+  let inTemplate = false;
+  // Record the brace depth at each `${` so its closing `}` switches scanning back into the outer template literal.
   const templateBraceDepths: number[] = [];
   let i = openBraceIndex + 1;
 
   while (i < src.length) {
     const ch = src[i];
-    if (quote === "'" || quote === '"') {
-      if (ch === '\\') {
-        i += 2;
-        continue;
-      }
-      if (ch === quote) {
-        quote = null;
-      }
-      i++;
-      continue;
-    }
-    if (quote === '`') {
+    if (inTemplate) {
       if (ch === '\\') {
         i += 2;
         continue;
@@ -520,18 +538,27 @@ function findMatchingBrace(src: string, openBraceIndex: number): number {
       if (ch === '$' && src[i + 1] === '{') {
         templateBraceDepths.push(depth);
         depth++;
-        quote = null;
+        inTemplate = false;
         i += 2;
         continue;
       }
       if (ch === '`') {
-        quote = null;
+        inTemplate = false;
       }
       i++;
       continue;
     }
-    if (ch === "'" || ch === '"' || ch === '`') {
-      quote = ch;
+    const afterComment = skipJsComment(src, i);
+    if (afterComment !== i) {
+      i = afterComment;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      i = scanQuotedString(src, i).nextIndex;
+      continue;
+    }
+    if (ch === '`') {
+      inTemplate = true;
     } else if (ch === '{') {
       depth++;
     } else if (ch === '}') {
@@ -541,7 +568,7 @@ function findMatchingBrace(src: string, openBraceIndex: number): number {
       }
       if (templateBraceDepths.length > 0 && templateBraceDepths[templateBraceDepths.length - 1] === depth) {
         templateBraceDepths.pop();
-        quote = '`';
+        inTemplate = true;
       }
     }
     i++;
@@ -549,86 +576,120 @@ function findMatchingBrace(src: string, openBraceIndex: number): number {
   return -1;
 }
 
+function scanTemplateLiteral(src: string, openBacktickIndex: number): { tokens: string[]; nextIndex: number } {
+  const tokens: string[] = [];
+  let staticStart = openBacktickIndex + 1;
+  let i = staticStart;
+
+  while (i < src.length) {
+    if (src[i] === '\\') {
+      i += 2;
+      continue;
+    }
+    if (src[i] === '$' && src[i + 1] === '{') {
+      const staticChunk = unescapeJsString(src.slice(staticStart, i)).trim();
+      if (staticChunk) {
+        tokens.push(staticChunk);
+      }
+      const closeBrace = findMatchingBrace(src, i + 1);
+      if (closeBrace === -1) {
+        return { tokens, nextIndex: src.length };
+      }
+      tokens.push(...extractAstroClassTokens(src.slice(i + 2, closeBrace), false));
+      i = closeBrace + 1;
+      staticStart = i;
+      continue;
+    }
+    if (src[i] === '`') {
+      const staticChunk = unescapeJsString(src.slice(staticStart, i)).trim();
+      if (staticChunk) {
+        tokens.push(staticChunk);
+      }
+      return { tokens, nextIndex: i + 1 };
+    }
+    i++;
+  }
+  return { tokens, nextIndex: src.length };
+}
+
+function skipWhitespaceAndComments(src: string, index: number): number {
+  let i = index;
+  while (i < src.length) {
+    if (/\s/.test(src[i])) {
+      i++;
+      continue;
+    }
+    const afterComment = skipJsComment(src, i);
+    if (afterComment !== i) {
+      i = afterComment;
+      continue;
+    }
+    break;
+  }
+  return i;
+}
+
 function extractAstroClassTokens(expr: string, includeUnquotedObjectKeys: boolean): string[] {
   const tokens: string[] = [];
-  let nonString = '';
+  const containerStack: Array<'array' | 'class-obj' | 'other'> = [];
+  let inClassObjValue = false;
   let i = 0;
 
   while (i < expr.length) {
+    const afterComment = skipJsComment(expr, i);
+    if (afterComment !== i) {
+      i = afterComment;
+      continue;
+    }
     const ch = expr[i];
     if (ch === "'" || ch === '"') {
-      const start = i + 1;
-      i++;
-      while (i < expr.length) {
-        if (expr[i] === '\\') {
-          i += 2;
-          continue;
-        }
-        if (expr[i] === ch) {
-          break;
-        }
-        i++;
-      }
-      const cleaned = unescapeJsString(expr.slice(start, i)).trim();
+      const { value, nextIndex } = scanQuotedString(expr, i);
+      const cleaned = value.trim();
       if (cleaned) {
         tokens.push(cleaned);
       }
-      if (includeUnquotedObjectKeys) {
-        nonString += ' ';
-      }
-      i++;
+      i = nextIndex;
       continue;
     }
     if (ch === '`') {
-      let staticStart = i + 1;
-      i++;
-      while (i < expr.length) {
-        if (expr[i] === '\\') {
-          i += 2;
-          continue;
-        }
-        if (expr[i] === '$' && expr[i + 1] === '{') {
-          const staticChunk = unescapeJsString(expr.slice(staticStart, i)).trim();
-          if (staticChunk) {
-            tokens.push(staticChunk);
-          }
-          const closeBrace = findMatchingBrace(expr, i + 1);
-          if (closeBrace === -1) {
-            i = expr.length;
-            staticStart = i;
-            break;
-          }
-          tokens.push(...extractAstroClassTokens(expr.slice(i + 2, closeBrace), false));
-          i = closeBrace + 1;
-          staticStart = i;
-          continue;
-        }
-        if (expr[i] === '`') {
-          const staticChunk = unescapeJsString(expr.slice(staticStart, i)).trim();
-          if (staticChunk) {
-            tokens.push(staticChunk);
-          }
-          i++;
-          break;
-        }
-        i++;
-      }
-      if (includeUnquotedObjectKeys) {
-        nonString += ' ';
-      }
+      const { tokens: tplTokens, nextIndex } = scanTemplateLiteral(expr, i);
+      tokens.push(...tplTokens);
+      i = nextIndex;
       continue;
     }
     if (includeUnquotedObjectKeys) {
-      nonString += ch;
+      const top = containerStack[containerStack.length - 1];
+      if (ch === '[') {
+        containerStack.push(!inClassObjValue && (top === undefined || top === 'array') ? 'array' : 'other');
+      } else if (ch === '{') {
+        containerStack.push(!inClassObjValue && (top === undefined || top === 'array') ? 'class-obj' : 'other');
+      } else if (ch === '(') {
+        containerStack.push('other');
+      } else if (ch === ']' || ch === '}' || ch === ')') {
+        const popped = containerStack.pop();
+        if (popped === 'class-obj') {
+          inClassObjValue = false;
+        }
+      } else if (top === 'class-obj' && ch === ':') {
+        inClassObjValue = true;
+      } else if (top === 'class-obj' && ch === ',') {
+        inClassObjValue = false;
+      } else if (top === 'class-obj' && !inClassObjValue && /[a-zA-Z_-]/.test(ch)) {
+        let end = i + 1;
+        while (end < expr.length && /[a-zA-Z0-9_-]/.test(expr[end])) {
+          end++;
+        }
+        const nextSig = skipWhitespaceAndComments(expr, end);
+        if (expr[nextSig] === ':') {
+          tokens.push(expr.slice(i, end));
+        }
+        i = end;
+        continue;
+      }
     }
     i++;
   }
 
-  if (includeUnquotedObjectKeys) {
-    for (const match of nonString.matchAll(/[{,]\s*([a-zA-Z_-][a-zA-Z0-9_-]*)\s*:/g)) {
-      tokens.push(match[1]);
-    }
-  }
   return tokens;
 }
 

@@ -442,6 +442,11 @@ const { isFlex = true, isActive = true, show = true } = Astro.props;
       assert.ok(section.classList.contains('flex'), 'Should extract unquoted object key flex');
       assert.ok(section.classList.contains('active'), 'Should extract unquoted object key active');
       assert.ok(section.classList.contains('ring-2'), 'Should preserve quoted key alongside nested object value');
+      assert.strictEqual(
+        section.classList.contains('ok'),
+        false,
+        'Should not treat keys inside nested value objects as class names'
+      );
 
       const span = doc.querySelector('span[data-span="escaped"]');
       assert.ok(span, 'Should preserve span attributes after escaped template expression');
@@ -450,6 +455,45 @@ const { isFlex = true, isActive = true, show = true } = Astro.props;
         span.classList.contains("after:content-['a\\\\b']"),
         'Should unescape inner template literal strings once (no double-unescaping)'
       );
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  test('getHtmlDocuments ignores // and /* */ comments containing apostrophes or braces in Astro class expressions', () => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fixture-astro-comment-test-'));
+    try {
+      const astroFile = path.join(tempDir, 'Comments.astro');
+      fs.writeFileSync(
+        astroFile,
+        `---
+const { isOpen = true } = Astro.props;
+---
+<div
+  class:list={[
+    // don't break on { or '
+    'panel',
+    /* don't break on } or " */
+    { open: isOpen },
+  ]}
+  data-after="first"
+></div>
+<p class={isOpen ? 'visible' : 'hidden'} data-after="second">Hi</p>
+`,
+        'utf8'
+      );
+
+      const docs = getHtmlDocuments([astroFile]);
+      const doc = docs[0].document;
+      const div = doc.querySelector('div[data-after="first"]');
+      assert.ok(div, 'Should close class:list despite apostrophes/braces in comments');
+      assert.ok(div.classList.contains('panel'));
+      assert.ok(div.classList.contains('open'));
+
+      const p = doc.querySelector('p[data-after="second"]');
+      assert.ok(p, 'Should continue normalizing subsequent elements after commented class:list');
+      assert.ok(p.classList.contains('visible'));
+      assert.ok(p.classList.contains('hidden'));
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }
