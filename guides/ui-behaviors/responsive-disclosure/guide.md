@@ -45,10 +45,11 @@ Use `destination.moveBefore(content, null)` to move the connected subtree betwee
 When the presentation switch needs JavaScript (closing an overlay, moving content, restoring focus), let CSS stay the single source of truth for the threshold and have JavaScript read the active mode from it. Expose the mode as a custom property on each disclosure's element (its mode indicator), and always set a default on every indicator so a nested disclosure never inherits its ancestor's mode:
 
 ```css
-.disclosure { --mode: narrow; }
-
-@container (inline-size >= 500px) { /* Example threshold */
-  .disclosure { --mode: wide; }
+.disclosure {
+  --mode: narrow;
+  @container (inline-size >= 500px) { /* Example threshold */
+    --mode: wide;
+  }
 }
 ```
 
