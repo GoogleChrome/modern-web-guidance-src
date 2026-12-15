@@ -27,7 +27,7 @@ Switch with CSS when the wrapper carries no accessibility semantics, or its sema
 
 Use the CSS conditional to change the presentation and show only the controls appropriate to the active pattern. Hide inactive controls and content, for example with `display: none`, so they are not exposed to assistive technology or keyboard navigation. If a CSS switch can hide a focused element (such as `<summary>` or a trigger), add JavaScript mode detection to move focus instead of deferring the switch with `:not(:focus-within)`. To show content hidden by `content-visibility`, override it on the relevant descendant or exposed part. Use `display: contents` on a semantically neutral wrapper when it does not need its own layout box.
 
-For example, to switch `<details>` to static content, hide `<summary>` with `display: none` and set `content-visibility: visible` on `details::details-content` in the wide container query. This shows the content without changing `open`, so the narrow open or closed state survives resizing. If the summary content is needed in both presentations, either duplicate it and hide the non-relevant copy (if short, static content) or move it using the approach in the next section.
+For example, to switch `<details>` to static content, hide `<summary>` with `display: none` and set `content-visibility: visible` on `details::details-content` in the container query for the static mode. This shows the content without changing `open`, so the disclosure's open or closed state survives switching. If the summary content is needed in both presentations, either duplicate it and hide the non-relevant copy (if short, static content) or move it using the approach in the next section.
 
 ## Option 2: Move content between wrappers
 
@@ -91,7 +91,7 @@ In modes where `[popover]` acts as an overlay, scope any `display` override to `
 
 Even when CSS handles the visual switch, use JavaScript whenever a mode change can hide or move the focused element. Capture focus before moving or hiding content. CSS can hide a focused element before the resize callback runs, so track focus with focus events and distinguish focus lost to the switch from focus moved by the user. Preserve focus on a descendant that remains visible, including after a move. If the switch hides a focused trigger, close button, summary, or content descendant, move focus to an appropriate visible element in the active pattern; for example, focus the trigger when a closed popover hides its previously inline content.
 
-For example, when switching between static content and a modal `<dialog>`, keep the closed dialog hidden when the content is inline. When widening, close an open dialog and move the content to the inline container. When narrowing, move the content into the dialog; if a descendant had focus, open the dialog with `showModal()` and restore that focus. Otherwise leave the dialog closed until the user opens it.
+For example, when switching between static content and a modal `<dialog>`, keep the closed dialog hidden when the content is inline. When switching to static content, close an open dialog and move the content to the inline container. When switching to the dialog, move the content into it; if a descendant had focus, open the dialog with `showModal()` and restore that focus. Otherwise leave the dialog closed until the user opens it.
 
 ## Fallback strategies
 
@@ -99,7 +99,7 @@ For example, when switching between static content and a modal `<dialog>`, keep 
 
 {{ BASELINE_STATUS("move-before") }}
 
-If your Baseline target does not support `moveBefore()`, detect it with `'moveBefore' in destination` and use `destination.append(content)` when resetting embedded state is acceptable. Restore focus after the move. The fallback can reload iframes or restart media and animations; if those resets are unacceptable, keep the trigger visible and retain the dialog at all widths instead of moving the content.
+If your Baseline target does not support `moveBefore()`, detect it with `'moveBefore' in destination` and use `destination.append(content)` when resetting embedded state is acceptable. Restore focus after the move. The fallback can reload iframes or restart media and animations; if those resets are unacceptable, keep the trigger visible and retain the dialog in every mode instead of moving the content.
 
 {{ BASELINE_STATUS("details-content") }}
 

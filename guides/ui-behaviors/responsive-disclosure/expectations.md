@@ -3,11 +3,11 @@
 - Labels shared between presentations are not duplicated.
 - Controls and content belonging only to an inactive presentation are not exposed to assistive technology.
 - Controls belonging only to an inactive presentation are not reachable by keyboard.
-- When a breakpoint transition hides a focused control, focus moves to a visible element.
+- When a mode switch hides a focused control, focus moves to a visible element.
 - When shared content remains visible across a switch, a focused descendant retains focus.
 - When JavaScript handles a responsive switch, it reads the active mode from a custom property updated by the CSS conditional, rather than duplicating the breakpoint.
 - When JavaScript handles a container-query switch, a `ResizeObserver` observes the query container.
-- When JavaScript handles a viewport-size media-query switch, the mode is read on viewport resize.
+- When JavaScript handles a media-query switch, the mode is read on viewport resize or on the query's `change` event.
 - When responsive disclosures are nested, each uses its own mode rather than an ancestor's.
 - When a disclosure's open or closed state remains applicable, it is preserved across presentation switches, including a return from static content.
 - When a wrapper's accessibility semantics do not fit the active presentation, the shared content is moved into an appropriate wrapper.
