@@ -62,11 +62,11 @@ new ResizeObserver(() => {
   const next = readMode();
   if (next === mode) return;
   mode = next;
-  handoff(mode);
+  // Close open overlays, move shared content, and update focus for mode
 }).observe(container);
 ```
 
-`ResizeObserver` runs once when it starts observing, so the handoff covers the initial mode; for a viewport `@media` query, also read the mode on load. Run the handoff only when the mode changes. Scope each conditional's selector to its own indicator so it does not override nested indicators.
+`ResizeObserver` runs once when it starts observing, so the callback covers the initial mode; for a viewport `@media` query, also read the mode on load. Run this switch logic only when the mode changes. Scope each conditional's selector to its own indicator so it does not override nested indicators.
 
 Close an open overlay before switching using `hidePopover()` or `.close()`; leave a popover closed when switching from static content.
 
@@ -88,7 +88,7 @@ To switch a `[popover]` to static content, scope any narrow `display` override t
 
 If using transitions, disable them for responsive switches, including the backdrop. Disable them in wide CSS; in narrow CSS, enable popover transitions only for `:popover-open` or a flag set on user-initiated close. Clear the flag when the exit finishes or is canceled. This prevents a CSS-triggered transition before the resize callback. Gate overlay entry/exit transitions inside `@media (prefers-reduced-motion: no-preference)`.
 
-For a JavaScript handoff, set an attribute applying `transition: none` to the overlay and `::backdrop` before closing or opening it. Remove it after rendering, for example after two `requestAnimationFrame()` callbacks; cancel any pending removal on another switch.
+When switching modes in JavaScript, set an attribute applying `transition: none` to the overlay and `::backdrop` before closing or opening it. Remove it after rendering, for example after two `requestAnimationFrame()` callbacks; cancel any pending removal on another switch.
 
 Capture focus before moving or hiding content. CSS can hide a focused element before the resize callback runs, so track focus with focus events and distinguish focus lost to the switch from focus moved by the user. Preserve focus on a descendant that remains visible, including after a move. If the switch hides a focused trigger, close button, summary, or content descendant, move focus to an appropriate visible element in the active pattern; for example, focus the trigger when a closed popover hides its previously inline content.
 
