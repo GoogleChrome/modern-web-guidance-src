@@ -406,7 +406,7 @@ const { isWide = true, show = true } = Astro.props;
       fs.writeFileSync(
         astroFile,
         `---
-const { isFlex = true, isActive = true, show = true } = Astro.props;
+const { isFlex = true, status = 'open', show = true } = Astro.props;
 ---
 <section
   class:list={[
@@ -416,7 +416,7 @@ const { isFlex = true, isActive = true, show = true } = Astro.props;
     'before:content-["}"]',
     'before:content-[\\'hi\\']',
     '[&<span]:block',
-    { flex: isFlex, active: isActive, 'ring-2': ({ ok: true }).ok },
+    { flex: isFlex, active: status === 'open', muted: status === \`closed\`, 'ring-2': ({ ok: true }).ok },
   ]}
   data-section="edge"
 >
@@ -441,11 +441,22 @@ const { isFlex = true, isActive = true, show = true } = Astro.props;
       assert.ok(section.classList.contains('[&<span]:block'));
       assert.ok(section.classList.contains('flex'), 'Should extract unquoted object key flex');
       assert.ok(section.classList.contains('active'), 'Should extract unquoted object key active');
+      assert.ok(section.classList.contains('muted'), 'Should extract unquoted object key muted');
       assert.ok(section.classList.contains('ring-2'), 'Should preserve quoted key alongside nested object value');
       assert.strictEqual(
         section.classList.contains('ok'),
         false,
         'Should not treat keys inside nested value objects as class names'
+      );
+      assert.strictEqual(
+        section.classList.contains('open'),
+        false,
+        'Should not treat quoted string literals inside class:list object values as class names'
+      );
+      assert.strictEqual(
+        section.classList.contains('closed'),
+        false,
+        'Should not treat template literals inside class:list object values as class names'
       );
 
       const span = doc.querySelector('span[data-span="escaped"]');

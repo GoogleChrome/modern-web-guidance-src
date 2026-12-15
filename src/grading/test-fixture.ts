@@ -644,20 +644,27 @@ function extractAstroClassTokens(expr: string, includeUnquotedObjectKeys: boolea
     const ch = expr[i];
     if (ch === "'" || ch === '"') {
       const { value, nextIndex } = scanQuotedString(expr, i);
-      const cleaned = value.trim();
-      if (cleaned) {
-        tokens.push(cleaned);
+      if (!inClassObjValue) {
+        const cleaned = value.trim();
+        if (cleaned) {
+          tokens.push(cleaned);
+        }
       }
       i = nextIndex;
       continue;
     }
     if (ch === '`') {
       const { tokens: tplTokens, nextIndex } = scanTemplateLiteral(expr, i);
-      tokens.push(...tplTokens);
+      if (!inClassObjValue) {
+        tokens.push(...tplTokens);
+      }
       i = nextIndex;
       continue;
     }
     if (includeUnquotedObjectKeys) {
+      // In Astro class:list, only keys of top-level objects (or objects inside top-level arrays)
+      // become class names; nested objects, calls, and property values push 'other' so their
+      // keys and string comparisons are ignored.
       const top = containerStack[containerStack.length - 1];
       if (ch === '[') {
         containerStack.push(!inClassObjValue && (top === undefined || top === 'array') ? 'array' : 'other');
@@ -679,8 +686,8 @@ function extractAstroClassTokens(expr: string, includeUnquotedObjectKeys: boolea
         while (end < expr.length && /[a-zA-Z0-9_-]/.test(expr[end])) {
           end++;
         }
-        const nextSig = skipWhitespaceAndComments(expr, end);
-        if (expr[nextSig] === ':') {
+        const nextTokenIndex = skipWhitespaceAndComments(expr, end);
+        if (expr[nextTokenIndex] === ':') {
           tokens.push(expr.slice(i, end));
         }
         i = end;
