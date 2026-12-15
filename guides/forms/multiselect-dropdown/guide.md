@@ -20,7 +20,7 @@ guides:
   - A count ("3 selected")
   - Hybrid: First N options shown as tokens, the rest summarized as a count
 - UX considerations:
-  - Does the popup close after each pick? If so, what closes it? (probably depends on how likely multiple selections are)
+  - Does the popup close after each pick? If not, what closes it? (probably depends on how likely multiple selections are)
   - Select all / clear all: when are they worth it? Link to `checkbox-group` guide perhaps.
   - Should selected options move to the top, or keep their order?
   - What happens when the closed control overflows?
