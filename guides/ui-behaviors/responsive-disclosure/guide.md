@@ -14,12 +14,12 @@ guides:
 
 # Responsive Disclosure
 
-Adapt a single DOM subtree between presentation patterns based on the available inline space. The patterns can be static content and a disclosure, or two different disclosure patterns. The same considerations apply to built-in elements and custom components.
+Adapt a single DOM subtree between presentation patterns based on available space, input modality, or other CSS-queryable conditions. The patterns can be static content and a disclosure, or two different disclosure patterns. The same considerations apply to built-in elements and custom components.
 
 > [!IMPORTANT]
 > **MANDATORY: Do not duplicate markup:** DO NOT render separate copies of the same content intended to be shown under different conditions. Duplicated controls lose state (input values, focus, etc), require managing duplicate event listeners, resolving id collisions, and don't play well with libraries and frameworks. Instead, use **one** semantic DOM subtree and use the techniques below to adapt its presentation as needed.
 
-MANDATORY: Use a CSS conditional — `@container` for component-level adaptation or `@media` for page-wide layouts — to switch between presentations based on available space. Keep the threshold in CSS rather than repeating it in JavaScript.
+MANDATORY: Use a CSS conditional — `@container` or `@media` — to switch between presentations, and keep the condition in CSS rather than repeating it in JavaScript.
 
 ## Choose how to switch the wrapper
 
@@ -46,9 +46,9 @@ When the presentation switch needs JavaScript (closing an overlay, moving conten
 
 ```css
 .disclosure {
-  --mode: narrow;
+  --mode: popover;
   @container (inline-size >= 500px) { /* Example threshold */
-    --mode: wide;
+    --mode: inline;
   }
 }
 ```
@@ -70,13 +70,17 @@ new ResizeObserver(() => {
 
 Close an open overlay before switching using `hidePopover()` or `.close()`; leave a popover closed when switching from static content.
 
-To switch a `[popover]` to static content, scope any narrow `display` override to `:popover-open` so the closed popover stays hidden. In the wide container query, hide the disclosure controls, undo the UA `[popover]` chrome, and set the wide layout `display`. Ensure it overrides conflicting author styles, including polyfill rules if used:
+If using transitions, disable them (including `::backdrop`) during mode switches and in modes that do not use the overlay. In modes that use it, enable entry/exit transitions only inside `@media (prefers-reduced-motion: no-preference)` and only while open (`:popover-open`, `[open]`, or custom open state) or flagged on user-initiated close (clearing the flag when the exit finishes or is canceled), preventing a CSS-triggered transition before the switch callback.
+
+When switching modes in JavaScript, set an attribute applying `transition: none` to the overlay and `::backdrop` before closing or opening it. Remove it after rendering, for example after two `requestAnimationFrame()` callbacks; cancel any pending removal on another switch.
+
+In modes where `[popover]` acts as an overlay, scope any `display` override to `:popover-open` so the closed popover stays hidden. In the static-content query, hide the disclosure controls, undo the UA `[popover]` chrome, and set the inline layout `display`. Ensure it overrides conflicting author styles, including polyfill rules if used:
 
 ```css
 @container (inline-size >= 500px) { /* Example threshold */
   .panel[popover] {
     position: static;
-    display: flex; /* Or your wide layout display */
+    display: flex; /* Or your inline layout display */
     inset: auto;
     margin: 0;
     border: 0;
@@ -85,10 +89,6 @@ To switch a `[popover]` to static content, scope any narrow `display` override t
   }
 }
 ```
-
-If using transitions, disable them for responsive switches, including the backdrop. Disable them in wide CSS; in narrow CSS, enable popover transitions only for `:popover-open` or a flag set on user-initiated close. Clear the flag when the exit finishes or is canceled. This prevents a CSS-triggered transition before the resize callback. Gate overlay entry/exit transitions inside `@media (prefers-reduced-motion: no-preference)`.
-
-When switching modes in JavaScript, set an attribute applying `transition: none` to the overlay and `::backdrop` before closing or opening it. Remove it after rendering, for example after two `requestAnimationFrame()` callbacks; cancel any pending removal on another switch.
 
 Capture focus before moving or hiding content. CSS can hide a focused element before the resize callback runs, so track focus with focus events and distinguish focus lost to the switch from focus moved by the user. Preserve focus on a descendant that remains visible, including after a move. If the switch hides a focused trigger, close button, summary, or content descendant, move focus to an appropriate visible element in the active pattern; for example, focus the trigger when a closed popover hides its previously inline content.
 
