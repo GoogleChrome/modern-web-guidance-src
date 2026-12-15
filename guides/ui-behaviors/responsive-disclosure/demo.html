@@ -1136,11 +1136,11 @@
           moveSharedContent(destination, label);
           if (!hasDetailsContent) {
             if (isStatic) {
-              details.dataset.narrowOpen = details.open;
+              details.dataset.open = details.open;
               details.open = true;
-            } else if (details.dataset.narrowOpen) {
-              details.open = details.dataset.narrowOpen === 'true';
-              delete details.dataset.narrowOpen;
+            } else if (details.dataset.open) {
+              details.open = details.dataset.open === 'true';
+              delete details.dataset.open;
             }
           }
         });

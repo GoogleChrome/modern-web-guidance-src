@@ -17,6 +17,6 @@
 - When focused inline content moves into a closed modal, the modal opens.
 - When shared content includes inputs, their values survive moves between wrappers.
 - Overlay entry/exit transitions run only when `prefers-reduced-motion: no-preference` matches, and only for user-initiated opening or closing.
-- When `::details-content` is unsupported and a `<details>` disclosure is used, wide mode still shows the content statically (via `open` or by moving the content), and narrow mode restores the previous open or closed state.
+- When `::details-content` is unsupported and a `<details>` disclosure is used, the static mode still shows the content statically (via `open` or by moving the content), and the disclosure mode restores the previous open or closed state.
 - When `moveBefore()` is unsupported and the shared content is moved, focus on a descendant is restored after the move.
 - Nested disclosures use their own mode rather than an ancestor's, because each indicator sets a default mode.

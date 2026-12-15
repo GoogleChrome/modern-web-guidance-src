@@ -104,6 +104,6 @@ If your Baseline target does not support `moveBefore()`, detect it with `'moveBe
 
 {{ BASELINE_STATUS("details-content") }}
 
-If your Baseline target does not support `::details-content`, apply the wide static presentation with JavaScript instead of keeping the disclosure at every width. Set `open` on the `<details>` and hide the `<summary>` in wide mode, remembering each `open` state so narrow mode can restore it. Alternatively, move the shared content out of the `<details>` into a static wrapper, which preserves the narrow state without storing it. Use `@supports selector(details::details-content)` to keep the CSS-only path for browsers that support it.
+If your Baseline target does not support `::details-content`, apply the static presentation with JavaScript instead of keeping the disclosure across all modes. In static mode, either set `open` on the `<details>` and hide the `<summary>` — saving the prior state in `dataset.open` so the disclosure mode can restore it — or move the shared content into a static wrapper and hide the `<details>`, preserving its `open` state without storing it. Gate the CSS path with `@supports selector(details::details-content)` and the JavaScript fallback with `!CSS.supports('selector(details::details-content)')` so supporting browsers do not also run the fallback or leave an empty `<details>` visible.
 
 
