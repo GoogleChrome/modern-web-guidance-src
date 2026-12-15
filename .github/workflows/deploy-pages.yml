@@ -1,6 +1,9 @@
 name: Deploy Pages
 
 on:
+  schedule:
+    # Daily at 14:17 UTC: 9:17 AM Eastern (10:17 AM during daylight saving time)
+    - cron: '17 14 * * *'
   workflow_dispatch:
   workflow_call:
   repository_dispatch:
