@@ -15,7 +15,7 @@ guides:
 
 - Not autofill. Owns the active option while focus stays in the text field. Ensure autofill popup never competes with autocomplete suggestions.
 - Cases: whole-value suggestions, partial-value completion (e.g. email domains), trigger characters in a textarea (e.g. @).
-- Esc to dismiss, Enter to accept, Arrow keys to navigate. Ensure Enter never submits the form when an autocomplete suggestion is active.
+- Esc to dismiss, Enter/Tab to accept, Up/Down Arrow keys to navigate. Ensure Enter never submits the form when an autocomplete suggestion is active.
 - UX considerations.
   - It's often nice to preview what will be inserted if the user accepts the suggestion, but needs to be visually distinct from the existing text (e.g. grayed out)
   - Don't assume a single modality (e.g. users may switch from mouse to keyboard)
