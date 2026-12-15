@@ -35,9 +35,9 @@ Move the shared content between appropriate wrappers when the original wrapper's
 
 Use `destination.moveBefore(content, null)` to move the connected subtree between wrappers in the same document without resetting its state. Move only the shared content, such as the form fields or body text. Leave each wrapper's own chrome where it is: the dialog's close button and title stay in the `<dialog>`, and the open button stays in the inline layout. Moving them would show the wrong controls in the other pattern. See {{ GUIDE_REF("move-dom-element-without-losing-state") }} for more on moving stateful content.
 
-## Coordinate overlay state and focus
+## Detect mode changes in JavaScript
 
-When the presentation switch needs JavaScript (closing an overlay, moving content, restoring focus), let CSS stay the single source of truth for the threshold and have JavaScript read the active mode from it. Expose the mode as a custom property on each disclosure's element (its mode indicator), and always set a default on every indicator so a nested disclosure never inherits its ancestor's mode:
+When a switch needs JavaScript — to move content in Option 2, close an open overlay, or restore focus — keep CSS as the single source of truth for the condition and read the active mode from a custom property. Expose the mode on each disclosure's element (its mode indicator), and always set a default on every indicator so a nested disclosure never inherits its ancestor's mode:
 
 ```css
 .disclosure {
@@ -52,16 +52,18 @@ When the presentation switch needs JavaScript (closing an overlay, moving conten
 const readMode = () => getComputedStyle(disclosure).getPropertyValue('--mode').trim();
 let mode;
 
-// Observe the query container; for a viewport `@media` query, listen for window `resize` instead
+// Observe the query container; for `@media`, listen on window `resize` or `matchMedia()` `change`
 new ResizeObserver(() => {
   const next = readMode();
   if (next === mode) return;
   mode = next;
-  // Close open overlays, move shared content, and update focus for mode
+  // Apply the new mode: close open overlays, call moveBefore() if moving wrappers, and update focus
 }).observe(container);
 ```
 
-`ResizeObserver` runs once when it starts observing, so the callback covers the initial mode; for a viewport `@media` query, also read the mode on load. Run this switch logic only when the mode changes. Scope each conditional's selector to its own indicator so it does not override nested indicators.
+`ResizeObserver` runs once when it starts observing, so the callback covers the initial mode; for a viewport-size `@media` query, listen for `window` `resize` and read once on load (or listen for `change` on `matchMedia()` for non-size queries such as modality). Run this switch logic only when the mode changes. Scope each conditional's selector to its own indicator so it does not override nested indicators.
+
+## Coordinate overlay state and focus
 
 Close an open overlay before switching using `hidePopover()` or `.close()`; leave a popover closed when switching from static content.
 
