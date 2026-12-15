@@ -11,7 +11,7 @@
 - When responsive disclosures are nested, each uses its own mode rather than an ancestor's.
 - When a disclosure's open or closed state remains applicable, it is preserved across presentation switches, including a return from static content.
 - When a wrapper's accessibility semantics do not fit the active presentation, the shared content is moved into an appropriate wrapper.
-- When switching away from an open top-layer presentation, it closes before the content is handed off to the new presentation.
+- When switching away from an open top-layer presentation, it closes before the new presentation is applied.
 - When switching from static content to an overlay, the overlay remains closed unless it must open to preserve focus.
 - Responsive mode switches do not run overlay or backdrop transitions.
 - When focused inline content moves into a closed modal, the modal opens.
@@ -19,4 +19,3 @@
 - Overlay entry/exit transitions run only when `prefers-reduced-motion: no-preference` matches, and only for user-initiated opening or closing.
 - When `::details-content` is unsupported and a `<details>` disclosure is used, the static mode still shows the content statically (via `open` or by moving the content), and the disclosure mode restores the previous open or closed state.
 - When `moveBefore()` is unsupported and the shared content is moved, focus on a descendant is restored after the move.
-- Nested disclosures use their own mode rather than an ancestor's, because each indicator sets a default mode.

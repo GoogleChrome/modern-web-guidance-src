@@ -37,19 +37,26 @@ Use `destination.moveBefore(content, null)` to move the connected subtree betwee
 
 ## Detect mode changes in JavaScript
 
-When a switch needs JavaScript — to move content in Option 2, close an open overlay, or restore focus — keep CSS as the single source of truth for the condition and read the active mode from a custom property. Expose the mode on each disclosure's element (its mode indicator), and always set a default on every indicator so a nested disclosure never inherits its ancestor's mode:
+When a switch needs JavaScript — to move content in Option 2, close an open overlay, or restore focus — keep CSS as the single source of truth for the condition and read the active mode from a custom property. Expose the mode on each disclosure's element (its mode indicator), and always set a default on every indicator so a nested disclosure never inherits its ancestor's mode. Name each mode after the presentation it selects (any number of modes works):
 
 ```css
+/* The query container */
+.disclosure-container {
+  container-type: inline-size;
+}
+
 .disclosure {
   --mode: popover;
   @container (inline-size >= 500px) { /* Example threshold */
-    --mode: inline;
+    --mode: static;
   }
 }
 ```
 
 ```js
-const readMode = () => getComputedStyle(disclosure).getPropertyValue('--mode').trim();
+const container = document.querySelector('.disclosure-container');
+const modeIndicator = container.querySelector('.disclosure');
+const readMode = () => getComputedStyle(modeIndicator).getPropertyValue('--mode').trim();
 let mode;
 
 // Observe the query container; for `@media`, listen on window `resize` or `matchMedia()` `change`
@@ -75,7 +82,7 @@ In modes where `[popover]` acts as an overlay, scope any `display` override to `
 
 ```css
 @container (inline-size >= 500px) { /* Example threshold */
-  .panel[popover] {
+  .popover-content[popover] {
     position: static;
     display: flex; /* Or your inline layout display */
     inset: auto;

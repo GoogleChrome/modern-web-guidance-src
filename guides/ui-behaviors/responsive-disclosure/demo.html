@@ -217,7 +217,6 @@
     }
 
     .stage-pad {
-      --disclosure-mode: narrow;
       padding: 1rem;
     }
 
@@ -311,9 +310,13 @@
       }
     }
 
+    .details-stage > .stage-pad {
+      --mode: details;
+    }
+
     @container details-stage (inline-size >= 520px) {
       .details-stage > .stage-pad {
-        --disclosure-mode: wide;
+        --mode: static;
       }
 
       .details-grid {
@@ -454,9 +457,13 @@
       }
     }
 
+    .popover-stage > .stage-pad {
+      --mode: popover;
+    }
+
     @container popover-stage (inline-size >= 500px) {
       .popover-stage > .stage-pad {
-        --disclosure-mode: wide;
+        --mode: static;
       }
 
       .popover-trigger,
@@ -556,6 +563,7 @@
       inset-block: 0;
       inset-inline-start: 0;
       inset-inline-end: auto;
+      --drawer-slide: -100%;
       block-size: 100dvh;
       max-block-size: 100dvh;
       inline-size: min(19rem, 85dvw);
@@ -565,6 +573,10 @@
       background: var(--surface);
       color: var(--text);
       box-shadow: 0 0 32px rgb(0 0 0 / 30%);
+
+      &:dir(rtl) {
+        --drawer-slide: 100%;
+      }
 
       &::backdrop {
         background: rgb(0 0 0 / 45%);
@@ -609,7 +621,7 @@
     @media (prefers-reduced-motion: no-preference) {
       .drawer-dialog {
         --drawer-opacity: 0;
-        --drawer-translate: -100% 0;
+        --drawer-translate: var(--drawer-slide) 0;
         --drawer-backdrop: rgb(0 0 0 / 0%);
         opacity: var(--drawer-opacity);
         translate: var(--drawer-translate);
@@ -641,7 +653,7 @@
         .drawer-dialog {
           &[open] {
             --drawer-opacity: 0;
-            --drawer-translate: -100% 0;
+            --drawer-translate: var(--drawer-slide) 0;
           }
 
           &[open]::backdrop {
@@ -651,9 +663,13 @@
       }
     }
 
+    .drawer-stage > .stage-pad {
+      --mode: dialog;
+    }
+
     @container drawer-stage (inline-size >= 580px) {
       .drawer-stage > .stage-pad {
-        --disclosure-mode: wide;
+        --mode: static;
       }
 
       .drawer-layout {
@@ -713,9 +729,13 @@
       box-shadow: var(--shadow-overlay);
     }
 
+    .pattern-stage > .stage-pad {
+      --mode: popover;
+    }
+
     @container pattern-stage (inline-size >= 500px) {
       .pattern-stage > .stage-pad {
-        --disclosure-mode: wide;
+        --mode: details;
       }
 
       .pattern-details {
@@ -1038,14 +1058,15 @@
     }
 
     function bindStageControls(stageId, getModeLabel, onModeChange) {
-      const stage = document.getElementById(stageId);
-      const modeIndicator = stage.querySelector('.stage-pad');
+      const container = document.getElementById(stageId);
+      const modeIndicator = container.querySelector('.stage-pad');
+      const readMode = () => getComputedStyle(modeIndicator).getPropertyValue('--mode').trim();
       const resizer = document.querySelector(`[data-resizer-for="${stageId}"]`);
       const controls = document.querySelector(`[data-controls-for="${stageId}"]`);
       const slider = controls.querySelector('[data-width-slider]');
       const readout = controls.querySelector('[data-mode-readout]');
 
-      let currentMode = null;
+      let mode = null;
 
       const getMaxWidth = () => {
         const style = getComputedStyle(resizer.parentElement);
@@ -1080,8 +1101,8 @@
         const entry = entries[0];
         const inlineSize = entry.contentBoxSize[0].inlineSize;
         const rounded = Math.round(inlineSize);
-        const mode = getComputedStyle(modeIndicator).getPropertyValue('--disclosure-mode').trim();
-        const modeLabel = getModeLabel(mode);
+        const next = readMode();
+        const modeLabel = getModeLabel(next);
 
         slider.max = String(getMaxWidth());
         if (document.activeElement !== slider) {
@@ -1091,12 +1112,12 @@
         readout.textContent = `${rounded}px — ${modeLabel}`;
         slider.setAttribute('aria-valuetext', `${rounded}px, ${modeLabel}`);
 
-        if (mode === currentMode) return;
-        currentMode = mode;
-        onModeChange?.(currentMode);
+        if (next === mode) return;
+        mode = next;
+        onModeChange?.(mode);
       });
 
-      observer.observe(stage);
+      observer.observe(container);
     }
 
     // =========================================================================
@@ -1119,16 +1140,16 @@
       }
       if (event.target === focusedStaticLabel &&
           (event.relatedTarget ||
-           getComputedStyle(detailsStage.querySelector('.stage-pad')).getPropertyValue('--disclosure-mode').trim() !== 'narrow')) {
+           getComputedStyle(detailsStage.querySelector('.stage-pad')).getPropertyValue('--mode').trim() !== 'details')) {
         focusedStaticLabel = null;
       }
     });
 
     bindStageControls(
       'details-stage',
-      (mode) => (mode === 'wide' ? 'Wide (Static)' : 'Narrow (Details)'),
+      (mode) => (mode === 'static' ? 'Static' : 'Details'),
       (mode) => {
-        const isStatic = mode === 'wide';
+        const isStatic = mode === 'static';
         const hasDetailsContent = CSS.supports('selector(details::details-content)');
         detailsStage.querySelectorAll('.disclosure-details').forEach((details) => {
           const label = details.querySelector('.details-shared-label');
@@ -1203,14 +1224,14 @@
 
     bindStageControls(
       'popover-stage',
-      (mode) => (mode === 'wide' ? 'Wide (Static)' : 'Narrow (Popover)'),
+      (mode) => (mode === 'static' ? 'Static' : 'Popover'),
       (mode) => {
-        const isWide = mode === 'wide';
+        const isStatic = mode === 'static';
         const focusedEl = popoverPanel.contains(document.activeElement) ? document.activeElement : null;
 
         delete popoverPanel.dataset.userClosing;
 
-        if (isWide) {
+        if (isStatic) {
           if (isPopoverOpen(popoverPanel)) {
             popoverPanel.hidePopover();
           }
@@ -1267,9 +1288,9 @@
 
     bindStageControls(
       'drawer-stage',
-      (mode) => (mode === 'wide' ? 'Wide (Static)' : 'Narrow (Dialog)'),
+      (mode) => (mode === 'static' ? 'Static' : 'Dialog'),
       (mode) => {
-        const isWide = mode === 'wide';
+        const isStatic = mode === 'static';
         const focusedEl = drawerContent.contains(document.activeElement) ? document.activeElement : null;
         const closeWasFocused = document.activeElement === drawerClose;
 
@@ -1281,7 +1302,7 @@
           });
         });
 
-        if (isWide) {
+        if (isStatic) {
           if (drawerDialog.open) {
             drawerDialog.close();
           }
@@ -1332,9 +1353,9 @@
 
     bindStageControls(
       'pattern-stage',
-      (mode) => (mode === 'wide' ? 'Wide (Details)' : 'Narrow (Popover)'),
+      (mode) => (mode === 'details' ? 'Details' : 'Popover'),
       (mode) => {
-        const isPopoverMode = mode === 'narrow';
+        const isPopoverMode = mode === 'popover';
         const destination = isPopoverMode ? patternPopover : patternDetails;
         if (patternContent.parentElement === destination) return;
 
