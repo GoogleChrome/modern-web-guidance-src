@@ -19,24 +19,19 @@ Adapt a single DOM subtree between presentation patterns based on available spac
 > [!IMPORTANT]
 > **MANDATORY: Do not duplicate markup:** DO NOT render separate copies of the same content intended to be shown under different conditions. Duplicated controls lose state (input values, focus, etc), require managing duplicate event listeners, resolving id collisions, and don't play well with libraries and frameworks. Instead, use **one** semantic DOM subtree and use the techniques below to adapt its presentation as needed.
 
-MANDATORY: Use a CSS conditional — `@container` or `@media` — to switch between presentations, and keep the condition in CSS rather than repeating it in JavaScript.
+MANDATORY: Use a CSS conditional — `@container` or `@media` — to switch between presentations, and keep the condition in CSS rather than repeating it in JavaScript. Evaluate each switch separately: when switching between three patterns, it might make sense to move the content for 1 ↔ 2, and use CSS for 2 ↔ 3.
 
-## Choose how to switch the wrapper
+## Option 1: Switch presentation with CSS
 
-Inspect the wrapper's accessibility semantics and whether its internals can be restyled:
-
-- **Switch with CSS** when the wrapper carries no accessibility semantics, or its semantics are appropriate in both patterns, and the required presentation can be produced with CSS.
-- **Move the shared content** between appropriate wrappers when the original wrapper's semantics do not fit the other pattern, or a component's internals cannot be restyled. For example, a closed `<dialog>` still exposes dialog semantics (even with `display: contents`), which are not appropriate when displaying its contents inline in the page.
-
-Evaluate each switch separately. For example, when switching between three patterns, it might make sense to move the content for 1 ↔ 2, and use CSS for 2 ↔ 3.
-
-## Switch presentation with CSS
+Switch with CSS when the wrapper carries no accessibility semantics, or its semantics are appropriate in both patterns, and the required presentation can be produced with CSS.
 
 Use the CSS conditional to change the presentation and show only the controls appropriate to the active pattern. Hide inactive controls and content, for example with `display: none`, so they are not exposed to assistive technology or keyboard navigation. If a switch hides a focused control, move focus to an appropriate visible element. To show content hidden by `content-visibility`, override it on the relevant descendant or exposed part. Use `display: contents` on a semantically neutral wrapper when it does not need its own layout box.
 
 For example, to switch `<details>` to static content, hide `<summary>` with `display: none` and set `content-visibility: visible` on `details::details-content` in the wide container query. This shows the content without changing `open`, so the narrow open or closed state survives resizing. If the summary content is needed in both presentations, either duplicate it and hide the non-relevant copy (if short, static content) or move it using the approach in the next section.
 
-## Move content between wrappers
+## Option 2: Move content between wrappers
+
+Move the shared content between appropriate wrappers when the original wrapper's semantics do not fit the other pattern, or a component's internals cannot be restyled. For example, a closed `<dialog>` still exposes dialog semantics (even with `display: contents`), which are not appropriate when displaying its contents inline in the page.
 
 Use `destination.moveBefore(content, null)` to move the connected subtree between wrappers in the same document without resetting its state. Move only the shared content, such as the form fields or body text. Leave each wrapper's own chrome where it is: the dialog's close button and title stay in the `<dialog>`, and the open button stays in the inline layout. Moving them would show the wrong controls in the other pattern. See {{ GUIDE_REF("move-dom-element-without-losing-state") }} for more on moving stateful content.
 
