@@ -166,12 +166,13 @@ export async function consumeUrlShareParams(saveShare, statusEl) {
   if (hasGetShare) {
     // Extract an HTTP(S) link from text when the sending app omits the explicit url field.
     const match = explicitUrl ? null : rawText.match(/https?:\/\/[^\s<>")]+/i);
+    const matchedUrl = match?.[0].replace(/[.,;:!?)\]]+$/, '') ?? '';
     let resolvedUrl = '';
     try {
-      const parsed = new URL(explicitUrl || match?.[0] || '');
+      const parsed = new URL(explicitUrl || matchedUrl);
       if (parsed.protocol === 'http:' || parsed.protocol === 'https:') resolvedUrl = parsed.href;
     } catch {}
-    const text = match && resolvedUrl ? rawText.replace(match[0], '').trim() : rawText;
+    const text = matchedUrl && resolvedUrl ? rawText.replace(matchedUrl, '').trim() : rawText;
     await saveShare({ title, text, url: resolvedUrl, files: [], receivedAt: Date.now() });
   }
 

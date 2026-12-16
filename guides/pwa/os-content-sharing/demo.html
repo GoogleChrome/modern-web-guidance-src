@@ -357,10 +357,11 @@
       if (safeExplicit) return { cleanText: String(text ?? '').trim(), resolvedUrl: safeExplicit };
 
       const match = String(text ?? '').match(/https?:\/\/[^\s<>")]+/i);
-      const embedded = match ? checkHttp(match[0]) : '';
+      const matchedUrl = match ? match[0].replace(/[.,;:!?)\]]+$/, '') : '';
+      const embedded = matchedUrl ? checkHttp(matchedUrl) : '';
       if (!embedded) return { cleanText: String(text ?? '').trim(), resolvedUrl: '' };
 
-      return { cleanText: String(text).replace(match[0], '').trim(), resolvedUrl: embedded };
+      return { cleanText: String(text).replace(matchedUrl, '').trim(), resolvedUrl: embedded };
     }
 
     const inbox = document.querySelector('#inbox');
