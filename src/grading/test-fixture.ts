@@ -3,7 +3,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'url';
-import type { Project } from 'ts-morph';
+import type { Expression, Node, Project } from 'ts-morph';
 import type {
   CSSStyleSheet,
   CSSRule,
@@ -438,6 +438,10 @@ export const test = base.extend<{ page: Page; context: BrowserContext }, ServerW
 const BASE_APP_DEFAULT_FILES: Record<string, string[]> = {
   'daily-grind': ['index.html'],
   'devtools-times': [
+    'src/pages/index.astro',
+    'src/pages/articles/[slug].astro',
+    'src/components/Header.astro',
+    'src/components/Footer.astro',
     'src/components/ArticleTeaser.astro',
     'src/layouts/Layout.astro',
     'src/styles/global.css',
@@ -477,15 +481,251 @@ function processingInstructionsToComments(content: string): string {
   );
 }
 
+function escapeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function unescapeJsString(raw: string): string {
+  return raw.replace(/\\(['"`\\])/g, '$1');
+}
+
+function skipJsComment(src: string, index: number): number {
+  if (src[index] === '/' && src[index + 1] === '/') {
+    const nl = src.indexOf('\n', index + 2);
+    return nl === -1 ? src.length : nl + 1;
+  }
+  if (src[index] === '/' && src[index + 1] === '*') {
+    const end = src.indexOf('*/', index + 2);
+    return end === -1 ? src.length : end + 2;
+  }
+  return index;
+}
+
+function scanQuotedString(src: string, openQuoteIndex: number): { value: string; nextIndex: number } {
+  const quote = src[openQuoteIndex];
+  let i = openQuoteIndex + 1;
+  while (i < src.length) {
+    if (src[i] === '\\') {
+      i += 2;
+      continue;
+    }
+    if (src[i] === quote) {
+      return { value: unescapeJsString(src.slice(openQuoteIndex + 1, i)), nextIndex: i + 1 };
+    }
+    i++;
+  }
+  return { value: unescapeJsString(src.slice(openQuoteIndex + 1)), nextIndex: src.length };
+}
+
+function findMatchingBrace(src: string, openBraceIndex: number): number {
+  let depth = 1;
+  let inTemplate = false;
+  // Record the brace depth at each `${` so its closing `}` switches scanning back into the outer template literal.
+  const templateBraceDepths: number[] = [];
+  let i = openBraceIndex + 1;
+
+  while (i < src.length) {
+    const ch = src[i];
+    if (inTemplate) {
+      if (ch === '\\') {
+        i += 2;
+        continue;
+      }
+      if (ch === '$' && src[i + 1] === '{') {
+        templateBraceDepths.push(depth);
+        depth++;
+        inTemplate = false;
+        i += 2;
+        continue;
+      }
+      if (ch === '`') {
+        inTemplate = false;
+      }
+      i++;
+      continue;
+    }
+    const afterComment = skipJsComment(src, i);
+    if (afterComment !== i) {
+      i = afterComment;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      i = scanQuotedString(src, i).nextIndex;
+      continue;
+    }
+    if (ch === '`') {
+      inTemplate = true;
+    } else if (ch === '{') {
+      depth++;
+    } else if (ch === '}') {
+      depth--;
+      if (depth === 0) {
+        return i;
+      }
+      if (templateBraceDepths.length > 0 && templateBraceDepths[templateBraceDepths.length - 1] === depth) {
+        templateBraceDepths.pop();
+        inTemplate = true;
+      }
+    }
+    i++;
+  }
+  return -1;
+}
+
+function scanTemplateLiteral(src: string, openBacktickIndex: number): { tokens: string[]; nextIndex: number } {
+  const tokens: string[] = [];
+  let staticStart = openBacktickIndex + 1;
+  let i = staticStart;
+
+  while (i < src.length) {
+    if (src[i] === '\\') {
+      i += 2;
+      continue;
+    }
+    if (src[i] === '$' && src[i + 1] === '{') {
+      const staticChunk = unescapeJsString(src.slice(staticStart, i)).trim();
+      if (staticChunk) {
+        tokens.push(staticChunk);
+      }
+      const closeBrace = findMatchingBrace(src, i + 1);
+      if (closeBrace === -1) {
+        return { tokens, nextIndex: src.length };
+      }
+      tokens.push(...extractAstroClassTokens(src.slice(i + 2, closeBrace), false));
+      i = closeBrace + 1;
+      staticStart = i;
+      continue;
+    }
+    if (src[i] === '`') {
+      const staticChunk = unescapeJsString(src.slice(staticStart, i)).trim();
+      if (staticChunk) {
+        tokens.push(staticChunk);
+      }
+      return { tokens, nextIndex: i + 1 };
+    }
+    i++;
+  }
+  return { tokens, nextIndex: src.length };
+}
+
+function skipWhitespaceAndComments(src: string, index: number): number {
+  let i = index;
+  while (i < src.length) {
+    if (/\s/.test(src[i])) {
+      i++;
+      continue;
+    }
+    const afterComment = skipJsComment(src, i);
+    if (afterComment !== i) {
+      i = afterComment;
+      continue;
+    }
+    break;
+  }
+  return i;
+}
+
+function extractAstroClassTokens(expr: string, includeUnquotedObjectKeys: boolean): string[] {
+  const tokens: string[] = [];
+  const containerStack: Array<'array' | 'class-obj' | 'other'> = [];
+  let inClassObjValue = false;
+  let i = 0;
+
+  while (i < expr.length) {
+    const afterComment = skipJsComment(expr, i);
+    if (afterComment !== i) {
+      i = afterComment;
+      continue;
+    }
+    const ch = expr[i];
+    if (ch === "'" || ch === '"') {
+      const { value, nextIndex } = scanQuotedString(expr, i);
+      if (!inClassObjValue) {
+        const cleaned = value.trim();
+        if (cleaned) {
+          tokens.push(cleaned);
+        }
+      }
+      i = nextIndex;
+      continue;
+    }
+    if (ch === '`') {
+      const { tokens: tplTokens, nextIndex } = scanTemplateLiteral(expr, i);
+      if (!inClassObjValue) {
+        tokens.push(...tplTokens);
+      }
+      i = nextIndex;
+      continue;
+    }
+    if (includeUnquotedObjectKeys) {
+      // In Astro class:list, only keys of top-level objects (or objects inside top-level arrays)
+      // become class names; nested objects, calls, and property values push 'other' so their
+      // keys and string comparisons are ignored.
+      const top = containerStack[containerStack.length - 1];
+      if (ch === '[') {
+        containerStack.push(!inClassObjValue && (top === undefined || top === 'array') ? 'array' : 'other');
+      } else if (ch === '{') {
+        containerStack.push(!inClassObjValue && (top === undefined || top === 'array') ? 'class-obj' : 'other');
+      } else if (ch === '(') {
+        containerStack.push('other');
+      } else if (ch === ']' || ch === '}' || ch === ')') {
+        const popped = containerStack.pop();
+        if (popped === 'class-obj') {
+          inClassObjValue = false;
+        }
+      } else if (top === 'class-obj' && ch === ':') {
+        inClassObjValue = true;
+      } else if (top === 'class-obj' && ch === ',') {
+        inClassObjValue = false;
+      } else if (top === 'class-obj' && !inClassObjValue && /[a-zA-Z_-]/.test(ch)) {
+        let end = i + 1;
+        while (end < expr.length && /[a-zA-Z0-9_-]/.test(expr[end])) {
+          end++;
+        }
+        const nextTokenIndex = skipWhitespaceAndComments(expr, end);
+        if (expr[nextTokenIndex] === ':') {
+          tokens.push(expr.slice(i, end));
+        }
+        i = end;
+        continue;
+      }
+    }
+    i++;
+  }
+
+  return tokens;
+}
+
+function replaceAstroClassAttributes(content: string): string {
+  const attrPattern = /\b(class(?::list)?)=\{/g;
+  let result = '';
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = attrPattern.exec(content)) !== null) {
+    const openBrace = match.index + match[0].length - 1;
+    const closeBrace = findMatchingBrace(content, openBrace);
+    if (closeBrace === -1) {
+      break;
+    }
+    const attr = match[1];
+    const expr = content.slice(openBrace + 1, closeBrace);
+    const classes = extractAstroClassTokens(expr, attr === 'class:list').join(' ');
+    result += content.slice(lastIndex, match.index) + `${attr}="${escapeHtmlAttribute(classes)}"`;
+    lastIndex = closeBrace + 1;
+    attrPattern.lastIndex = lastIndex;
+  }
+
+  return result + content.slice(lastIndex);
+}
+
 function parseHtmlDocument(file: string, content: string): any {
   const normalized = file.endsWith('.astro')
-    ? content
-        .replace(/^---[\r\n]+[\s\S]*?[\r\n]+---/, '')
-        .replace(/\b(class(?::list)?)=\{((?:[^{}]|\{[^{}]*\})+)\}/g, (_, attr: string, expr: string) => {
-          const clean = expr.replace(/\$\{[^{}]*\}/g, ' ');
-          const classes = Array.from(clean.matchAll(/['"`]([a-zA-Z0-9_\s-]+)['"`]/g), (m) => m[1].trim()).join(' ');
-          return `${attr}="${classes}"`;
-        })
+    ? replaceAstroClassAttributes(content.replace(/^---[\r\n]+[\s\S]*?[\r\n]+---/, ''))
     : content;
   const { parseHTML } = require('linkedom') as typeof import('linkedom');
   const { document } = parseHTML(processingInstructionsToComments(normalized));
@@ -674,6 +914,27 @@ export function getJsProject(files: string[]): Project {
   const project = new Project({ useInMemoryFileSystem: true });
   populateJsProject(project, files);
   return project;
+}
+
+/**
+ * Unwraps TypeScript and parenthesized expression wrappers (`as`, `satisfies`, `!`, `<T>x`, `(x)`)
+ * so AST checks can inspect the underlying expression directly.
+ */
+export function unwrapExpression(expr: Expression): Expression;
+export function unwrapExpression(expr: Node): Node;
+export function unwrapExpression(expr: Node): Node {
+  const { Node: TsNode } = require('ts-morph') as typeof import('ts-morph');
+  let current = expr;
+  while (
+    TsNode.isParenthesizedExpression(current)
+    || TsNode.isAsExpression(current)
+    || TsNode.isSatisfiesExpression(current)
+    || TsNode.isNonNullExpression(current)
+    || TsNode.isTypeAssertion(current)
+  ) {
+    current = current.getExpression();
+  }
+  return current;
 }
 
 export function getHtmlDocuments(files: string[]): Array<{ file: string; document: any }> {
