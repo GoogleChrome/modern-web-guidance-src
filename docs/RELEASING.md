@@ -6,7 +6,7 @@ To release updates for our AI skills (Claude Code, Gemini CLI / Antigravity, VS 
 
 Releases are published automatically via GitHub Actions:
 * **Workflow**: [`.github/workflows/publish.yml`](../.github/workflows/publish.yml)
-* **Schedule**: Runs every Monday at 14:50 UTC (6:50 AM PST / 7:50 AM PDT), publishing to the `latest` npm dist-tag and `main` branch of `GoogleChrome/modern-web-guidance`.
+* **Schedule**: *(Paused for December break; resumes in January.)* Runs every Monday at 14:50 UTC (6:50 AM PST / 7:50 AM PDT), publishing to the `latest` npm dist-tag and `main` branch of `GoogleChrome/modern-web-guidance`.
 * **Manual Trigger (`workflow_dispatch`)**: Can be triggered manually via GitHub Actions **Run workflow** with:
   * `version`: Optional explicit semver override (e.g. `1.0.0`); leave blank to auto-increment the patch version.
 
