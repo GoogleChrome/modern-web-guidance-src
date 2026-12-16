@@ -150,8 +150,7 @@ On page load, process incoming `GET` query parameters alongside any IndexedDB re
 * **Extract links embedded in `text`:** Many native apps leave `url` empty and append the shared link inside `text` (for example, `"Read this post https://example.com/article"`). When `url` is empty, extract an `http:` or `https:` URL from `text` rather than assuming `url` is always populated separately.
 * **MANDATORY — Treat incoming shares as untrusted input:** Content comes from arbitrary external apps:
   * Render `title`, `text`, and file names with `textContent`—never `innerHTML`.
-  * Validate incoming URLs with `new URL()` and only assign `http:` or `https:` URLs to `<a href>` (rejecting `javascript:`, `data:`, and `file:` schemes). Add `rel="noopener noreferrer"` when opening external links in a new tab.
-  * Revoke preview and download URLs created with `URL.createObjectURL(file)` via `URL.revokeObjectURL()` whenever the list re-renders or items are removed.
+  * Validate incoming URLs with `new URL()` and only assign `http:` or `https:` URLs to `<a href>` (rejecting `javascript:`, `data:`, and `file:` schemes).
 
 ```js
 export async function consumeUrlShareParams(saveShare, statusEl) {

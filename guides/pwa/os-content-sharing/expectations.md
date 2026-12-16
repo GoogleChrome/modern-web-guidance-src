@@ -10,6 +10,5 @@
 - On load, the page removes `shared`, `share-target`, `title`, `text` and `url` query parameters with `history.replaceState()`.
 - Received titles, text and file names are rendered with `textContent`, not `innerHTML`.
 - Received URLs are validated with `new URL()` and only `http:` and `https:` URLs are assigned to a link's `href`.
-- Object URLs created with `URL.createObjectURL()` are released with `URL.revokeObjectURL()`.
 - A `paste` event listener on `document` adds pasted text or files to the received items, ignoring pastes into `input` and `textarea` elements.
 - A `<form method="POST" enctype="multipart/form-data">` with `title`, `text`, `url` and `files` fields targets the `share_target` action as an in-app import.
