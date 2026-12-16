@@ -73,18 +73,10 @@ Choose the HTTP method based on the accepted payload:
 * **Text and links only (`"method": "GET"`):** Omit `enctype` (defaults to `application/x-www-form-urlencoded`). The browser opens `action` with `?title=…&text=…&url=…` query parameters and requires no Service Worker `POST` handler.
 * **Files with optional text and links (`"method": "POST"`, `"enctype": "multipart/form-data"`):** Required whenever `params.files` is declared. Include **both** MIME types (or wildcards like `"image/*"`) and file extensions (like `".png"`) in `accept`, because some OS share sources match MIME types while others match extensions.
 
+In the manifest's `"share_target"` entry, `"action"` (required) and `"params"` are set by your app: replace `"/?share-target"`, the parameter field names (`"title"`, `"text"`, `"url"`, `"files"`), and the `"accept"` list with your own route, form field names, and supported file types. For file shares, `"method": "POST"` and `"enctype": "multipart/form-data"` are fixed requirements:
+
 ```json
 {
-  "id": "/",
-  "name": "Share Drop",
-  "short_name": "Share Drop",
-  "start_url": "/",
-  "scope": "/",
-  "display": "standalone",
-  "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
-  ],
   "share_target": {
     "action": "/?share-target",
     "method": "POST",
@@ -96,7 +88,7 @@ Choose the HTTP method based on the accepted payload:
       "files": [
         {
           "name": "files",
-          "accept": ["image/*", "text/*", "application/pdf", ".png", ".jpg", ".jpeg", ".webp", ".txt", ".md", ".pdf"]
+          "accept": ["image/*", ".png"]
         }
       ]
     }
