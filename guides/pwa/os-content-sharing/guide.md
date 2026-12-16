@@ -200,7 +200,6 @@ No polyfill can add an uninstalled or unsupported web app to the operating syste
 
 1. **Clipboard paste (`paste` event and Paste button):** Pair a `document` `paste` listener (ignoring editable controls) for <kbd>Ctrl</kbd>+<kbd>V</kbd> or <kbd>Cmd</kbd>+<kbd>V</kbd> with a dedicated Paste button calling `navigator.clipboard.read()` (falling back to `navigator.clipboard.readText()`), because touch devices without a hardware keyboard cannot trigger a document-level `paste` shortcut.
 2. **In-app file picker (`<input type="file" multiple>`):** Provide a standard `<input type="file" multiple>` (with a matching `accept` list) that passes selected `File` objects directly into your `ingestSharedContent` handler when the OS share sheet cannot deliver files.
-3. **Progressive installation:** Reveal an install button only when installation is supported so users on capable platforms can install the app and unlock OS share-sheet delivery (see {{ GUIDE_REF("install-web-app") }}).
 
 ```js
 // In-page paste fallback when OS share_target is unavailable or uninstalled.

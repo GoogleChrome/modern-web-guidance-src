@@ -162,28 +162,10 @@
         <button id="paste-btn" type="button">Paste from clipboard</button>
       </div>
 
-      <form id="import-form" action="./demo.html?share-target" method="POST" enctype="multipart/form-data">
-        <div class="field">
-          <label for="import-title">Title</label>
-          <input id="import-title" name="title">
-        </div>
-        <div class="field">
-          <label for="import-text">Text</label>
-          <textarea id="import-text" name="text" rows="3"></textarea>
-        </div>
-        <div class="field">
-          <label for="import-url">Link</label>
-          <input id="import-url" name="url" type="url">
-        </div>
-        <div class="field">
-          <label for="import-files">Files</label>
-          <input id="import-files" name="files" type="file" multiple>
-        </div>
-        <div class="actions">
-          <button type="submit">Send to share target</button>
-          <button type="reset">Reset form</button>
-        </div>
-      </form>
+      <div class="field">
+        <label for="import-files">Import files</label>
+        <input id="import-files" type="file" multiple accept="image/*,text/*,application/pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.pdf">
+      </div>
     </section>
   </main>
 
@@ -457,7 +439,7 @@
       }
     }
 
-    /* ---------- Fallbacks: paste and in-app import form ---------- */
+    /* ---------- Fallbacks: paste and in-app file picker ---------- */
 
     async function ingestSharedContent({ title = 'Pasted share', text = '', files = [] }) {
       const { cleanText, resolvedUrl } = extractEmbeddedUrl(text.trim(), '');
@@ -522,19 +504,12 @@
       pasteFromClipboardButton(ingestSharedContent, receiveStatus);
     });
 
-    const importForm = document.querySelector('#import-form');
-    importForm.addEventListener('submit', async (event) => {
-      // With a controlling Service Worker, let the real POST run through sw.js.
-      if (navigator.serviceWorker?.controller) return;
-
-      event.preventDefault();
-      const data = new FormData(importForm);
-      await ingestSharedContent({
-        title: String(data.get('title') ?? '').trim(),
-        text: [data.get('text'), data.get('url')].filter(Boolean).join(' '),
-        files: data.getAll('files').filter((entry) => entry instanceof File && (entry.size > 0 || entry.name !== '')),
-      });
-      importForm.reset();
+    const importFiles = document.querySelector('#import-files');
+    importFiles.addEventListener('change', async () => {
+      const files = [...importFiles.files];
+      if (files.length === 0) return;
+      await ingestSharedContent({ title: 'Imported files', files });
+      importFiles.value = '';
     });
 
     // Reveal the install button only where installation is supported, so share-sheet delivery can be unlocked.
@@ -588,7 +563,7 @@
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {
-        receiveStatus.textContent = 'Share target setup failed. Use paste or the import form instead.';
+        receiveStatus.textContent = 'Share target setup failed. Use paste or the file picker instead.';
       });
     }
 

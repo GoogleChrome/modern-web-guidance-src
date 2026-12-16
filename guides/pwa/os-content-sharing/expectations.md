@@ -2,7 +2,7 @@
 - Empty fields are omitted from the `ShareData` passed to `navigator.share()`.
 - The page checks `navigator.canShare()` before calling `navigator.share()` with files.
 - When `navigator.share()` is unsupported, the share button opens a `<dialog>` with a copy-to-clipboard button.
-- When `navigator.canShare()` returns false or `navigator.share()` rejects with an error other than `AbortError`, the share button opens the fallback `<dialog>`.
+- When `navigator.canShare()` returns false or `navigator.share()` rejects with an error other than `AbortError` or `InvalidStateError`, the share button opens the fallback `<dialog>`.
 - When `navigator.share()` rejects with `AbortError`, the fallback dialog is not opened.
 - The linked web app manifest declares a `share_target` with a same-origin `action` and `params` for `title`, `text` and `url`.
 - A `share_target` that accepts files uses `"method": "POST"` and `"enctype": "multipart/form-data"`, and lists both MIME types and file extensions in `accept`.
