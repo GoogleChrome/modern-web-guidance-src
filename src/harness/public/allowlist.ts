@@ -189,13 +189,13 @@ export function withinMaxAge<T extends { createdAt: Date }>(allowlist: PublicAll
  * slot. The per-agent cap runs first so a prolific agent cannot push another
  * agent's older jobs out of the global budget.
  */
-export function withinJobCaps<T extends { jobId?: string; suiteId?: string; id?: string; agent?: string }>(allowlist: PublicAllowlist, newestFirstJobs: readonly T[]): T[] {
+export function withinJobCaps<T extends { jobId?: string; id?: string; agent?: string }>(allowlist: PublicAllowlist, newestFirstJobs: readonly T[]): T[] {
   const { maxSuites, maxSuitesPerAgent } = allowlist.retention ?? {};
   const perAgent = new Map<string, number>();
   const kept: T[] = [];
   const curatedIds = new Set(allowlist.include.filter(id => isCuratedJob(id, allowlist)));
   for (const job of newestFirstJobs) {
-    const id = job.jobId ?? job.suiteId ?? job.id ?? '';
+    const id = job.jobId ?? job.id ?? '';
     if (curatedIds.has(id)) {
       kept.push(job);
       continue;
