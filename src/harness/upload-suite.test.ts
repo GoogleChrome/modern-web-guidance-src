@@ -319,7 +319,7 @@ describe('reconcileAndUploadManifest', () => {
     });
 
     await reconcileAndUploadManifest(store.bucket, null, null);
-    assert.deepEqual(store.downloadedSuites, ['nightly-2026-10-20_07-00-00-codex_cli']);
+    assert.deepEqual(store.downloadedJobs, ['nightly-2026-10-20_07-00-00-codex_cli']);
     assert.deepEqual(
       store.getSavedManifest()?.map((e: { testId: string }) => e.testId),
       ['nightly-2026-10-20_07-00-00-codex_cli'],

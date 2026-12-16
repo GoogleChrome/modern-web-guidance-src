@@ -151,7 +151,7 @@ test('evaluateTrialChecks splits infra errors (isEarlyFailure: true) from agent-
           stderr: 'Failed to capture agent patch from /tmp/work: fatal: not a git repository\n\nbenign warning',
         })
       );
-      const res = evaluateScenarioResults(
+      const res = evaluateTrialChecks(
         tempDir,
         'test-guide',
         graderPath,

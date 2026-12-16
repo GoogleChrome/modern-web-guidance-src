@@ -64,7 +64,7 @@ describe('selectJobs', () => {
   test('checked-in allowlist selects unsuffixed and model-suffixed nightlies while rejecting arbitrary suffixes', () => {
     const checkedIn = loadValidatedAllowlist(DEFAULT_ALLOWLIST_PATH);
     assert.deepEqual(
-      selectSuites(checkedIn, [
+      selectJobs(checkedIn, [
         'nightly-2026-11-18_19-25-19-claude_code',
         'nightly-2026-11-18_19-25-19-claude_code-claude-opus-5-5',
         'nightly-2026-11-18_19-25-19-claude_code-jdoe',
