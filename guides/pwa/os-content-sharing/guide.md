@@ -36,8 +36,6 @@ Implement only the direction(s) your application needs. Inbound `share_target` r
 
 ### 2. Trigger `navigator.share()` and handle cancellation
 
-Keep a single `"Share…"` button (or an icon button with a descriptive `aria-label`, such as `"Share note"`). Do not hide or disable the button when `navigator.share()` is unavailable if you provide an in-app fallback dialog—route unsupported payloads directly to that fallback instead.
-
 * **Prevent concurrent calls without losing focus:** Calling `navigator.share()` while a share sheet is already open rejects with `InvalidStateError`. Guard re-entry with `aria-disabled="true"` instead of the HTML `disabled` attribute so keyboard focus stays on the trigger button, and always clear `aria-disabled` in `finally`.
 * **Treat `AbortError` as normal user dismissal:** Closing the OS share sheet without picking a target rejects with `AbortError`. Do not treat `AbortError` as an error or open the fallback dialog when the user intentionally canceled; route other failures to the fallback UI.
 
@@ -206,7 +204,7 @@ export async function consumeUrlShareParams(saveShare, statusEl) {
 
 {{ BASELINE_STATUS("share") }}
 
-If your Baseline target does not support `navigator.share()`, or when `navigator.canShare()` rejects a payload (for example, `files` on desktop browsers that only share text and links), fall back to a native modal `<dialog>` offering clipboard copy, optional `mailto:` handoff, and per-file `<a download>` links. This custom fallback is compact, reliable, and provides **feature-detected graceful degradation** that completes the user's sharing task in every browser (see {{ GUIDE_REF("dialog") }} and {{ GUIDE_REF("copy-button") }}).
+If your Baseline target does not support `navigator.share()`, or when `navigator.canShare()` rejects a payload (for example, `files` on desktop browsers that only share text and links), keep the share button enabled and fall back to a native modal `<dialog>` offering clipboard copy, optional `mailto:` handoff, and per-file `<a download>` links. This custom fallback is compact, reliable, and provides **feature-detected graceful degradation** that completes the user's sharing task in every browser (see {{ GUIDE_REF("dialog") }} and {{ GUIDE_REF("copy-button") }}).
 
 ```html
 <dialog id="share-fallback-dialog" aria-labelledby="share-fallback-title">
