@@ -98,11 +98,12 @@ describe('handleSetAllowGate', () => {
     assert.strictEqual(mwgrc.allowVolatileFeatures, true);
   });
 
-  test('allows Cursor, Kiro, and Replit integrated terminals when isTTY is true', async () => {
+  test('allows Cursor, Kiro, Replit, and Qoder integrated terminals when isTTY is true', async () => {
     for (const env of [
       { CURSOR_TRACE_ID: 'xyz-123' },
       { TERM_PROGRAM: 'kiro' },
       { REPL_ID: 'repl-123' },
+      { TERM_PROGRAM: 'QoderLoop' },
     ]) {
       const code = await handleSetAllowOriginTrials({
         isTTY: true,
@@ -123,6 +124,8 @@ describe('handleSetAllowGate', () => {
       { CURSOR_TRACE_ID: 'xyz-123', CURSOR_EXTENSION_HOST_ROLE: 'agent-exec' },
       { CURSOR_AGENT: '1' },
       { CURSOR_TRACE_ID: 'xyz-123', CLAUDECODE: '1' },
+      { TERM_PROGRAM: 'QoderLoop', QODER_CLI: '1' },
+      { QODERCN_CLI: '1' },
     ]) {
       const code = await handleSetAllowOriginTrials({
         isTTY: true,
