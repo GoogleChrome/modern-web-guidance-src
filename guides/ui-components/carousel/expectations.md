@@ -10,7 +10,7 @@
 - When `sibling-count()` is unsupported, the carousel still loops: activating Next while the last slide is current brings the first slide into view.
 - Activating Next repeatedly from the first slide reaches every slide in sequence before wrapping (with three slides: 1, 2, 3, then 1), and Previous reverses it.
 - The carousel track has `scrollbar-width: none`, so toggling overflow while looping cannot shift the layout.
-- The carousel is horizontal by default and has no control for switching between horizontal and vertical layouts, unless a vertical layout was requested.
+- The carousel is horizontal by default unless a vertical layout was requested, and has no control for switching between horizontal and vertical layouts.
 - Looping does not duplicate slides: the track contains exactly one slide element per slide, with no cloned or `aria-hidden` copies.
 - While the first slide is current, the last slide has a computed `order` of -1.
 - While the last slide is current, the first slide has a computed `order` of 1.
