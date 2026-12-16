@@ -228,9 +228,9 @@ If your Baseline target does not support web app manifests, browsers ignore `man
 
 ### Async Clipboard API
 
-{{ BASELINE_STATUS("async-clipboard") }}
+{{ BASELINE_STATUS("async-clipboard", "api.Clipboard.read") }}
 
-If your Baseline target does not support the Async Clipboard API—or when clipboard access is denied or unavailable outside secure contexts (`https:` or `localhost`)—degrade gracefully:
+`navigator.clipboard.writeText()` is Widely available, while `navigator.clipboard.read()` is Newly available; both require a secure context (`https:` or `localhost`) and can reject if clipboard access is denied. Degrade gracefully:
 
 * **Outbound copy fallback:** Render the shareable text and URL inside selectable elements (or a `readonly` `<input>`) alongside the copy button in the fallback `<dialog>` so users can select and copy manually when `navigator.clipboard.writeText()` rejects.
-* **Inbound paste fallback:** Feature-detect `'clipboard' in navigator && 'read' in navigator.clipboard` (falling back to `'readText' in navigator.clipboard`), and rely on the `document` `paste` event (<kbd>Ctrl</kbd>+<kbd>V</kbd> or <kbd>Cmd</kbd>+<kbd>V</kbd>) when programmatic clipboard reading is unsupported or denied.
+* **Inbound paste fallback:** Feature-detect `'clipboard' in navigator && 'read' in navigator.clipboard` (falling back to `'readText' in navigator.clipboard`). When programmatic clipboard reading is unsupported or denied, let keyboard users trigger the `document` `paste` event and give touch users an editable input or `<textarea>` (plus the `<input type="file" multiple>` picker) so they can still paste or attach content.
