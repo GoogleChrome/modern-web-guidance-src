@@ -232,18 +232,6 @@
       else if (geo.error) fail(geo.error);
     });
     geo.addEventListener('promptdismiss', () => setStatus('No location shared. Use the button when you’re ready.'));
-    // The browser briefly deactivates the control while the layout settles, so only warn if it stays invalid,
-    // and only clear the warning if it is still the message on screen.
-    const UNAVAILABLE = 'The location control is currently unavailable. Make sure nothing covers or overlaps the button, then try again.';
-    let warnTimer;
-    geo.addEventListener('validationstatuschange', () => {
-      clearTimeout(warnTimer);
-      if (!geo.isValid) {
-        warnTimer = setTimeout(() => { if (!geo.isValid) setStatus(UNAVAILABLE, 'error'); }, 1000);
-      } else if (status.textContent === UNAVAILABLE) {
-        setStatus('Share your location to sort the places by distance. Nothing leaves your device.');
-      }
-    });
   </script>
 </body>
 </html>
