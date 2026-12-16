@@ -99,3 +99,8 @@ button.addEventListener('click', async () => {
 - Tailor the blocked-state instructions to the browser (the settings path differs in Safari, Firefox, and Chromium browsers) rather than naming a single UI.
 - Optional: listen to `permission.onchange` so the UI recovers automatically once the user unblocks location in settings.
 - When using `watchPosition()` in the fallback, call `clearWatch()` when tracking is no longer needed.
+- Alternatively, install the `geolocation-element-polyfill` npm package and load it only when `<geolocation>` is unsupported, before attaching listeners. It replaces `<geolocation>` with a `<geo-location>` element that renders its own button and supports `autolocate`, `watch`, the `position` and `error` properties, and the `location` event, so the separate fallback button and `navigator.geolocation` code are not needed. Select it with `geolocation, geo-location`. Prefer it when you use `autolocate` or `watch`, which the fallback button above does not reproduce. It cannot restore blocked-permission recovery.
+
+```js
+if (!('HTMLGeolocationElement' in window)) await import('geolocation-element-polyfill');
+```
