@@ -15,10 +15,7 @@ Use the `<geolocation>` element to get the user's position. It is a browser-rend
 Place the element where the user would expect a "Use my location" control, and read the result from its `location` event.
 
 ```html
-<geolocation id="geo">
-  <!-- Fallback content: rendered only where <geolocation> is unsupported. -->
-  <button id="locate-btn" type="button">Use my location</button>
-</geolocation>
+<geolocation id="geo"></geolocation>
 <!-- Announce results and errors to assistive technology. -->
 <p id="status" role="status"></p>
 ```
@@ -70,7 +67,14 @@ geo.addEventListener('validationstatuschange', () => {
 
 {{ BASELINE_STATUS("geolocation-element") }}
 
-If your Baseline target does not support `<geolocation>`, use progressive enhancement with the fallback button placed inside the element, as shown above: supporting browsers render their own control and ignore the children, while others render the button. Both paths feed the same rendering function, so the experience is identical except for blocked-permission recovery, which falls back to written instructions.
+If your Baseline target does not support `<geolocation>`, use progressive enhancement with a fallback button placed inside the element: supporting browsers render their own control and ignore the children, while others render the button. Both paths feed the same rendering function, so the experience is identical except for blocked-permission recovery, which falls back to written instructions.
+
+```html
+<geolocation id="geo">
+  <!-- Fallback content: rendered only where <geolocation> is unsupported. -->
+  <button id="locate-btn" type="button">Use my location</button>
+</geolocation>
+```
 
 ```js
 const button = document.getElementById('locate-btn');
