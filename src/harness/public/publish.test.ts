@@ -4,7 +4,17 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkoutPublished, cloneDir, publishPublicEvals, remoteHead, repoFromRemoteUrl } from './publish.ts';
+import { rootDir } from '../../core/paths.ts';
+import {
+  checkoutPublished,
+  cloneDir,
+  DEPLOY_EVENT,
+  publishLegacyScanData,
+  publishPublicEvals,
+  remoteHead,
+  repoFromRemoteUrl,
+  requestPagesDeployment,
+} from './publish.ts';
 
 const TEST_USER = { name: 'Example Publisher', email: 'publisher@example.invalid' };
 const cacheDirs: string[] = [];
@@ -93,7 +103,7 @@ describe('publishPublicEvals + checkoutPublished', () => {
     assert.equal(execFileSync('git', ['-C', inspect, 'rev-list', '--count', 'HEAD'], { encoding: 'utf8' }).trim(), '1');
   });
 
-  test('publishes modern-web.log even though the deployed dashboard .gitignore excludes *.log', async () => {
+  test('publishes a file that a stale .gitignore on the branch would exclude', async () => {
     const bare = makeBareRemote();
     seedBranchFile(bare, '.gitignore', '*.log\n');
     const head = remoteHead(bare);
@@ -147,6 +157,33 @@ describe('publishPublicEvals + checkoutPublished', () => {
     );
   });
 
+  test('requestPagesDeployment sends the repository event that deploy-pages.yml listens for', () => {
+    // A stand-in `gh` on PATH that records its arguments and exits with the code in GH_EXIT.
+    const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'public-evals-gh-'));
+    const argsFile = path.join(bin, 'args');
+    fs.writeFileSync(path.join(bin, 'gh'), `#!/bin/sh\nprintf '%s\\n' "$@" > '${argsFile}'\nexit "\${GH_EXIT:-0}"\n`, { mode: 0o755 });
+    const originalPath = process.env['PATH'];
+    process.env['PATH'] = `${bin}${path.delimiter}${originalPath}`;
+    try {
+      requestPagesDeployment('example-owner/example-repo');
+      assert.deepEqual(fs.readFileSync(argsFile, 'utf8').trim().split('\n'), [
+        'api', '--method', 'POST', 'repos/example-owner/example-repo/dispatches', '-f', `event_type=${DEPLOY_EVENT}`,
+      ]);
+
+      process.env['GH_EXIT'] = '1';
+      assert.throws(() => requestPagesDeployment('example-owner/example-repo'), {
+        message: `failed to request a Pages deployment on example-owner/example-repo: gh exited with code 1 (retry with: gh api --method POST repos/example-owner/example-repo/dispatches -f event_type=${DEPLOY_EVENT})`,
+      });
+    } finally {
+      process.env['PATH'] = originalPath;
+      delete process.env['GH_EXIT'];
+      fs.rmSync(bin, { recursive: true, force: true });
+    }
+
+    const workflow = fs.readFileSync(path.join(rootDir, '.github/workflows/deploy-pages.yml'), 'utf8');
+    assert.match(workflow, new RegExp(`repository_dispatch:\\n\\s+types: \\[${DEPLOY_EVENT}\\]`));
+  });
+
   test('refuses to publish without suites.gen.json or when expectedHead has moved', async () => {
     const bare = makeBareRemote();
     seedBranchFile(bare, 'index.html', '<html>dashboard</html>\n');
@@ -194,5 +231,67 @@ describe('publishPublicEvals + checkoutPublished', () => {
     execFileSync('git', ['clone', '--quiet', '--branch', 'gh-pages', bare, inspect]);
     assert.equal(fs.readFileSync(path.join(inspect, 'index.html'), 'utf8'), '<html>v2 from someone else</html>\n', 'the other change survived');
     assert.ok(!fs.existsSync(path.join(inspect, 'public-evals', 'suite-1')), 'our racing publish did not land');
+  });
+
+  test('publishLegacyScanData updates legacy-scan/data.json without clobbering dashboard or public-evals', async () => {
+    const bare = makeBareRemote();
+    seedBranchFile(bare, 'index.html', '<html>dashboard</html>\n');
+    const firstEvals = makeOutDir({
+      'suites.gen.json': '[{"testId":"suite-1"}]\n',
+      'suite-1/evals.json': '{"n":1}\n',
+    });
+    const seedHead = remoteHead(bare);
+    await publishPublicEvals(firstEvals, {
+      repoUrl: bare,
+      message: 'publish suite-1',
+      expectedHead: seedHead,
+      user: TEST_USER,
+    });
+
+    const beforeScanHead = remoteHead(bare);
+    assert.ok(beforeScanHead);
+    const dataFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'legacy-scan-pub-')), 'data.json');
+    const payload = JSON.stringify({
+      schemaVersion: 1,
+      tier: 'public',
+      generatedAt: '2026-11-12T00:00:00.000Z',
+      rules: [{ id: 'switch' }],
+    });
+    fs.writeFileSync(dataFile, payload);
+
+    const changed = await publishLegacyScanData(dataFile, {
+      repoUrl: bare,
+      message: 'legacy-scan: update public data',
+      expectedHead: beforeScanHead,
+      user: TEST_USER,
+    });
+    assert.equal(changed, true);
+
+    const afterScanHead = remoteHead(bare);
+    assert.notEqual(afterScanHead, beforeScanHead);
+
+    const noOp = await publishLegacyScanData(dataFile, {
+      repoUrl: bare,
+      message: 'legacy-scan: no-op repeat',
+      expectedHead: afterScanHead,
+      user: TEST_USER,
+    });
+    assert.equal(noOp, false);
+
+    const inspect = fs.mkdtempSync(path.join(os.tmpdir(), 'legacy-scan-inspect-'));
+    execFileSync('git', ['clone', '--quiet', '--branch', 'gh-pages', bare, inspect]);
+    assert.equal(fs.readFileSync(path.join(inspect, 'index.html'), 'utf8'), '<html>dashboard</html>\n');
+    assert.equal(fs.readFileSync(path.join(inspect, 'public-evals', 'suite-1', 'evals.json'), 'utf8'), '{"n":1}\n');
+    assert.equal(fs.readFileSync(path.join(inspect, 'legacy-scan', 'data.json'), 'utf8'), payload);
+
+    await assert.rejects(
+      publishLegacyScanData(dataFile, {
+        repoUrl: bare,
+        message: 'legacy-scan: stale expectedHead',
+        expectedHead: beforeScanHead,
+        user: TEST_USER,
+      }),
+      /gh-pages moved while building/,
+    );
   });
 });

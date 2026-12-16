@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Client-Side Encryption Demo (MLKEM768-X25519 &amp; ChaCha20-Poly1305)</title>
+    <title>Client-Side Encryption Demo (MLKEM768-X25519 &amp; P-384 Fallback)</title>
     <style>
       body { font-family: system-ui, sans-serif; max-width: 48rem; margin: 1.5rem auto; padding: 0 1rem; line-height: 1.5; color: #1f2937; }
       fieldset { border: 1px solid #d1d5db; border-radius: 0.5rem; padding: 1rem; margin-bottom: 1rem; }
@@ -21,9 +21,11 @@
       <h1>Client-Side Envelope Encryption</h1>
       <p>
         Establishes a shared key using hybrid post-quantum key encapsulation
-        (<code>MLKEM768-X25519</code> + <code>ChaCha20-Poly1305</code> via
-        <code>SubtleCrypto.supports()</code>) with automatic fallback to
-        <code>X25519</code> + <code>HKDF</code> + <code>AES-GCM</code>.
+        (<code>MLKEM768-X25519</code> + <code>HKDF</code> (<code>SHA-384</code>) +
+        <code>ChaCha20-Poly1305</code> via <code>SubtleCrypto.supports()</code>) with interim
+        classical fallback to <code>ECDH</code> (<code>P-384</code>) + <code>HKDF</code>
+        (<code>SHA-384</code>) + <code>AES-GCM</code>, authenticating explicit envelope metadata
+        in AAD.
       </p>
 
       <fieldset>
@@ -31,12 +33,13 @@
         <label for="plaintext-input">Plaintext payload</label>
         <textarea id="plaintext-input" rows="2">Confidential payment authorization:acct_94810:$2,450.00</textarea>
 
-        <label for="aad-input">Associated Data (AAD, authenticated but unencrypted)</label>
-        <input id="aad-input" type="text" value="envelope-v1|recipient:treasury-node" />
+        <label for="aad-input">Additional Metadata (authenticated in AAD alongside envelope header)</label>
+        <input id="aad-input" type="text" value="recipient:treasury-node|record:94810" />
 
         <div class="actions">
           <button type="button" id="btn-encrypt-decrypt">Encapsulate, Encrypt &amp; Decrypt</button>
-          <button type="button" id="btn-tamper">Test Tampered Envelope Rejection</button>
+          <button type="button" id="btn-tamper">Test Tampered Ciphertext</button>
+          <button type="button" id="btn-tamper-header">Test Tampered Suite / AAD</button>
         </div>
       </fieldset>
 
@@ -45,6 +48,8 @@
         <dl>
           <dt>Active Suite:</dt>
           <dd id="suite-output">-</dd>
+          <dt>Envelope Header (authenticated):</dt>
+          <dd id="header-output">-</dd>
           <dt>Public Key (format, size &amp; hex):</dt>
           <dd id="pubkey-output">-</dd>
           <dt>KEM Capsule (size &amp; hex):</dt>
@@ -66,139 +71,113 @@
         return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
       }
 
-      const KEM_PUBLIC_KEY_ALGORITHMS = {
-        1184: 'ML-KEM-768',
-        1216: 'MLKEM768-X25519',
-        1568: 'ML-KEM-1024',
-      };
+      const ECDH_P384 = { name: 'ECDH', namedCurve: 'P-384' };
+      const ENVELOPE_SUITES = new Map([
+        [
+          'mlkem768-x25519-hkdf-sha384-chacha20poly1305',
+          { kem: 'MLKEM768-X25519', aead: 'ChaCha20-Poly1305', fmt: 'raw-public' },
+        ],
+        ['ecdh-p384-hkdf-sha384-aes256gcm', { aead: { name: 'AES-GCM', length: 256 }, fmt: 'raw' }],
+      ]);
+
+      export function encodeProtectedHeader(header) {
+        return new TextEncoder().encode(
+          JSON.stringify({ version: header.version, suite: header.suite, keyId: header.keyId }),
+        );
+      }
+
+      export function encodeEnvelopeAad(protectedHeaderBytes, capsuleBytes, extraAad = new Uint8Array(0)) {
+        const aad = new Uint8Array(8 + protectedHeaderBytes.byteLength + capsuleBytes.byteLength + extraAad.byteLength);
+        const view = new DataView(aad.buffer);
+        view.setUint32(0, protectedHeaderBytes.byteLength, false);
+        aad.set(protectedHeaderBytes, 4);
+        const capOffset = 4 + protectedHeaderBytes.byteLength;
+        view.setUint32(capOffset, capsuleBytes.byteLength, false);
+        aad.set(capsuleBytes, capOffset + 4);
+        aad.set(extraAad, capOffset + 4 + capsuleBytes.byteLength);
+        return aad;
+      }
+
+      export function parseAndVerifyHeader(protectedHeaderBytes, recipientRecord) {
+        let header;
+        try {
+          header = JSON.parse(new TextDecoder().decode(protectedHeaderBytes));
+        } catch {
+          throw new DOMException('Malformed envelope header', 'OperationError');
+        }
+        if (header?.version !== 1 || header.suite !== recipientRecord.suite || header.keyId !== recipientRecord.keyId) {
+          throw new DOMException('Envelope header does not match pinned recipient key', 'OperationError');
+        }
+        const cfg = ENVELOPE_SUITES.get(recipientRecord.suite);
+        if (!cfg) throw new DOMException(`Unsupported suite: ${recipientRecord.suite}`, 'NotSupportedError');
+        return { header, cfg };
+      }
 
       export function supportsPostQuantumEnvelope() {
+        const hkdf = { name: 'HKDF', hash: 'SHA-384', salt: new Uint8Array(0), info: new Uint8Array(0) };
         return (
           typeof globalThis.SubtleCrypto?.supports === 'function' &&
-          SubtleCrypto.supports('encapsulateKey', 'MLKEM768-X25519', 'ChaCha20-Poly1305')
+          SubtleCrypto.supports('encapsulateKey', 'MLKEM768-X25519', 'HKDF') &&
+          SubtleCrypto.supports('deriveKey', hkdf, 'ChaCha20-Poly1305')
         );
       }
 
-      export async function generateRecipientKeys() {
-        if (supportsPostQuantumEnvelope()) {
-          const keyPair = await crypto.subtle.generateKey(
-            'MLKEM768-X25519',
-            false,
-            ['encapsulateKey', 'decapsulateKey'],
-          );
-          const publicKeyBytes = new Uint8Array(
-            await crypto.subtle.exportKey('raw-public', keyPair.publicKey),
-          );
-          return {
-            suite: 'MLKEM768-X25519 + ChaCha20-Poly1305',
-            keyFormat: 'raw-public',
-            keyPair,
-            publicKeyBytes,
-          };
-        }
-
-        const keyPair = await crypto.subtle.generateKey('X25519', false, ['deriveBits']);
-        const publicKeyBytes = new Uint8Array(
-          await crypto.subtle.exportKey('raw', keyPair.publicKey),
+      export async function generateRecipientKeys(keyId = 'treasury-recipient-1') {
+        const suite = supportsPostQuantumEnvelope()
+          ? 'mlkem768-x25519-hkdf-sha384-chacha20poly1305'
+          : 'ecdh-p384-hkdf-sha384-aes256gcm';
+        const { kem, fmt } = ENVELOPE_SUITES.get(suite);
+        const keyPair = await crypto.subtle.generateKey(
+          kem ?? ECDH_P384, false, kem ? ['encapsulateKey', 'decapsulateKey'] : ['deriveBits'],
         );
-        return {
-          suite: 'X25519 + HKDF-SHA256 + AES-GCM (Fallback)',
-          keyFormat: 'raw',
-          keyPair,
-          publicKeyBytes,
-        };
+        const publicKeyBytes = new Uint8Array(await crypto.subtle.exportKey(fmt, keyPair.publicKey));
+        return { version: 1, suite, keyId, keyFormat: fmt, keyPair, publicKeyBytes };
       }
 
-      async function deriveFallbackAesKey(
-        privateKey,
-        peerPublicKey,
-        infoBytes = new Uint8Array(0),
-      ) {
-        const sharedSecret = await crypto.subtle.deriveBits(
-          { name: 'X25519', public: peerPublicKey },
-          privateKey,
-          256,
-        );
-        const hkdfKey = await crypto.subtle.importKey('raw', sharedSecret, 'HKDF', false, [
-          'deriveKey',
-        ]);
+      async function deriveAeadKey(hkdfKey, aead, info) {
         return crypto.subtle.deriveKey(
-          {
-            name: 'HKDF',
-            hash: 'SHA-256',
-            salt: new Uint8Array(32),
-            info: infoBytes,
-          },
-          hkdfKey,
-          { name: 'AES-GCM', length: 256 },
-          false,
-          ['encrypt', 'decrypt'],
+          { name: 'HKDF', hash: 'SHA-384', salt: new Uint8Array(0), info },
+          hkdfKey, aead, false, ['encrypt', 'decrypt'],
         );
       }
 
-      export async function encapsulateEnvelopeKey(
-        recipientPublicKeyOrBytes,
-        infoBytes = new Uint8Array(0),
-      ) {
-        const pubKey =
-          recipientPublicKeyOrBytes instanceof CryptoKey
-            ? recipientPublicKeyOrBytes
-            : await (() => {
-                const bytes =
-                  recipientPublicKeyOrBytes instanceof Uint8Array
-                    ? recipientPublicKeyOrBytes
-                    : new Uint8Array(recipientPublicKeyOrBytes);
-                const kemName = KEM_PUBLIC_KEY_ALGORITHMS[bytes.byteLength];
-                return kemName
-                  ? crypto.subtle.importKey('raw-public', bytes, kemName, true, ['encapsulateKey'])
-                  : crypto.subtle.importKey('raw', bytes, 'X25519', true, []);
-              })();
-
-        if (pubKey.algorithm.name !== 'X25519') {
-          const { sharedKey, ciphertext } = await crypto.subtle.encapsulateKey(
-            pubKey.algorithm.name,
-            pubKey,
-            'ChaCha20-Poly1305',
-            false,
-            ['encrypt', 'decrypt'],
-          );
-          return { sharedKey, capsuleBytes: new Uint8Array(ciphertext) };
-        }
-
-        const ephemeral = await crypto.subtle.generateKey('X25519', false, ['deriveBits']);
-        const capsuleBytes = new Uint8Array(await crypto.subtle.exportKey('raw', ephemeral.publicKey));
-        const sharedKey = await deriveFallbackAesKey(
-          ephemeral.privateKey,
-          pubKey,
-          infoBytes,
-        );
-        return { sharedKey, capsuleBytes };
+      async function deriveEcdhAeadKey(privateKey, peerPublicKey, aead, info) {
+        const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: peerPublicKey }, privateKey, 384);
+        const hkdfKey = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+        return deriveAeadKey(hkdfKey, aead, info);
       }
 
-      export async function decapsulateEnvelopeKey(
-        recipientPrivateKey,
-        capsuleBytes,
-        infoBytes = new Uint8Array(0),
-      ) {
-        if (recipientPrivateKey.algorithm.name !== 'X25519') {
-          return crypto.subtle.decapsulateKey(
-            recipientPrivateKey.algorithm.name,
-            recipientPrivateKey,
-            capsuleBytes,
-            'ChaCha20-Poly1305',
-            false,
-            ['encrypt', 'decrypt'],
-          );
-        }
-
-        const ephemeralPubKey = await crypto.subtle.importKey(
-          'raw',
-          capsuleBytes,
-          'X25519',
-          true,
-          [],
+      export async function encapsulateEnvelopeKey(recipientPublic, extraAad = new Uint8Array(0)) {
+        const cfg = ENVELOPE_SUITES.get(recipientPublic.suite);
+        if (!cfg) throw new DOMException(`Unsupported suite: ${recipientPublic.suite}`, 'NotSupportedError');
+        const header = { version: recipientPublic.version ?? 1, suite: recipientPublic.suite, keyId: recipientPublic.keyId };
+        const protectedHeaderBytes = encodeProtectedHeader(header);
+        const pubKey = recipientPublic.publicKey ?? await crypto.subtle.importKey(
+          cfg.fmt, recipientPublic.publicKeyBytes, cfg.kem ?? ECDH_P384, true, cfg.kem ? ['encapsulateKey'] : [],
         );
-        return deriveFallbackAesKey(recipientPrivateKey, ephemeralPubKey, infoBytes);
+
+        if (cfg.kem) {
+          const { sharedKey: hkdfKey, ciphertext } = await crypto.subtle.encapsulateKey(cfg.kem, pubKey, 'HKDF', false, ['deriveKey']);
+          const capsuleBytes = new Uint8Array(ciphertext);
+          const aadBytes = encodeEnvelopeAad(protectedHeaderBytes, capsuleBytes, extraAad);
+          return { header, protectedHeaderBytes, aadBytes, sharedKey: await deriveAeadKey(hkdfKey, cfg.aead, aadBytes), capsuleBytes };
+        }
+        const eph = await crypto.subtle.generateKey(ECDH_P384, false, ['deriveBits']);
+        const capsuleBytes = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
+        const aadBytes = encodeEnvelopeAad(protectedHeaderBytes, capsuleBytes, extraAad);
+        return { header, protectedHeaderBytes, aadBytes, sharedKey: await deriveEcdhAeadKey(eph.privateKey, pubKey, cfg.aead, aadBytes), capsuleBytes };
+      }
+
+      export async function decapsulateEnvelopeKey(recipientRecord, protectedHeaderBytes, capsuleBytes, extraAad = new Uint8Array(0)) {
+        const { cfg } = parseAndVerifyHeader(protectedHeaderBytes, recipientRecord);
+        const aadBytes = encodeEnvelopeAad(protectedHeaderBytes, capsuleBytes, extraAad);
+
+        if (cfg.kem) {
+          const hkdfKey = await crypto.subtle.decapsulateKey(cfg.kem, recipientRecord.keyPair.privateKey, capsuleBytes, 'HKDF', false, ['deriveKey']);
+          return { sharedKey: await deriveAeadKey(hkdfKey, cfg.aead, aadBytes), aadBytes };
+        }
+        const ephPub = await crypto.subtle.importKey('raw', capsuleBytes, ECDH_P384, true, []);
+        return { sharedKey: await deriveEcdhAeadKey(recipientRecord.keyPair.privateKey, ephPub, cfg.aead, aadBytes), aadBytes };
       }
 
       export async function encryptMessage(key, plaintext, additionalData = new Uint8Array(0)) {
@@ -232,6 +211,7 @@
       const plaintextInput = document.getElementById('plaintext-input');
       const aadInput = document.getElementById('aad-input');
       const suiteOutput = document.getElementById('suite-output');
+      const headerOutput = document.getElementById('header-output');
       const pubkeyOutput = document.getElementById('pubkey-output');
       const capsuleOutput = document.getElementById('capsule-output');
       const ivOutput = document.getElementById('iv-output');
@@ -242,33 +222,23 @@
       let lastState = null;
 
       async function runEnvelopeFlow() {
-        const aadBytes = new TextEncoder().encode(aadInput.value);
+        const extraAadBytes = new TextEncoder().encode(aadInput.value);
         const recipient = await generateRecipientKeys();
-        const { sharedKey: senderKey, capsuleBytes } = await encapsulateEnvelopeKey(
-          recipient.publicKeyBytes,
-          aadBytes,
+        const { keyPair: _omit, ...recipientPublic } = recipient;
+        const { header, protectedHeaderBytes, aadBytes, sharedKey: senderKey, capsuleBytes } =
+          await encapsulateEnvelopeKey(recipientPublic, extraAadBytes);
+        const { iv, ciphertext } = await encryptMessage(senderKey, plaintextInput.value, aadBytes);
+        const { sharedKey: recipientKey, aadBytes: recipientAad } = await decapsulateEnvelopeKey(
+          recipient, protectedHeaderBytes, capsuleBytes, extraAadBytes,
         );
-        const { iv, ciphertext } = await encryptMessage(
-          senderKey,
-          plaintextInput.value,
-          aadBytes,
-        );
-        const recipientKey = await decapsulateEnvelopeKey(
-          recipient.keyPair.privateKey,
-          capsuleBytes,
-          aadBytes,
-        );
-        const recovered = await decryptMessage(recipientKey, iv, ciphertext, aadBytes);
+        const recovered = await decryptMessage(recipientKey, iv, ciphertext, recipientAad);
 
-        lastState = {
-          recipientKey,
-          iv,
-          ciphertext,
-          aadText: aadInput.value,
-          aadBytes,
-        };
+        lastState = { recipient, header, protectedHeaderBytes, capsuleBytes, recipientKey, iv, ciphertext, extraAadText: aadInput.value, extraAadBytes, aadBytes: recipientAad };
 
-        suiteOutput.textContent = recipient.suite;
+        suiteOutput.textContent = recipient.suite === 'mlkem768-x25519-hkdf-sha384-chacha20poly1305'
+          ? `${recipient.suite} (Native PQ)`
+          : `${recipient.suite} (P-384 Fallback)`;
+        headerOutput.textContent = new TextDecoder().decode(protectedHeaderBytes);
         pubkeyOutput.textContent = `${recipient.keyFormat}, ${recipient.publicKeyBytes.byteLength} bytes (${toHex(recipient.publicKeyBytes.slice(0, 16))}...)`;
         capsuleOutput.textContent = `${capsuleBytes.byteLength} bytes (${toHex(capsuleBytes.slice(0, 16))}...)`;
         ivOutput.textContent = toHex(iv);
@@ -280,30 +250,35 @@
       document.getElementById('btn-encrypt-decrypt').addEventListener('click', runEnvelopeFlow);
 
       document.getElementById('btn-tamper').addEventListener('click', async () => {
-        if (!lastState) {
-          await runEnvelopeFlow();
-        }
-        if (aadInput.value === lastState.aadText) {
-          aadInput.value = aadInput.value.endsWith(' TAMPERED')
-            ? aadInput.value.slice(0, -' TAMPERED'.length)
-            : `${aadInput.value} TAMPERED`;
-        }
-        const tamperedAadBytes = new TextEncoder().encode(aadInput.value);
+        if (!lastState) await runEnvelopeFlow();
         const tamperedCiphertext = new Uint8Array(lastState.ciphertext);
         tamperedCiphertext[0] ^= 0xff;
         ciphertextOutput.textContent = `${tamperedCiphertext.byteLength} bytes (${toHex(tamperedCiphertext.slice(0, 16))}...) [TAMPERED]`;
         try {
-          await decryptMessage(
-            lastState.recipientKey,
-            lastState.iv,
-            tamperedCiphertext,
-            tamperedAadBytes,
-          );
-          statusOutput.textContent = 'Unexpected success on tampered envelope';
+          await decryptMessage(lastState.recipientKey, lastState.iv, tamperedCiphertext, lastState.aadBytes);
+          statusOutput.textContent = 'Unexpected success on tampered ciphertext';
         } catch (err) {
           decryptedOutput.textContent = '[Rejected]';
-          statusOutput.textContent = `Tampered payload rejected (${err.name})`;
+          statusOutput.textContent = `Tampered ciphertext rejected (${err.name})`;
         }
+      });
+
+      document.getElementById('btn-tamper-header').addEventListener('click', async () => {
+        if (!lastState) await runEnvelopeFlow();
+        ciphertextOutput.textContent = `${lastState.ciphertext.byteLength} bytes (${toHex(lastState.ciphertext.slice(0, 16))}...)`;
+        const altSuite = lastState.header.suite === 'mlkem768-x25519-hkdf-sha384-chacha20poly1305'
+          ? 'ecdh-p384-hkdf-sha384-aes256gcm'
+          : 'mlkem768-x25519-hkdf-sha384-chacha20poly1305';
+        const tamperedHeaderBytes = encodeProtectedHeader({ ...lastState.header, suite: altSuite });
+        const checks = await Promise.all([
+          decapsulateEnvelopeKey(lastState.recipient, tamperedHeaderBytes, lastState.capsuleBytes, lastState.extraAadBytes)
+            .then(() => 'Unexpected suite-downgrade acceptance', (e) => `Tampered suite rejected (${e.name})`),
+          decapsulateEnvelopeKey(lastState.recipient, lastState.protectedHeaderBytes, lastState.capsuleBytes, new TextEncoder().encode(`${lastState.extraAadText}|TAMPERED`))
+            .then(({ sharedKey, aadBytes }) => decryptMessage(sharedKey, lastState.iv, lastState.ciphertext, aadBytes))
+            .then(() => 'Unexpected AAD-tamper acceptance', (e) => `Tampered AAD rejected (${e.name})`),
+        ]);
+        decryptedOutput.textContent = '[Rejected]';
+        statusOutput.textContent = checks.join('; ');
       });
 
       await runEnvelopeFlow();

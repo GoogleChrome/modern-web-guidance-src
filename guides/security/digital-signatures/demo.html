@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Digital Signatures Demo (ML-DSA-65 &amp; Ed25519 Fallback)</title>
+    <title>Digital Signatures Demo (ML-DSA-65 &amp; P-384 Fallback)</title>
     <style>
       body { font-family: system-ui, sans-serif; max-width: 48rem; margin: 1.5rem auto; padding: 0 1rem; line-height: 1.5; color: #1f2937; }
       fieldset { border: 1px solid #d1d5db; border-radius: 0.5rem; padding: 1rem; margin-bottom: 1rem; }
@@ -22,8 +22,9 @@
       <p>
         Signs and verifies artifacts using post-quantum <code>ML-DSA-65</code>
         with domain-separation <code>context</code> (detected via
-        <code>SubtleCrypto.supports()</code>) and falls back to classical
-        <code>Ed25519</code> when unsupported.
+        <code>SubtleCrypto.supports()</code>) and interim classical fallback to
+        <code>ECDSA</code> (<code>P-384</code> + <code>SHA-384</code>), pinning each
+        <code>keyId</code> to its allowlisted suite.
       </p>
 
       <fieldset>
@@ -31,12 +32,13 @@
         <label for="payload-input">Artifact manifest payload</label>
         <textarea id="payload-input" rows="2">{"artifact":"release-v2.4.0.tar.gz","sha256":"9f86d081884c7d659a2feaa0c55ad015"}</textarea>
 
-        <label for="context-input">Domain-separation context (0–255 bytes)</label>
+        <label for="context-input">Domain-separation context (0–255 bytes; leave empty for RFC 9964 JOSE/COSE)</label>
         <input id="context-input" type="text" value="release-manifest-v1" />
 
         <div class="actions">
           <button type="button" id="btn-sign-verify">Generate Keys, Sign &amp; Verify</button>
-          <button type="button" id="btn-tamper">Test Modified Payload Verification</button>
+          <button type="button" id="btn-tamper">Test Tampered Payload</button>
+          <button type="button" id="btn-tamper-header">Test Tampered Suite / Context</button>
         </div>
       </fieldset>
 
@@ -45,6 +47,8 @@
         <dl>
           <dt>Active Signature Suite:</dt>
           <dd id="suite-output">-</dd>
+          <dt>Envelope Header (key-pinned):</dt>
+          <dd id="header-output">-</dd>
           <dt>Public Key (format, size &amp; hex):</dt>
           <dd id="pubkey-output">-</dd>
           <dt>Signature (size &amp; hex):</dt>
@@ -62,111 +66,92 @@
         return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
       }
 
-      const ML_DSA_PUBLIC_KEY_ALGORITHMS = {
-        1312: 'ML-DSA-44',
-        1952: 'ML-DSA-65',
-        2592: 'ML-DSA-87',
-      };
+      const ECDSA_P384 = { name: 'ECDSA', namedCurve: 'P-384' };
+      const SIGNATURE_SUITES = new Map([
+        ['ml-dsa-65', { mlDsa: 'ML-DSA-65', fmt: 'raw-public' }],
+        ['ecdsa-p384-sha384', { hash: 'SHA-384', fmt: 'raw' }],
+      ]);
 
-      export function supportsPostQuantumSignatures() {
-        return (
-          typeof globalThis.SubtleCrypto?.supports === 'function' &&
-          SubtleCrypto.supports('sign', 'ML-DSA-65')
+      export function encodeProtectedHeader(header) {
+        return new TextEncoder().encode(
+          JSON.stringify({ version: header.version, suite: header.suite, keyId: header.keyId }),
         );
       }
 
-      export async function generateSigningKeyPair() {
-        if (supportsPostQuantumSignatures()) {
-          const keyPair = await crypto.subtle.generateKey('ML-DSA-65', false, ['sign', 'verify']);
-          const publicKeyBytes = new Uint8Array(
-            await crypto.subtle.exportKey('raw-public', keyPair.publicKey),
-          );
-          return {
-            suite: 'ML-DSA-65',
-            keyFormat: 'raw-public',
-            keyPair,
-            publicKeyBytes,
-          };
+      export function encodeSigningInput(protectedHeaderBytes, payloadBytes) {
+        const input = new Uint8Array(4 + protectedHeaderBytes.byteLength + payloadBytes.byteLength);
+        new DataView(input.buffer).setUint32(0, protectedHeaderBytes.byteLength, false);
+        input.set(protectedHeaderBytes, 4);
+        input.set(payloadBytes, 4 + protectedHeaderBytes.byteLength);
+        return input;
+      }
+
+      export function resolvePinnedKey(trustedKeys, protectedHeaderBytes) {
+        let header;
+        try {
+          header = JSON.parse(new TextDecoder().decode(protectedHeaderBytes));
+        } catch {
+          return null;
         }
-
-        const keyPair = await crypto.subtle.generateKey('Ed25519', false, ['sign', 'verify']);
-        const publicKeyBytes = new Uint8Array(
-          await crypto.subtle.exportKey('raw', keyPair.publicKey),
-        );
-        return {
-          suite: 'Ed25519 (Fallback)',
-          keyFormat: 'raw',
-          keyPair,
-          publicKeyBytes,
-        };
+        const trusted = header?.version === 1 ? trustedKeys.get(header.keyId) : undefined;
+        const cfg = trusted && trusted.suite === header.suite ? SIGNATURE_SUITES.get(trusted.suite) : undefined;
+        return cfg ? { header, trusted, cfg } : null;
       }
 
-      function frameFallbackInput(payloadBytes, contextBytes) {
+      function frameFallbackInput(signingInput, contextBytes) {
         if (contextBytes.byteLength > 255) {
           throw new DOMException('Context must not exceed 255 bytes', 'OperationError');
         }
-        const framed = new Uint8Array(1 + contextBytes.byteLength + payloadBytes.byteLength);
+        const framed = new Uint8Array(1 + contextBytes.byteLength + signingInput.byteLength);
         framed[0] = contextBytes.byteLength;
         framed.set(contextBytes, 1);
-        framed.set(payloadBytes, 1 + contextBytes.byteLength);
+        framed.set(signingInput, 1 + contextBytes.byteLength);
         return framed;
       }
 
-      export async function signPayload(
-        privateKey,
-        payloadBytes,
-        contextBytes = new Uint8Array(0),
-      ) {
-        if (privateKey.algorithm.name.startsWith('ML-DSA')) {
-          const sig = await crypto.subtle.sign(
-            { name: privateKey.algorithm.name, context: contextBytes },
-            privateKey,
-            payloadBytes,
-          );
-          return new Uint8Array(sig);
-        }
-
-        const framed = frameFallbackInput(payloadBytes, contextBytes);
-        const sig = await crypto.subtle.sign('Ed25519', privateKey, framed);
-        return new Uint8Array(sig);
+      export function supportsPostQuantumSignatures() {
+        return typeof globalThis.SubtleCrypto?.supports === 'function' && SubtleCrypto.supports('sign', 'ML-DSA-65');
       }
 
-      export async function verifyPayload(
-        publicKeyOrBytes,
-        signatureBytes,
-        payloadBytes,
-        contextBytes = new Uint8Array(0),
-      ) {
-        const publicKey =
-          publicKeyOrBytes instanceof CryptoKey
-            ? publicKeyOrBytes
-            : await (() => {
-                const bytes =
-                  publicKeyOrBytes instanceof Uint8Array
-                    ? publicKeyOrBytes
-                    : new Uint8Array(publicKeyOrBytes);
-                const mlDsaName = ML_DSA_PUBLIC_KEY_ALGORITHMS[bytes.byteLength];
-                return mlDsaName
-                  ? crypto.subtle.importKey('raw-public', bytes, mlDsaName, true, ['verify'])
-                  : crypto.subtle.importKey('raw', bytes, 'Ed25519', true, ['verify']);
-              })();
+      export async function generateSigningKeyPair(keyId = 'release-signer-1') {
+        const suite = supportsPostQuantumSignatures() ? 'ml-dsa-65' : 'ecdsa-p384-sha384';
+        const { mlDsa, fmt } = SIGNATURE_SUITES.get(suite);
+        const keyPair = await crypto.subtle.generateKey(mlDsa ?? ECDSA_P384, false, ['sign', 'verify']);
+        const publicKeyBytes = new Uint8Array(await crypto.subtle.exportKey(fmt, keyPair.publicKey));
+        return { version: 1, suite, keyId, keyFormat: fmt, keyPair, publicKeyBytes };
+      }
 
-        if (publicKey.algorithm.name.startsWith('ML-DSA')) {
-          return crypto.subtle.verify(
-            { name: publicKey.algorithm.name, context: contextBytes },
-            publicKey,
-            signatureBytes,
-            payloadBytes,
-          );
-        }
+      export async function signPayload(signerRecord, payloadBytes, contextBytes = new Uint8Array(0)) {
+        const cfg = SIGNATURE_SUITES.get(signerRecord.suite);
+        if (!cfg) throw new DOMException(`Unsupported suite: ${signerRecord.suite}`, 'NotSupportedError');
+        const header = { version: signerRecord.version ?? 1, suite: signerRecord.suite, keyId: signerRecord.keyId };
+        const protectedHeaderBytes = encodeProtectedHeader(header);
+        const signingInput = encodeSigningInput(protectedHeaderBytes, payloadBytes);
+        const sig = cfg.mlDsa
+          ? await crypto.subtle.sign({ name: cfg.mlDsa, context: contextBytes }, signerRecord.keyPair.privateKey, signingInput)
+          : await crypto.subtle.sign({ name: 'ECDSA', hash: cfg.hash }, signerRecord.keyPair.privateKey, frameFallbackInput(signingInput, contextBytes));
+        return { header, protectedHeaderBytes, signatureBytes: new Uint8Array(sig) };
+      }
 
-        const framed = frameFallbackInput(payloadBytes, contextBytes);
-        return crypto.subtle.verify('Ed25519', publicKey, signatureBytes, framed);
+      export async function verifyPayload(trustedKeys, envelope, payloadBytes, contextBytes = new Uint8Array(0)) {
+        const { protectedHeaderBytes, signatureBytes } = envelope ?? {};
+        const pinned = protectedHeaderBytes && signatureBytes ? resolvePinnedKey(trustedKeys, protectedHeaderBytes) : null;
+        if (!pinned) return false;
+
+        const { trusted, cfg } = pinned;
+        const signingInput = encodeSigningInput(protectedHeaderBytes, payloadBytes);
+        const publicKey = trusted.publicKey ?? await crypto.subtle.importKey(
+          cfg.fmt, trusted.publicKeyBytes, cfg.mlDsa ?? ECDSA_P384, true, ['verify'],
+        );
+        return cfg.mlDsa
+          ? crypto.subtle.verify({ name: cfg.mlDsa, context: contextBytes }, publicKey, signatureBytes, signingInput)
+          : crypto.subtle.verify({ name: 'ECDSA', hash: cfg.hash }, publicKey, signatureBytes, frameFallbackInput(signingInput, contextBytes));
       }
 
       const payloadInput = document.getElementById('payload-input');
       const contextInput = document.getElementById('context-input');
       const suiteOutput = document.getElementById('suite-output');
+      const headerOutput = document.getElementById('header-output');
       const pubkeyOutput = document.getElementById('pubkey-output');
       const sigPreviewOutput = document.getElementById('sig-preview-output');
       const contextOutput = document.getElementById('context-output');
@@ -178,29 +163,18 @@
         const payloadBytes = new TextEncoder().encode(payloadInput.value);
         const contextBytes = new TextEncoder().encode(contextInput.value);
         const signer = await generateSigningKeyPair();
-        const signatureBytes = await signPayload(
-          signer.keyPair.privateKey,
-          payloadBytes,
-          contextBytes,
-        );
-        const isValid = await verifyPayload(
-          signer.publicKeyBytes,
-          signatureBytes,
-          payloadBytes,
-          contextBytes,
-        );
+        const trustedKeys = new Map([[signer.keyId, { suite: signer.suite, publicKeyBytes: signer.publicKeyBytes }]]);
+        const envelope = await signPayload(signer, payloadBytes, contextBytes);
+        const isValid = await verifyPayload(trustedKeys, envelope, payloadBytes, contextBytes);
 
-        lastSigned = {
-          publicKeyBytes: signer.publicKeyBytes,
-          signatureBytes,
-          payloadText: payloadInput.value,
-          payloadBytes,
-          contextBytes,
-        };
+        lastSigned = { trustedKeys, envelope, payloadText: payloadInput.value, payloadBytes, contextText: contextInput.value, contextBytes };
 
-        suiteOutput.textContent = signer.suite;
+        suiteOutput.textContent = signer.suite === 'ml-dsa-65'
+          ? `${signer.suite} (Native PQ)`
+          : `${signer.suite} (P-384 Fallback)`;
+        headerOutput.textContent = new TextDecoder().decode(envelope.protectedHeaderBytes);
         pubkeyOutput.textContent = `${signer.keyFormat}, ${signer.publicKeyBytes.byteLength} bytes (${toHex(signer.publicKeyBytes.slice(0, 16))}...)`;
-        sigPreviewOutput.textContent = `${signatureBytes.byteLength} bytes (${toHex(signatureBytes.slice(0, 16))}...)`;
+        sigPreviewOutput.textContent = `${envelope.signatureBytes.byteLength} bytes (${toHex(envelope.signatureBytes.slice(0, 16))}...)`;
         contextOutput.textContent = `${contextInput.value || '(empty)'} (${contextBytes.byteLength} bytes)`;
         verifyOutput.textContent = isValid
           ? 'Valid signature (verified: true)'
@@ -210,24 +184,24 @@
       document.getElementById('btn-sign-verify').addEventListener('click', runSignVerifyFlow);
 
       document.getElementById('btn-tamper').addEventListener('click', async () => {
-        if (!lastSigned) {
-          await runSignVerifyFlow();
-        }
-        if (payloadInput.value === lastSigned.payloadText) {
-          payloadInput.value = payloadInput.value.endsWith(' TAMPERED')
-            ? payloadInput.value.slice(0, -' TAMPERED'.length)
-            : `${payloadInput.value} TAMPERED`;
-        }
-        const tamperedPayload = new TextEncoder().encode(payloadInput.value);
-        const isValid = await verifyPayload(
-          lastSigned.publicKeyBytes,
-          lastSigned.signatureBytes,
-          tamperedPayload,
-          lastSigned.contextBytes,
-        );
+        if (!lastSigned) await runSignVerifyFlow();
+        const tamperedPayload = new TextEncoder().encode(`${lastSigned.payloadText} TAMPERED`);
+        const isValid = await verifyPayload(lastSigned.trustedKeys, lastSigned.envelope, tamperedPayload, lastSigned.contextBytes);
         verifyOutput.textContent = isValid
           ? 'Unexpected valid signature on tampered payload'
           : 'Tampered payload rejected (verified: false)';
+      });
+
+      document.getElementById('btn-tamper-header').addEventListener('click', async () => {
+        if (!lastSigned) await runSignVerifyFlow();
+        const altSuite = lastSigned.envelope.header.suite === 'ml-dsa-65' ? 'ecdsa-p384-sha384' : 'ml-dsa-65';
+        const tamperedHeaderBytes = encodeProtectedHeader({ ...lastSigned.envelope.header, suite: altSuite });
+        const tamperedContextBytes = new TextEncoder().encode(`${lastSigned.contextText}-tampered`);
+        const [suiteValid, contextValid] = await Promise.all([
+          verifyPayload(lastSigned.trustedKeys, { ...lastSigned.envelope, protectedHeaderBytes: tamperedHeaderBytes }, lastSigned.payloadBytes, lastSigned.contextBytes),
+          verifyPayload(lastSigned.trustedKeys, lastSigned.envelope, lastSigned.payloadBytes, tamperedContextBytes),
+        ]);
+        verifyOutput.textContent = `${suiteValid ? 'Unexpected suite-tamper acceptance' : 'Tampered suite rejected (verified: false)'}; ${contextValid ? 'Unexpected context-tamper acceptance' : 'Tampered context rejected (verified: false)'}`;
       });
 
       await runSignVerifyFlow();
