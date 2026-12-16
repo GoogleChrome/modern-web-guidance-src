@@ -43,7 +43,7 @@ geo.addEventListener('location', () => {
 - Use at most three `<geolocation>` elements per page; beyond that, all of them stop working.
 - **DO NOT** build your own prompt, dialog, or "allow location" explainer in place of the element. Add helper text next to it instead.
 - Show location-dependent content only after a position arrives, and keep a useful empty state (for example "Allow location access to see distances") beforehand.
-- Always plot, sort, or center a map on the returned coordinates; do not assume a fixed city.
+- Use the returned coordinates for anything that depends on the user's position (sorting by distance, a "near me" search, a map that follows them). If the page is about a fixed place, such as a map of London sights, keep it there and show the user's position as a marker or distance instead of panning to it.
 - Give each failure its own message instead of one generic error. `geo.error.code` follows `GeolocationPositionError`: `PERMISSION_DENIED` (1) means location is blocked, `POSITION_UNAVAILABLE` (2) means the device could not determine a position, and `TIMEOUT` (3) means it took too long (suggest trying again).
 - Optional: give feedback when the user closes the permission dialog without choosing, and when the browser deactivates the control (for example because it is obscured or low contrast). Otherwise the control appears to do nothing.
 
