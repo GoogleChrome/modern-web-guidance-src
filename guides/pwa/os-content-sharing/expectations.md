@@ -4,7 +4,6 @@
 - When `navigator.share()` is unsupported, the share button opens a `<dialog>` with a copy-to-clipboard button.
 - When `navigator.canShare()` returns false or `navigator.share()` rejects with an error other than `AbortError`, the share button opens the fallback `<dialog>`.
 - When `navigator.share()` rejects with `AbortError`, the fallback dialog is not opened.
-- The share button uses `aria-disabled` rather than the `disabled` attribute while a share is in progress.
 - The linked web app manifest declares a `share_target` with a same-origin `action` and `params` for `title`, `text` and `url`.
 - A `share_target` that accepts files uses `"method": "POST"` and `"enctype": "multipart/form-data"`, and lists both MIME types and file extensions in `accept`.
 - A Service Worker handles the `POST` to the `share_target` action, stores the received data in IndexedDB, and responds with `Response.redirect(url, 303)`.

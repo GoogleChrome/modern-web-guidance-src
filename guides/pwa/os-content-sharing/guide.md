@@ -36,37 +36,31 @@ Implement only the direction(s) your application needs. Inbound `share_target` r
 
 ### 2. Trigger `navigator.share()` and handle cancellation
 
-* **Prevent concurrent calls without losing focus:** Calling `navigator.share()` while a share sheet is already open rejects with `InvalidStateError`. Guard re-entry with `aria-disabled="true"` instead of the HTML `disabled` attribute so keyboard focus stays on the trigger button, and always clear `aria-disabled` in `finally`.
-* **Treat `AbortError` as normal user dismissal:** Closing the OS share sheet without picking a target rejects with `AbortError`. Do not treat `AbortError` as an error or open the fallback dialog when the user intentionally canceled; route other failures to the fallback UI.
+* **Do not open the fallback UI on `AbortError` or `InvalidStateError`:** Closing the OS share sheet without picking a target rejects with `AbortError`, and calling `navigator.share()` while a share sheet is already open rejects with `InvalidStateError`. Do not treat `AbortError` as an error or open the fallback dialog when either happens; route other failures to the fallback UI.
 
 For text and links, pass the prepared, non-empty `ShareData` to this function directly from the user gesture:
 
 ```js
-export async function shareContent(shareData, triggerButton, statusEl, openFallbackDialog) {
-  if (triggerButton.getAttribute('aria-disabled') === 'true') return;
-
+export async function shareContent(shareData, statusEl, openFallbackDialog) {
   if (!('share' in navigator) || ('canShare' in navigator && !navigator.canShare(shareData))) {
     openFallbackDialog(shareData);
     return;
   }
 
-  triggerButton.setAttribute('aria-disabled', 'true');
   try {
     await navigator.share(shareData);
     statusEl.textContent = 'Shared with the system share sheet.';
   } catch (error) {
     if (error.name === 'AbortError') {
       statusEl.textContent = 'Sharing canceled.';
-    } else {
+    } else if (error.name !== 'InvalidStateError') {
       openFallbackDialog(shareData);
     }
-  } finally {
-    triggerButton.removeAttribute('aria-disabled');
   }
 }
 ```
 
-To add file sharing, check `navigator.canShare({ files })` inside the function after the re-entry guard and before calling `navigator.share()`. If `navigator.canShare()` is unavailable or rejects the files, open the fallback dialog instead: a browser may support sharing text and links but not files or specific MIME types.
+To add file sharing, check `navigator.canShare({ files })` before calling `navigator.share()`. If `navigator.canShare()` is unavailable or rejects the files, open the fallback dialog instead: a browser may support sharing text and links but not files or specific MIME types.
 
 ## Receive shared content from other apps
 

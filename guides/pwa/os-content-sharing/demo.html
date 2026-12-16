@@ -222,9 +222,7 @@
       return data;
     }
 
-    async function shareContent(shareData, triggerButton, statusEl, openFallbackDialog) {
-      if (triggerButton.getAttribute('aria-disabled') === 'true') return;
-
+    async function shareContent(shareData, statusEl, openFallbackDialog) {
       if (shareData.files && (!('canShare' in navigator) || !navigator.canShare({ files: shareData.files }))) {
         openFallbackDialog(shareData);
         return;
@@ -235,18 +233,15 @@
         return;
       }
 
-      triggerButton.setAttribute('aria-disabled', 'true');
       try {
         await navigator.share(shareData);
         statusEl.textContent = 'Shared with the system share sheet.';
       } catch (error) {
         if (error.name === 'AbortError') {
           statusEl.textContent = 'Sharing canceled.';
-        } else {
+        } else if (error.name !== 'InvalidStateError') {
           openFallbackDialog(shareData);
         }
-      } finally {
-        triggerButton.removeAttribute('aria-disabled');
       }
     }
 
@@ -312,7 +307,7 @@
       };
       const shareData = toShareData({ ...payload, url: normalizeHttpUrl(payload.url) });
       if (Object.keys(shareData).length === 0) return;
-      shareContent(shareData, shareBtn, sendStatus, () => openShareFallback(payload));
+      shareContent(shareData, sendStatus, () => openShareFallback(payload));
     });
 
     /* ---------- Receive: IndexedDB inbox shared with sw.js ---------- */
