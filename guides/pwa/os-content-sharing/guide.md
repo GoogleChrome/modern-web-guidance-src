@@ -199,7 +199,7 @@ If your Baseline target does not support `navigator.share()`, or when `navigator
 No polyfill can add an uninstalled or unsupported web app to the operating system's share sheet, so treat `share_target` as a **progressive enhancement** for installed apps and pair it with **in-app clipboard paste and file-import fallbacks** that feed into the same ingestion pipeline:
 
 1. **Clipboard paste (`paste` event and Paste button):** Pair a `document` `paste` listener (ignoring editable controls) for <kbd>Ctrl</kbd>+<kbd>V</kbd> or <kbd>Cmd</kbd>+<kbd>V</kbd> with a dedicated Paste button calling `navigator.clipboard.read()` (falling back to `navigator.clipboard.readText()`), because touch devices without a hardware keyboard cannot trigger a document-level `paste` shortcut.
-2. **In-app import form (`<input type="file" multiple>`):** Point a `<form method="POST" enctype="multipart/form-data">` at your `share_target.action` URL with matching `title`, `text`, `url`, and `files` field names. Allow native submission when `navigator.serviceWorker?.controller` is active so it uses the same Service Worker route, and intercept with `event.preventDefault()` to save locally when no Service Worker controls the page.
+2. **In-app file picker (`<input type="file" multiple>`):** Provide a standard `<input type="file" multiple>` (with a matching `accept` list) that passes selected `File` objects directly into your `ingestSharedContent` handler when the OS share sheet cannot deliver files.
 3. **Progressive installation:** Reveal an install button only when installation is supported so users on capable platforms can install the app and unlock OS share-sheet delivery (see {{ GUIDE_REF("install-web-app") }}).
 
 ```js

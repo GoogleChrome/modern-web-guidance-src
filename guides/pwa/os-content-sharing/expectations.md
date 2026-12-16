@@ -12,4 +12,3 @@
 - Received URLs are validated with `new URL()` and only `http:` and `https:` URLs are assigned to a link's `href`.
 - A `paste` event listener on `document` adds pasted text or files to the received items, ignoring pastes into `input` and `textarea` elements.
 - A Paste button reads text or files via `navigator.clipboard.read()` (or `navigator.clipboard.readText()`) and adds them to the received items.
-- A `<form method="POST" enctype="multipart/form-data">` with `title`, `text`, `url` and `files` fields targets the `share_target` action as an in-app import.
