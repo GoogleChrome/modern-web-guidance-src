@@ -190,65 +190,7 @@ export async function consumeUrlShareParams(saveShare, statusEl) {
 
 {{ BASELINE_STATUS("share") }}
 
-If your Baseline target does not support `navigator.share()`, or when `navigator.canShare()` rejects a payload (for example, `files` on desktop browsers that only share text and links), keep the share button enabled and fall back to a native modal `<dialog>` offering clipboard copy, optional `mailto:` handoff, and per-file `<a download>` links. This custom fallback is compact, reliable, and provides **feature-detected graceful degradation** that completes the user's sharing task in every browser (see {{ GUIDE_REF("dialog") }} and {{ GUIDE_REF("copy-button") }}).
-
-```html
-<dialog id="share-fallback-dialog" aria-labelledby="share-fallback-title">
-  <h2 id="share-fallback-title">Share options</h2>
-  <p id="fallback-summary"></p>
-  <button id="fallback-copy-btn" type="button" autofocus>Copy message</button>
-  <span id="fallback-copy-status" role="status"></span>
-  <a id="fallback-mailto" href="mailto:">Share via email</a>
-  <div id="fallback-files" hidden></div>
-  <form method="dialog"><button type="submit">Done</button></form>
-</dialog>
-```
-
-```js
-const dialog = document.querySelector('#share-fallback-dialog');
-let activeObjectUrls = [];
-
-const revokeObjectUrls = () => {
-  for (const url of activeObjectUrls) URL.revokeObjectURL(url);
-  activeObjectUrls = [];
-};
-
-dialog.querySelector('#fallback-copy-btn').addEventListener('click', async () => {
-  const status = dialog.querySelector('#fallback-copy-status');
-  try {
-    await navigator.clipboard.writeText(dialog.querySelector('#fallback-summary').innerText.trim());
-    status.textContent = 'Copied';
-  } catch {
-    status.textContent = 'Copy failed — select the text above to copy manually.';
-  }
-});
-
-dialog.addEventListener('close', () => {
-  dialog.querySelector('#fallback-copy-status').textContent = '';
-  revokeObjectUrls();
-});
-
-export function openShareFallback({ title = '', text = '', url = '', files = [] }) {
-  revokeObjectUrls();
-  dialog.querySelector('#fallback-summary').textContent = [title, text, url].filter(Boolean).join('\n\n');
-  dialog.querySelector('#fallback-mailto').href =
-    `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent([text, url].filter(Boolean).join('\n\n'))}`;
-
-  const filesBox = dialog.querySelector('#fallback-files');
-  filesBox.replaceChildren(...files.map((file) => {
-    // Create temporary download links so users can save and attach files manually.
-    const objectUrl = URL.createObjectURL(file);
-    activeObjectUrls.push(objectUrl);
-    return Object.assign(document.createElement('a'), {
-      href: objectUrl,
-      download: file.name || 'shared-file',
-      textContent: `Download ${file.name || 'file'}`,
-    });
-  }));
-  filesBox.hidden = files.length === 0;
-  dialog.showModal();
-}
-```
+If your Baseline target does not support `navigator.share()`, or when `navigator.canShare()` rejects a payload (for example, `files` on desktop browsers that only share text and links), keep the share button enabled and open a native modal `<dialog>` (`showModal()`) with a clipboard copy button (via `navigator.clipboard.writeText()`), optional `mailto:` handoff, and per-file `<a download>` links whose object URLs are revoked when the dialog closes. This custom pattern provides **feature-detected graceful degradation** that completes the user's sharing task in every browser (see {{ GUIDE_REF("dialog") }} and {{ GUIDE_REF("copy-button") }}).
 
 ### Inbound share targets (`share_target`)
 
