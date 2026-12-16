@@ -60,7 +60,7 @@ geo.addEventListener('promptdismiss', () => {
 
 {{ BASELINE_STATUS("geolocation-element") }}
 
-If your Baseline target does not support `<geolocation>`, use progressive enhancement with a fallback button placed inside the element: supporting browsers render their own control and ignore the children, while others render the button. Both paths feed the same rendering function, so the experience is identical except for blocked-permission recovery, which falls back to written instructions.
+If your Baseline target does not support `<geolocation>`, use progressive enhancement with a fallback button placed inside the element: supporting browsers render their own control and ignore the children, while others render the button. Both paths feed the same rendering function, so the experience is the same apart from the control's built-in icon and styling (unless you add the icon below) and blocked-permission recovery, which falls back to written instructions.
 
 ```html
 <geolocation id="geo">
@@ -96,6 +96,7 @@ button.addEventListener('click', async () => {
 });
 ```
 
+- Optional: for visual parity, add a decorative location pin icon before the fallback button's text (hidden from assistive technology with `aria-hidden="true"`; keep the text label as the accessible name). Use an icon from your existing set rather than new inline SVG.
 - `PERMISSION_DENIED` while `permission.state` is not `denied` means the operating system, not the site setting, is refusing access. Tell the user to turn on Location Services (or the system location setting) for their browser instead of repeating the site-settings instructions.
 - Tailor the blocked-state instructions to the browser (the settings path differs in Safari, Firefox, and Chromium browsers) rather than naming a single UI.
 - Optional: listen to `permission.onchange` so the UI recovers automatically once the user unblocks location in settings.
