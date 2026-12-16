@@ -222,22 +222,16 @@
       return data;
     }
 
-    function canUseNativeShare(shareData) {
-      if (!('share' in navigator)) return false;
-      if (shareData.files && (!('canShare' in navigator) || !navigator.canShare({ files: shareData.files }))) {
-        return false;
-      }
-      return !('canShare' in navigator) || navigator.canShare(shareData);
-    }
-
-    async function shareContent(payload, triggerButton, statusEl, openFallbackDialog) {
+    async function shareContent(shareData, triggerButton, statusEl, openFallbackDialog) {
       if (triggerButton.getAttribute('aria-disabled') === 'true') return;
 
-      const shareData = toShareData({ ...payload, url: normalizeHttpUrl(payload.url) });
-      if (Object.keys(shareData).length === 0) return;
+      if (shareData.files && (!('canShare' in navigator) || !navigator.canShare({ files: shareData.files }))) {
+        openFallbackDialog(shareData);
+        return;
+      }
 
-      if (!canUseNativeShare(shareData)) {
-        openFallbackDialog(payload);
+      if (!('share' in navigator) || ('canShare' in navigator && !navigator.canShare(shareData))) {
+        openFallbackDialog(shareData);
         return;
       }
 
@@ -249,7 +243,7 @@
         if (error.name === 'AbortError') {
           statusEl.textContent = 'Sharing canceled.';
         } else {
-          openFallbackDialog(payload);
+          openFallbackDialog(shareData);
         }
       } finally {
         triggerButton.removeAttribute('aria-disabled');
@@ -310,12 +304,15 @@
     const shareBtn = document.querySelector('#share-btn');
 
     shareBtn.addEventListener('click', () => {
-      shareContent({
+      const payload = {
         title: document.querySelector('#send-title').value.trim(),
         text: document.querySelector('#send-text').value.trim(),
         url: document.querySelector('#send-url').value,
         files: [...document.querySelector('#send-files').files],
-      }, shareBtn, sendStatus, openShareFallback);
+      };
+      const shareData = toShareData({ ...payload, url: normalizeHttpUrl(payload.url) });
+      if (Object.keys(shareData).length === 0) return;
+      shareContent(shareData, shareBtn, sendStatus, () => openShareFallback(payload));
     });
 
     /* ---------- Receive: IndexedDB inbox shared with sw.js ---------- */
@@ -344,6 +341,7 @@
           const request = run(tx.objectStore(STORE_NAME));
           tx.oncomplete = () => resolve(request.result);
           tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error ?? new DOMException('Transaction aborted', 'AbortError'));
         });
       } finally {
         db.close();
@@ -593,7 +591,9 @@
     });
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').catch(() => {
+        receiveStatus.textContent = 'Share target setup failed. Use paste or the import form instead.';
+      });
     }
 
     await consumeUrlShareParams(saveShare, receiveStatus);

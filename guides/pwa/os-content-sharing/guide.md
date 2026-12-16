@@ -32,63 +32,43 @@ Implement only the direction(s) your application needs. Inbound `share_target` r
 
 * **MANDATORY — Do not `await` slow work before `navigator.share()`:** `navigator.share()` consumes transient user activation and rejects with `NotAllowedError` if activation expires while awaiting network fetches or canvas encoding. Pre-generate dynamic `File` attachments (such as summary card images) on load or debounced input so the click or submit handler calls `navigator.share()` immediately.
 * **Omit empty fields from `ShareData`:** Include only populated `title`, `text`, `url`, and `files` properties. Passing `url: ""` resolves to the current document URL, and an empty `files: []` array can fail validation.
-* **Validate URLs and check `navigator.canShare()`:** Parse candidate URLs with `new URL()` and allow only `http:` or `https:` (unparseable schemes throw `TypeError`). Feature-detect with `'share' in navigator` and `'canShare' in navigator`, and verify `navigator.canShare({ files })` as well as `navigator.canShare(shareData)` because browsers that share text and links may still reject `files` or specific MIME types.
+* **Validate URLs and check `navigator.canShare()`:** Parse candidate URLs with `new URL()` and include only valid `http:` or `https:` URLs. Feature-detect with `'share' in navigator` and `'canShare' in navigator`, and check `navigator.canShare(shareData)` when available. Only attempt to share a payload with at least one populated field.
 
 ### 2. Trigger `navigator.share()` and handle cancellation
 
 Keep a single `"Share…"` button (or an icon button with a descriptive `aria-label`, such as `"Share note"`). Do not hide or disable the button when `navigator.share()` is unavailable if you provide an in-app fallback dialog—route unsupported payloads directly to that fallback instead.
 
 * **Prevent concurrent calls without losing focus:** Calling `navigator.share()` while a share sheet is already open rejects with `InvalidStateError`. Guard re-entry with `aria-disabled="true"` instead of the HTML `disabled` attribute so keyboard focus stays on the trigger button, and always clear `aria-disabled` in `finally`.
-* **Treat `AbortError` as normal user dismissal:** Closing the OS share sheet without picking a target rejects with `AbortError`. Do not treat `AbortError` as an error or open the fallback dialog when the user intentionally canceled; route only genuine failures (`NotAllowedError`, `DataError`, `TypeError`) to the fallback UI.
+* **Treat `AbortError` as normal user dismissal:** Closing the OS share sheet without picking a target rejects with `AbortError`. Do not treat `AbortError` as an error or open the fallback dialog when the user intentionally canceled; route other failures to the fallback UI.
+
+For text and links, pass the prepared, non-empty `ShareData` to this function directly from the user gesture:
 
 ```js
-function canUseNativeShare(shareData) {
-  if (!('share' in navigator)) return false;
-  if (shareData.files && (!('canShare' in navigator) || !navigator.canShare({ files: shareData.files }))) {
-    return false;
-  }
-  return !('canShare' in navigator) || navigator.canShare(shareData);
-}
-
-export async function shareContent({ title, text, url, files }, triggerButton, statusEl, openFallbackDialog) {
+export async function shareContent(shareData, triggerButton, statusEl, openFallbackDialog) {
   if (triggerButton.getAttribute('aria-disabled') === 'true') return;
 
-  const shareData = {};
-  if (title) shareData.title = title;
-  if (text) shareData.text = text;
-  if (url) {
-    try {
-      const parsed = new URL(String(url).trim(), location.href);
-      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') shareData.url = parsed.href;
-    } catch {}
-  }
-  // Omit empty file arrays so canShare() only evaluates files when attachments exist.
-  if (files?.length) shareData.files = files;
-  if (Object.keys(shareData).length === 0) return;
-
-  if (!canUseNativeShare(shareData)) {
-    openFallbackDialog({ title, text, url, files });
+  if (!('share' in navigator) || ('canShare' in navigator && !navigator.canShare(shareData))) {
+    openFallbackDialog(shareData);
     return;
   }
 
-  // Use aria-disabled instead of disabled so activating the button never drops keyboard focus.
   triggerButton.setAttribute('aria-disabled', 'true');
   try {
-    // MANDATORY: Invoke immediately from the user gesture without preceding network awaits.
     await navigator.share(shareData);
     statusEl.textContent = 'Shared with the system share sheet.';
   } catch (error) {
     if (error.name === 'AbortError') {
-      // User dismissed the OS share sheet; do not open fallback UI.
       statusEl.textContent = 'Sharing canceled.';
     } else {
-      openFallbackDialog({ title, text, url, files });
+      openFallbackDialog(shareData);
     }
   } finally {
     triggerButton.removeAttribute('aria-disabled');
   }
 }
 ```
+
+To add file sharing, check `navigator.canShare({ files })` inside the function after the re-entry guard and before calling `navigator.share()`. If `navigator.canShare()` is unavailable or rejects the files, open the fallback dialog instead: a browser may support sharing text and links but not files or specific MIME types.
 
 ## Receive shared content from other apps
 
@@ -140,6 +120,8 @@ When `share_target` uses `POST`, register a Service Worker whose scope covers `s
 * **Filter empty `File` placeholders:** `formData.getAll('files')` can return a 0-byte, empty-named `File` when an HTML `<form>` submits an unselected `<input type="file">`. Keep only entries with a non-empty name or non-zero size.
 * **MANDATORY — Redirect with `303 See Other` (Post/Redirect/Get):** Return `Response.redirect(url, 303)` pointing to a clean `GET` URL (such as `/?shared=1`). Status `303` converts the navigation to `GET` so reloading the app never re-submits the `POST` payload or triggers form-resubmission prompts.
 
+Define `saveIncomingShare(record)` in the Service Worker to add the record to an IndexedDB object store. Return a promise that resolves when the write transaction completes and rejects if it fails or is aborted.
+
 ```js
 // sw.js — Service Worker intercepting POST multipart/form-data shares
 self.addEventListener('install', () => self.skipWaiting());
@@ -168,7 +150,7 @@ async function handleShareTarget(request) {
     .filter((entry) => entry instanceof File && (entry.size > 0 || entry.name !== ''));
 
   if (title || text || url || files.length > 0) {
-    // Persist { title, text, url, files, receivedAt: Date.now() } to IndexedDB before redirecting.
+    await saveIncomingShare({ title, text, url, files, receivedAt: Date.now() });
   }
 
   // MANDATORY: 303 See Other converts POST to GET so page reloads do not duplicate the share.
