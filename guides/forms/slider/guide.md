@@ -181,17 +181,17 @@ Link `<input type="range">` to a `<datalist>` with the `list` attribute when a s
 </datalist>
 ```
 
-Setting `appearance: none` suppresses the browser's built-in tick marks, and `<option label>` text is not rendered across all engines. Retain native rendering (`accent-color` without `appearance: none`) if built-in tick marks are required, or render visible scale labels in ordinary HTML alongside the input (adding `aria-hidden="true"` to purely decorative tick marks).
+Setting `appearance: none` suppresses the browser's built-in tick marks, and browsers are not required to render `<option label>` text on range inputs. Retain native rendering (`accent-color` without `appearance: none`) if built-in tick marks are required, or render visible scale labels in ordinary HTML alongside the input (adding `aria-hidden="true"` to purely decorative tick marks).
 
 ## Map non-linear ranges
 
 For logarithmic scales (such as audio frequency or zoom) or irregular custom stops, keep the `<input type="range">` linear over integer steps and map `slider.value` in JavaScript. Keeping the input linear preserves native keyboard stepping, pointer dragging, and proportional CSS `--slider-progress` fills without custom pointer handlers.
 
-Update both a visible `<output>` (`aria-hidden="true"` so screen readers do not announce updates twice) and `aria-valuetext` on load and on `input` so assistive technology announces the mapped value and unit rather than the raw index:
+Update both a visible `<output>` (with `aria-live="off"` so its implicit live region does not double-announce updates while keeping the readout readable in browse mode) and `aria-valuetext` on load and on `input` so assistive technology announces the mapped value and unit rather than the raw index:
 
 ```html
 <label for="freq-slider">Cutoff frequency</label>
-<output id="freq-output" for="freq-slider" aria-hidden="true">632 Hz</output>
+<output id="freq-output" for="freq-slider" aria-live="off">632 Hz</output>
 <input
   type="range"
   id="freq-slider"
@@ -227,7 +227,7 @@ syncFrequency();
 freqSlider.addEventListener('input', syncFrequency);
 ```
 
-For discrete custom steps (e.g., `[10, 50, 100, 500, 1000]`), set `min="0"`, `max` to `stops.length - 1`, and `step="1"`, then read `stops[Number(slider.value)]`. If submitted in a `<form>`, mirror the mapped value into an `<input type="hidden">` and omit `name` from the linear range input.
+For discrete custom steps (e.g., `[10, 50, 100, 500, 1000]`), set `min="0"`, `max` to `stops.length - 1`, and `step="1"`, then read `stops[Number(slider.value)]`. If submitted in a `<form>`, sync the mapped value to an `<input type="hidden" name="...">` on load and on `input`, and omit `name` from the linear range input.
 
 ## Orient a slider vertically
 
