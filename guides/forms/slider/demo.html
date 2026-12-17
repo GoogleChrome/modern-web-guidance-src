@@ -316,23 +316,20 @@
 
     const freqSlider = document.getElementById('freq-slider');
     const freqOutput = document.getElementById('freq-output');
-    const MIN_HZ = 20;
-    const MAX_HZ = 20000;
 
-    function syncFrequency() {
-      const min = Number(freqSlider.min || 0);
-      const max = Number(freqSlider.max || 100);
-      const ratio = (Number(freqSlider.value) - min) / (max - min);
-      const hz = Math.round(MIN_HZ * (MAX_HZ / MIN_HZ) ** ratio);
-      const label = `${hz} Hz`;
+    function syncFrequency(slider, output, minHz = 20, maxHz = 20000) {
+      const min = Number(slider.min || 0);
+      const max = Number(slider.max || 100);
+      const ratio = (Number(slider.value) - min) / (max - min);
+      const label = `${Math.round(minHz * (maxHz / minHz) ** ratio)} Hz`;
 
-      syncTrackVars(freqSlider);
-      freqOutput.value = label;
-      freqSlider.setAttribute('aria-valuetext', label);
+      output.value = label;
+      slider.setAttribute('aria-valuetext', label);
+      syncTrackVars(slider);
     }
 
-    syncFrequency();
-    freqSlider.addEventListener('input', syncFrequency);
+    syncFrequency(freqSlider, freqOutput);
+    freqSlider.addEventListener('input', () => syncFrequency(freqSlider, freqOutput));
   </script>
 </body>
 
