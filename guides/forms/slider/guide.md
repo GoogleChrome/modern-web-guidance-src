@@ -1,6 +1,6 @@
 ---
 name: slider
-description: Style a native range slider with custom track, thumb, fill, and focus states while preserving native functionality and accessibility.
+description: Style a native range slider with custom track, thumb, fill, and focus states, or configure tick marks, non-linear steps, and vertical orientation.
 web-feature-ids:
   - accent-color
   - input-range
