@@ -109,7 +109,8 @@ The following examples demonstrate dynamic container layout controls, showcasing
 - **DO** apply `overflow: clip` on target elements when utilizing `overflow-clip-margin`, as setting `overflow` strictly to `clip` is **mandatory** on standard block layout containers to activate custom or inner curved clip margins.
 - **DO** set `overflow-clip-margin: content-box` on padded containers with rounded corners to automatically clip unrounded internal child elements into mathematically perfect nested border curves without manual padding subtraction logic.
 - **DO** configure `overflow-clip-margin` with a specified length offset when applying external visual effects (like `filter: drop-shadow()`) to prevent sharp bounding box truncation without altering or expanding layout geometry.
-- **DO NOT** apply `overflow: clip` if the container requires programmatic scroll manipulation via JavaScript or serves as the immediate layout context for `position: sticky` elements, as `clip` completely disables scrolling.
+- **DO** prefer `overflow: clip` over `overflow: hidden` on non-scrolling wrappers that contain `position: sticky` elements or scroll-driven animations (`scroll()`, `view()`, `view-timeline`). Because `overflow: hidden` establishes a scroll container, it captures sticky positioning and nearest-scroller lookups; `overflow: clip` clips visually without creating a scroll container, letting them attach to the nearest real ancestor scroller.
+- **DO NOT** apply `overflow: clip` if the container itself needs to scroll—whether by user interaction, programmatic scroll manipulation via JavaScript, or as the scroll container that `position: sticky` elements stick to—because `clip` does not establish a scroll container and disables all scrolling.
 
 ## Fallback Strategies
 
