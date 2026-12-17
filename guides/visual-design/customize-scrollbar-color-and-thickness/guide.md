@@ -17,7 +17,7 @@ You can customize the appearance of scrollbars using the standard CSS properties
 
 MANDATORY: Set `scrollbar-color` together with an explicit `scrollbar-width` on the scrollable container. Default to `scrollbar-width: auto`.
 
-*   **`auto` (default):** Use it unless you have a reason to change the thickness. Setting it explicitly alongside `scrollbar-color` is what makes macOS render the custom colors.
+*   **`auto` (default):** Use it unless you have a reason to change the thickness.
 *   **`thin` (opt-in):** The thumb's target size can be too small for some users to operate with a pointer. Use `thin` ONLY when the content can also be scrolled another accessible way (e.g., previous/next buttons), or when the region is secondary and nothing essential is only reachable by dragging its thumb.
 *   **`none` (opt-in):** Use it ONLY when another mechanism to scroll is provided (e.g., touch swipe with visible controls, arrow buttons, or paging controls). Never hide the scrollbar on a plain scrolling region.
 

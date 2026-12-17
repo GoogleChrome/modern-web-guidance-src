@@ -7,10 +7,10 @@ import {
   extractH1Heading,
   stripAllComments,
   isDraftStub,
+  isBundledGuide,
 } from "./guide-validation.ts";
 import { replaceMacros, type BuildTarget } from "./macros.ts";
 import { getFeatureName } from "./baseline.ts";
-import { config } from "./skills-config.ts";
 import { computeChunkHash } from "../rag/guide-chunk-cache.ts";
 
 export interface GuideChunk {
@@ -217,10 +217,7 @@ export function extractGuideChunks(
  * chunks that need teacher embedding vectors.
  */
 export function scanCorpusChunks(target: BuildTarget = "skills-cli"): GuideChunk[] {
-  const readyGuides = scanAllGuides().filter((inv) => {
-    const excluded = config.monoskill.excludeFromBundling || [];
-    return inv.isPublished && !excluded.includes(inv.category) && !excluded.includes(inv.name);
-  });
+  const readyGuides = scanAllGuides().filter(isBundledGuide);
 
   const allChunks: GuideChunk[] = [];
 

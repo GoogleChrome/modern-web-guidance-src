@@ -404,4 +404,29 @@ if ('LanguageModel' in self) {
 If the Prompt API is unsupported or availability checks return 'unavailable', you must gracefully fall back:
 
 * Remote API Fallback: Redirect the detection request to a server endpoint or a cloud API (such as the Vertex AI Gemini API).
-* Local API Fallback: Redirect the detection request to a local endpoint, for example, using Transformers.js. 
+* Local API Fallback: Redirect the detection request to a local endpoint, for example, using Transformers.js.
+
+## 7. Verifying the implementation
+
+If you have browser automation or inspection tools, check the integration in a live browser. Tell the developer what you checked and which browser setup you used.
+
+### Built-in AI live-browser checks
+
+Pick a test browser from the Baseline status in the Fallback section above, which lists the browsers that ship this API. Default automation setups can block on-device AI, so `availability()` can report `unavailable` no matter what the page code does. Set up the browser before testing:
+
+- **Chrome (Stable, Beta, Dev, Canary):** Launch with `--enable-features=OptimizationHints,OnDeviceAiDefaultEnabled`. With `chrome-devtools-mcp`, pass the flag with `--chrome-arg`. Puppeteer-based tools pass `--disable-features=OptimizationHints` by default, and Beta, Dev, and Canary turn off on-device AI in new profiles. When testing in Chrome, use Stable, Beta, Dev, or Canary rather than Chrome for Testing if you need `create()` to run a real model.
+- **Chrome for Testing:** Background component updates are off, so the on-device model manifest never loads and `availability()` and `create()` never settle. Pass `--chrome-for-testing-config=<file>` with a JSON file containing `"requiredComponents": ["Optimization Guide On DeviceModels Manifest"]` and a persistent `"requiredComponentsDir"`, plus `--enable-features=OptimizationHints,OnDeviceAiDefaultEnabled` and `--optimization-guide-performance-class=5`. This covers availability and download states only: `create()` still never settles. Don't list model components or use wildcards in `requiredComponents`; Chrome for Testing exits if they don't download within 5 minutes.
+- **Microsoft Edge (version 158 or later):** Use a dedicated automation profile. In that profile, open `edge://flags`, enable the flag for each API you test (for example **Prompt API** or **Summarizer API**), and restart. In Canary, Dev, and Beta, enabling one of these flags also turns on the **On-device AI** setting. `Translator` and `LanguageDetector` need no flag. Launch Edge with that profile; with `chrome-devtools-mcp`, set `--executablePath` to the Edge binary and `--userDataDir` to the profile directory. `edge://on-device-internals` must report a device performance class of **Medium** or higher.
+- **All browsers:** Keep a persistent user data directory (for example, don't use `chrome-devtools-mcp --isolated`). A fresh directory has no downloaded model, so every run downloads it again, and the language model is several GB. If `availability()` is unexpected, check `chrome://on-device-internals` or `edge://on-device-internals`.
+
+These setup steps are browser-specific and may change. Flags enable APIs that are not available with default browser settings. A successful test with flags enabled doesn't show that the API is available to all users. Also test with default settings, and check that the app's fallback works when the API is unavailable.
+
+Then verify:
+
+1. **Availability and user-activation states (`downloadable`, `downloading`, `unavailable`):** Exercise each state returned by `availability()`, passing the same options you pass to `create()`. For `downloadable` and `downloading`, confirm `create()` runs only from a user gesture (otherwise it rejects with `NotAllowedError`) and the page shows clear status UI. For `unavailable`, confirm the page disables the feature or falls back without unhandled exceptions.
+2. **Download progress (`downloadprogress`):** Confirm `create()` registers a `monitor(m)` listener for `downloadprogress`, updates visible progress UI (such as a `<progress>` element) from `e.loaded`, and announces readiness in a polite live region.
+3. **Missing-API fallback:** Simulate an unsupported browser with a pre-navigation initialization script that deletes the global (for example `delete self.Summarizer`), reload, and confirm the `'Summarizer' in self` style guard activates the fallback with no console errors.
+
+### Prompt API checks
+
+- **Context budget:** Inspect `session.contextUsage`, `session.contextWindow`, and `session.measureContextUsage()` before and after prompts. Confirm the UI handles `contextoverflow` or session pruning predictably, and that oversized inputs rejected with `QuotaExceededError` show an actionable message.

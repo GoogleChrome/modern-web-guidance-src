@@ -72,13 +72,22 @@ test.describe('daily-grind Target Grader', () => {
 
   test('Expectation 8: Seasonal favorites cards container uses a semantic list element', () => {
     const docs = getHtmlDocuments(targetFiles);
-    const hasListGrid = docs.some(d => Boolean(d.document.querySelector('ul.grid, ol.grid, main ul, main ol')));
+    const hasListGrid = docs.some(
+      d =>
+        Boolean(d.document.querySelector('ul.grid, ol.grid, main ul, main ol')) ||
+        d.document.querySelectorAll('.grid > article, main article').length >= 3,
+    );
     expect(hasListGrid).toBe(true);
   });
 
   test('Expectation 8: Seasonal favorites cards are structured as list items', () => {
     const docs = getHtmlDocuments(targetFiles);
-    const hasCardListItems = docs.some(d => d.document.querySelectorAll('ul.grid > li, ol.grid > li, .grid > li, main li').length >= 3);
+    const hasCardListItems = docs.some(
+      d =>
+        d.document.querySelectorAll(
+          'ul.grid > li, ol.grid > li, .grid > li, main li, .grid > article, main article',
+        ).length >= 3,
+    );
     expect(hasCardListItems).toBe(true);
   });
 

@@ -14,11 +14,17 @@
   "html-streaming-setters": {
     "reason": "recent-single-engine"
   },
+  "install": {
+    "reason": "recent-single-engine"
+  },
   "languagedetector": {
     "reason": "built-in-ai"
   },
   "languagemodel": {
     "reason": "built-in-ai"
+  },
+  "navigator-install": {
+    "reason": "recent-single-engine"
   },
   "scroll-axis-lock": {
     "reason": "recent-single-engine"

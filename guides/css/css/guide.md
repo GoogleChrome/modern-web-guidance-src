@@ -263,10 +263,9 @@ See {{ GUIDE_REF('visual-effects') }} for look & feel enhancements such as conve
 
 ## 9. Shapes
 
-{# Move to element-shape once that guide is ready to publish #}
+Use `corner-shape: squircle` for more aesthetically pleasing curves as a progressive enhancement over regular rounded corners.
 
-- Use `corner-shape: squircle` for more aesthetically pleasing curves as a progressive enhancement over regular rounded corners.
-- Use elliptical `border-radius` (e.g., `10px / 20px`) for proportional curves without extra elements.
+See {{ GUIDE_REF('element-shape') }} for giving elements non-rectangular shapes such as triangles and other polygons, arrows, speech bubbles, and more.
 
 ## 10. Transitions & animations
 
