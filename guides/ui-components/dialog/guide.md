@@ -180,11 +180,13 @@ if (!('closedBy' in HTMLDialogElement.prototype)) {
 }
 ```
 
-### `overscroll-behavior`
+### `overscroll-behavior` on non-scrollable scroll containers
+
+The `overscroll-behavior` property works on scrollable containers across modern browsers; the browser support status below reflects enforcing it on **non-scrollable** scroll containers (such as `dialog::backdrop` or a short `<dialog>`):
 
 {{ BASELINE_STATUS("overscroll-behavior") }}
 
-Treat scroll containment as progressive enhancement. Do not feature-detect it: `@supports` reports the property as supported even where non-scrollable containers ignore it. Where it is not enforced, the dialog still contains scroll whenever its own content overflows, and `showModal()` still makes the page inert. Do not fall back to `overflow: hidden` or `position: fixed` on `html` or `body`, which removes the root scrollbar and shifts the layout.
+Treat scroll containment on non-scrollable containers as progressive enhancement. Do not feature-detect it: `@supports` reports the property as supported even in browsers with no support for non-scrollable scroll containers. In browsers with no support, scrolling over `::backdrop` or inside a short, non-overflowing dialog still scrolls the underlying page, while scrollable dialogs still contain scroll chaining and `showModal()` still makes the page inert. Do not fall back to `overflow: hidden` or `position: fixed` on `html` or `body`, which removes the root scrollbar and shifts the layout.
 
 ### Invoker Commands (`command` / `commandfor`)
 
