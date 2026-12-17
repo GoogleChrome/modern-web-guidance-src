@@ -123,10 +123,8 @@
       </dl>
     </section>
 
-    <h2 id="results-title">Nearest places</h2>
-    <ol id="results" aria-labelledby="results-title">
-      <li class="empty">Allow location access to see distances.</li>
-    </ol>
+    <h2 id="results-title">Places</h2>
+    <ol id="results" aria-labelledby="results-title"></ol>
   </main>
 
   <script>
@@ -141,6 +139,7 @@
     ];
 
     const status = document.getElementById('status');
+    const resultsTitle = document.getElementById('results-title');
     const results = document.getElementById('results');
     const readout = document.getElementById('readout');
     const button = document.getElementById('locate-btn');
@@ -158,20 +157,31 @@
       status.dataset.state = state;
     }
 
+    function renderPlaces(items) {
+      results.replaceChildren(...items.map((s) => {
+        const li = document.createElement('li');
+        li.innerHTML = '<div><strong></strong><span></span></div><output></output>';
+        li.querySelector('strong').textContent = s.name;
+        li.querySelector('span').textContent = s.area;
+        const output = li.querySelector('output');
+        output.classList.toggle('empty', s.km == null);
+        output.textContent = s.km == null
+          ? '–'
+          : s.km < 1 ? `${Math.round(s.km * 1000)} m` : `${Math.round(s.km).toLocaleString()} km`;
+        return li;
+      }));
+    }
+
+    renderPlaces(PLACES);
+
     function render(source, { coords: { latitude: lat, longitude: lng, accuracy }, timestamp }) {
       const here = { lat, lng };
       const sorted = PLACES
         .map((s) => ({ ...s, km: distanceKm(here, s) }))
         .sort((a, b) => a.km - b.km);
 
-      results.replaceChildren(...sorted.map((s) => {
-        const li = document.createElement('li');
-        li.innerHTML = '<div><strong></strong><span></span></div><output></output>';
-        li.querySelector('strong').textContent = s.name;
-        li.querySelector('span').textContent = s.area;
-        li.querySelector('output').textContent = s.km < 1 ? `${Math.round(s.km * 1000)} m` : `${Math.round(s.km).toLocaleString()} km`;
-        return li;
-      }));
+      resultsTitle.textContent = 'Nearest places';
+      renderPlaces(sorted);
 
       const updated = new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       const fields = {
