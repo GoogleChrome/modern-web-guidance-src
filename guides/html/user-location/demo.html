@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Frankenstein Finder – the novel’s places from here</title>
   <style>
     :root {
@@ -15,7 +15,7 @@
       --border: light-dark(#e6d9cc, #43342b);
       --radius: 14px;
     }
-    :where(body, main, .locate, .readout, li, #locate-btn, geolocation) { box-sizing: border-box; }
+    :where(body, main, .locate, .readout, li, #locate-btn, geolocation:not([data-fallback])) { box-sizing: border-box; }
     body {
       margin: 0;
       font: 1rem/1.5 system-ui, sans-serif;
@@ -25,15 +25,17 @@
     main {
       max-inline-size: 56rem;
       margin-inline: auto;
-      padding: 1.5rem 1rem 3rem;
+      padding-block: 1.5rem 3rem;
+      padding-inline: 1rem;
     }
     h1 {
-      margin: 0 0 .25rem;
+      margin-block: 0 .25rem;
       font-size: clamp(1.75rem, 1rem + 3vw, 2.5rem);
       text-wrap: balance;
     }
     .lede {
-      margin: 0 0 1.5rem;
+      margin-block: 0 1.5rem;
+      max-inline-size: 80ch;
       color: var(--muted);
       text-wrap: pretty;
     }
@@ -45,17 +47,18 @@
 
       p { margin: 0; flex: 1 1 14rem; }
       #status {
-        flex-basis: 100%; min-block-size: 3em;
+        flex-basis: 100%; max-inline-size: 80ch; min-block-size: 3em;
         color: var(--muted);
 
         &[data-state="error"] { color: light-dark(#b3261e, #ff9d94); }
       }
     }
 
-    /* Shared look for the fallback button and the <geolocation> element */
-    #locate-btn, geolocation {
+    /* Shared look for the fallback button and, where supported, the <geolocation> element */
+    #locate-btn, geolocation:not([data-fallback]) {
       font: inherit; font-weight: 600;
-      padding: .65rem 1.1rem;
+      padding-block: .65rem;
+      padding-inline: 1.1rem;
       border-radius: 999px;
       border: 0;
       background: var(--accent);
@@ -68,30 +71,34 @@
     }
 
     .readout {
-      margin: 0 0 1.5rem; padding: 1rem;
+      margin-block: 0 1.5rem; padding: 1rem;
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
 
-      h2 { margin: 0 0 .5rem; font-size: 1.125rem; }
+      h2 { margin-block: 0 .5rem; font-size: 1.125rem; }
       dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1rem; margin: 0; }
       dt { color: var(--muted); }
       dd { margin: 0; font-variant-numeric: tabular-nums; }
     }
     @media (forced-colors: active) {
       .readout, li { border-color: CanvasText; }
-      #locate-btn, geolocation { border: 1px solid ButtonText; }
+      #locate-btn, geolocation:not([data-fallback]) { border: 1px solid ButtonText; }
     }
 
     ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
     li {
       display: flex; justify-content: space-between; gap: 1rem;
-      padding: .9rem 1rem;
+      padding-block: .9rem;
+      padding-inline: 1rem;
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
 
       strong { display: block; }
       span { color: var(--muted); font-size: .875rem; }
-      output { font-weight: 700; color: var(--accent); white-space: nowrap; }
+      output {
+        font-weight: 700; color: var(--accent); white-space: nowrap;
+
+        &.empty { color: var(--muted); }
+      }
     }
-    .empty { color: var(--muted); }
   </style>
 </head>
 <body>
@@ -144,6 +151,7 @@
     const readout = document.getElementById('readout');
     const button = document.getElementById('locate-btn');
     const geo = document.getElementById('geo');
+    if (!('HTMLGeolocationElement' in window)) geo.dataset.fallback = '';
 
     const distanceKm = (a, b) => {
       const rad = (d) => d * Math.PI / 180;

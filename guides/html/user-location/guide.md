@@ -84,7 +84,10 @@ button.addEventListener('click', async () => {
   }
   status.textContent = 'Locating…'; // The fallback has no browser UI, so show progress while waiting.
   navigator.geolocation.getCurrentPosition(
-    ({ coords }) => showResults(coords.latitude, coords.longitude, coords.accuracy),
+    ({ coords }) => {
+      status.textContent = 'Showing results near you.';
+      showResults(coords.latitude, coords.longitude, coords.accuracy);
+    },
     (error) => {
       status.textContent = error.code === error.PERMISSION_DENIED
         ? BLOCKED
