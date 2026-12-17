@@ -147,6 +147,27 @@ If you are transitioning elements that change aspect ratio, you may need to set 
 
 The pseudo-elements are snapshots of the live elements, so you can also use `object-fit` and `object-position` declarations for more control of the transitioning effect.
 
+## Transitioning Elements Inside Shadow DOM
+
+`view-transition-name`, `view-transition-class`, and `view-transition-group` are tree-scoped. By default, `document.startViewTransition()` only discovers participating elements whose `view-transition-name` is declared in the document's light DOM, ignoring elements styled inside a Web Component's Shadow DOM.
+
+To include elements inside specific descendant shadow roots without breaking encapsulation, pass them in the `shadowRoots` option:
+
+```javascript
+// Morph a thumbnail inside a Web Component's shadow root into a light-DOM hero
+const transition = document.startViewTransition({
+  update() {
+    document.body.classList.add("detail");
+  },
+  // Explicitly opt in only the shadow roots that contain participating elements
+  shadowRoots: [selectedCard.shadowRoot],
+});
+```
+
+- **Shared flat namespace**: Participating light DOM and all listed `ShadowRoot`s share a single flat namespace of transition names. An element inside a shadow root can pair and morph directly with an element in the light DOM (or in another listed shadow root) by sharing the same `view-transition-name`, while duplicate names in the same state across any listed roots will collide and skip the transition.
+- **Pseudo-element styling**: The `::view-transition` pseudo-element tree still originates on `:root` in the document tree, so rules like `::view-transition-old(hero)` and `::view-transition-new(hero)` belong in the document stylesheet.
+- **DO NOT** expose internal shadow elements via `::part()` solely to declare `view-transition-name` from outside the shadow tree when `shadowRoots` is available.
+
 ## Best Practices
 
 -   **DO NOT** specify too many transitions. Only use shared elements for primary content that the user is actively tracking (e.g., hero images, headings).
@@ -169,7 +190,7 @@ The pseudo-elements are snapshots of the live elements, so you can also use `obj
 
 {{ BASELINE_STATUS("view-transitions") }}
 
-The View Transitions API is designed for progressive enhancement. Browsers that do not support it will simply execute the DOM update immediately without animation.
+The View Transitions API is designed for progressive enhancement. Browsers that do not support it will simply execute the DOM update immediately without animation. Similarly, browsers that support `document.startViewTransition()` without the `shadowRoots` option ignore the unknown dictionary member and fall back to a standard page cross-fade while still applying the DOM update.
 
 ```javascript
 function navigate(){
