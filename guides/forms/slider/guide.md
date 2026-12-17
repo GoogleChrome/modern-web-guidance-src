@@ -43,7 +43,7 @@ input[type="range"] {
 
 ## Style the track and thumb
 
-Reset default OS styling with `appearance: none`, `margin: 0`, and `border: 0`. To normalize cross-browser rendering, declare WebKit and Firefox pseudo-elements in separate rule blocks, and center the WebKit thumb using `margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2)` (Firefox centers the thumb automatically). Keep consumer-facing values as custom properties on the input so themes do not target pseudo-elements directly.
+Reset default OS styling with `appearance: none`, `margin: 0`, and `border: 0`. To normalize cross-browser rendering, declare WebKit and Firefox pseudo-elements in separate rule blocks, and center the WebKit thumb using `margin-block: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2)` (Firefox centers the thumb automatically). Keep consumer-facing values as custom properties on the input so themes do not target pseudo-elements directly.
 
 ```css
 input[type="range"] {
@@ -57,7 +57,7 @@ input[type="range"] {
   --slider-direction: to right;
 
   /* reverse gradient direction for right-to-left layouts */
-  &:not(.vertical):dir(rtl) {
+  &:dir(rtl) {
     --slider-direction: to left;
   }
 
@@ -70,6 +70,8 @@ input[type="range"] {
   );
 
   appearance: none;
+  display: flex;
+  align-items: center;
   inline-size: 100%;
   block-size: 2.5rem; /* Preserve a generous interaction area. */
   margin: 0;
@@ -82,6 +84,7 @@ input[type="range"] {
 
 /* WebKit/Blink. */
 input[type="range"]::-webkit-slider-runnable-track {
+  inline-size: 100%;
   block-size: var(--slider-track-size);
   border: 0;
   border-radius: var(--slider-track-radius);
@@ -97,7 +100,7 @@ input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   inline-size: var(--slider-thumb-size);
   block-size: var(--slider-thumb-size);
-  margin-block-start: calc(
+  margin-block: calc(
     (var(--slider-track-size) - var(--slider-thumb-size)) / 2
   );
   border: 0;
@@ -107,6 +110,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 /* Firefox. */
 input[type="range"]::-moz-range-track {
+  inline-size: 100%;
   block-size: var(--slider-track-size);
   border: 0;
   border-radius: var(--slider-track-radius);
@@ -236,6 +240,10 @@ input[type="range"].vertical {
   inline-size: 12rem; /* Vertical length in vertical writing mode; example value. */
   block-size: 2.5rem; /* Horizontal touch-target width. */
   --slider-direction: to top; /* Point custom-track fill upward when appearance: none is used. */
+
+  &:dir(rtl) {
+    --slider-direction: to top;
+  }
 }
 ```
 
