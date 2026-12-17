@@ -9,12 +9,12 @@ description: Best practices for building accessible, secure, and user-friendly w
 
 ### Guidelines
 
-- **DO** use the `<form>` element to wrap interactive controls for data collection.
+- **DO** wrap submittable controls (including in modals, drawers, and SPAs) in `<form>` for `Enter`-to-submit, autofill, and password-manager boundaries; keep `<form>` off standalone UI controls (theme switches, live calculators).
 - **DO** wrap search forms and filtering controls in a `<search>` element.
 - **DO** give `<form>` elements an accessible name via `aria-labelledby` (pointing to the form's heading) when a page has multiple forms.
 - **DO** use `method="POST"` for sensitive data and mutations; use `method="GET"` for idempotent requests (e.g., search).
 - **DO** specify the `action` attribute for the destination URL.
-- **DO** specify a `name` attribute for every form control to identify data on submission.
+- **DO** give every natively or `FormData`-submitted control a stable, semantic `name`, and add one on autofilled controls when `id` is generated (for example, via `useId()`); share `name` across radio groups and repeated `FormData` keys.
 - **DO** use semantic tags like `<button type="submit">`, `<textarea>`, `<select>`, and specific `<input>` types.
 - **DO** explicitly set `type="button"` on secondary or helper buttons so they don't default to type="submit".
 - **DO** use `<fieldset>` and `<legend>` (with `<legend>` as the first child) to group related controls. **DON'T** use `<fieldset>` for visual styling without a `<legend>`
@@ -65,19 +65,20 @@ description: Best practices for building accessible, secure, and user-friendly w
 
 ### Guidelines
 
-- **DO** always associate `<label>` with its input using `for` and `id`.
+- **DO** associate every `<label>` with one labelable control (native or form-associated custom element, not non-labelable elements like `<div>`) via `for` matching its unique `id` (not `name`), even when nested.
 - **DO** place `<label>` elements before text inputs, `<textarea>`, and `<select>` controls in the DOM and stack them visually above the control for faster scanning.
 - **DO** place `<label>` elements inline immediately after `<input type="checkbox">` and `<input type="radio">` controls for consistent alignment.
 - **DO** use visible labels and keep critical format instructions (e.g., `3-12 characters`) in the label or persistent helper text; do not rely on `placeholder` alone.
 - **DO** ensure the vertical margin between a label and its input is less than the margin between form groups (**Gestalt Proximity Rule**).
 - **DO** set `aria-invalid="true"` on form controls that fail custom validation, and clear it once resolved.
-- **DO** use `aria-describedby` to link inputs with help text or error messages.
+- **DO** link help text and errors via `aria-describedby`, referencing only IDs currently in the DOM (omit conditional error IDs until shown).
 - **DO** define the `lang` attribute on `<html>` for proper device translation.
 - **DO** use non-color visual cues (icons, text) to communicate state (don't rely on color alone).
 - **DO** indicate clearly which fields are required both visually in the label and programmatically with the `required` attribute.
 - **DO** use `aria-live` for dynamic error announcements.
-  
-- **DON'T** use `aria-label` when a visible `<label>` can be used or override visible text with a mismatched `aria-label`.
+
+- **DON'T** use `<label>` as a heading over button groups, radio/checkbox groups, or non-labelable widgets; use `<fieldset>` + `<legend>` for native option groups, or a heading/`<p>` with `aria-labelledby` for custom widgets.
+- **DON'T** use `aria-label` when a visible `<label>` works or to override visible text; reserve `aria-label` or a visually hidden `<label>` for compact controls (header search bars, chat composers, inline table cells) or sub-fields under a shared `<legend>`.
 
 ### Code Example
 
@@ -108,13 +109,16 @@ description: Best practices for building accessible, secure, and user-friendly w
 
 ### Guidelines
 
-- **DO** use the `autocomplete` attribute to specify expected data (e.g., `email`, `tel`, `current-password`, `new-password`).
-- **DO** use `inputmode` to optimize on-screen keyboards (e.g., `inputmode="numeric"` for PINs).
+- **DO** set a valid HTML `autocomplete` token on fields collecting the user's own personal, contact, address, payment, or auth data (not just login and checkout)—don't rely on `name`/`id` heuristics alone; omit personal tokens on admin/other-person records or non-person fields. See {{ GUIDE_REF("autofill-address-form") }}, {{ GUIDE_REF("autofill-payment-form") }}, {{ GUIDE_REF("autofill-sign-in-form") }}, and {{ GUIDE_REF("autofill-sign-up-form") }}.
+- **DO** use exact HTML tokens—`name`/`given-name`/`family-name`, `email`, `address-line1` (no hyphen before digit), `address-level2` (city), `address-level1` (region), `postal-code`, `country` (ISO alpha-2) vs `country-name` (full name)—with prefixes in strict order: `section-*` → `shipping`/`billing` → contact prefix (`home`/`work`/`mobile`/`fax`/`pager`, only on `tel`/`tel-*`/`email`/`impp`, not `name` or `address-*`; e.g., `mobile tel`, never bare `mobile`).
+- **DO** use `inputmode` for on-screen keyboards (`numeric` for PINs/cards/OTPs, `decimal` for currency), but omit `inputmode="numeric"` on general `postal-code` inputs so international alphanumeric postcodes work.
 - **DO** use `enterkeyhint` to set the Enter key label (e.g., `next`, `done`).
 - **DO** turn off text correction on fields that hold identifiers rather than prose: `autocorrect="off"` (plus `autocapitalize="none"` and `spellcheck="false"`) on usernames, emails, URLs, codes, and search inputs. Leave the defaults on for free-text fields like messages and comments.
-- **DO** use single-field inputs for complex numbers (credit cards, phones) to help autofill.
+- **DO** use single-field inputs for complex numbers (`cc-number`, `tel`); if splitting phone country code and local number, pair `tel-country-code` with `tel-national`.
 - **DO** use a single `<input type="text" inputmode="numeric" autocomplete="one-time-code">` and the WebOTP API for SMS one-time passcode verification. See guide {{ GUIDE_REF("sms-otp-form") }}.
 
+- **DON'T** leave `autocomplete=""` empty, set `autocomplete="off"` on `<form>` or personal inputs (use `off` only when browser popups interfere, such as custom comboboxes or typeaheads), or combine multiple field names (`username email`).
+- **DON'T** break autofill in JS frameworks with `keydown`-only state updates, hydration wipes of pre-filled values, or strict per-keystroke masks that reject formatted autofilled strings.
 - **DON'T** use `type="number"` for credit cards, ZIP codes, or one-time passcodes (causes UI scroll issues and removes leading zeros).
 - **DON'T** split a single value (such as a 6-digit OTP, phone number, or credit card) across multiple `<input>` boxes that auto-advance focus on keypress. Instead, use `type="text"` with `inputmode="numeric"` (`type=number` adds spinner buttons). If needed, styling can convey a similar UI. JS can set a `--value-length` CSS variable for higher fidelity styling that resembles these inputs, without their usability and accessibility issues.
 - **DON'T** block copy-and-paste (`paste` events) or disable `autocomplete` on passwords, verification codes, or other authentication fields.
@@ -122,8 +126,13 @@ description: Best practices for building accessible, secure, and user-friendly w
 ### Code Example
 
 ```html
-<label for="zip">ZIP Code:</label>
-<input type="text" id="zip" name="zip" autocomplete="postal-code" inputmode="numeric" pattern="\d{5}" enterkeyhint="next">
+<!-- Plain type="text" without inputmode="numeric" so international alphanumeric postcodes work -->
+<label for="postal-code">Postal code:</label>
+<input type="text" id="postal-code" name="postal-code" autocomplete="postal-code" enterkeyhint="next">
+
+<!-- Use inputmode="numeric" (never type="number") for strictly numeric codes -->
+<label for="member-number">6-digit member number:</label>
+<input type="text" id="member-number" name="member-number" inputmode="numeric" pattern="\d{6}" enterkeyhint="next">
 
 <label for="username">Username:</label>
 <input type="text" id="username" name="username" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done">
@@ -280,11 +289,11 @@ form.addEventListener('submit', (e) => {
 
 ### Guidelines
 
-- **DO** use `autocomplete="new-password"` for sign-up and `autocomplete="current-password"` for sign-in.
+- **DO** keep sign-in, sign-up, and password-change in separate `<form>` elements, using `autocomplete="current-password"` for existing passwords, `autocomplete="new-password"` for new passwords, and `autocomplete="username"` on email only when email is the sign-in identifier (use `email` otherwise).
 - **DO** allow pasting into password fields.
 - **DO** provide an accessible toggle `<button type="button">` with `aria-pressed` allowing users to unmask password input.
 - **DO** indicate exact amounts on pay buttons (e.g., "Pay $100").
-- **DO** use `autocomplete="cc-number"`, `cc-exp`, `cc-csc`.
+- **DO** use standard payment `autocomplete` tokens (`cc-name`, `cc-number`, `cc-exp` or `cc-exp-month`/`cc-exp-year`, `cc-csc`) and keep `cc-csc` as `type="text" inputmode="numeric"`, never `type="password"` (so password managers don't treat it as a password); see {{ GUIDE_REF("autofill-payment-form") }}.
 - **DO** use HTTPS for all pages.
 - **DO** implement cryptographically secure anti-CSRF tokens for mutating actions (POST/PUT/DELETE).
 - **DO** sanitize user input (e.g., via DOMPurify) before injecting it into the DOM to prevent XSS.
@@ -308,6 +317,7 @@ form.addEventListener('submit', (e) => {
 
   <div class="form-group">        
     <label for="email">Email</label>
+    <!-- Email is the sign-in identifier here; use autocomplete="email" otherwise -->
     <input id="email" name="email" type="email" autocomplete="username" required>
   </div>
 
@@ -415,6 +425,6 @@ form.addEventListener('submit', (e) => {
   </ol>
 </nav>
 
-<button type="button" onclick="history.back()" enterkeyhint="previous">Previous</button>
-<button type="submit" enterkeyhint="next">Next</button>
+<button type="button" id="prev-step">Previous</button>
+<button type="submit">Next</button>
 ```
