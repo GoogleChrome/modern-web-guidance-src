@@ -17,6 +17,8 @@ When a `<dialog>` element is opened as a modal using `showModal()`, the browser 
 
 Per the CSS Overscroll Behavior specification, `overscroll-behavior` applies to **all scroll container elements**, including non-scrollable scroll containers (elements with `overflow: hidden`, or `overflow: auto` whose content does not currently overflow). By combining `overscroll-behavior: contain` on the `<dialog>` with `overflow: hidden` and `overscroll-behavior: contain` on `dialog::backdrop`, you can prevent the underlying page from scrolling using pure CSS.
 
+Enforcing `overscroll-behavior` on **non-scrollable** scroll containers is a progressive enhancement (see **Fallback Strategies**): in browsers that only enforce `overscroll-behavior` when content overflows, scrolling over `::backdrop` or inside a short, non-overflowing dialog will still scroll the underlying page.
+
 ## Implementation
 
 ### 1. Contain scroll chaining on the `<dialog>`
@@ -54,14 +56,18 @@ dialog::backdrop {
 
 ## Fallback Strategies
 
+### Support for `overscroll-behavior` on non-scrollable scroll containers
+
+The `overscroll-behavior` property works on scrollable (overflowing) containers across modern browsers. The browser support status below reflects enforcing `overscroll-behavior` on **non-scrollable** scroll containers (such as `dialog::backdrop` with `overflow: hidden`, or a short `<dialog>` whose content does not overflow):
+
 {{ BASELINE_STATUS("overscroll-behavior") }}
 
-While the `overscroll-behavior` CSS property is supported across all major browsers for scroll containers that have overflowing content, respecting `overscroll-behavior` on **non-scrollable** scroll containers is a newer specification that cannot be feature detected.
+Because all modern browsers parse `overscroll-behavior: contain` and enforce it on scrollable containers, non-scrollable container support **cannot be feature-detected**.
 
-**DO NOT** attempt to feature-detect non-scrollable container support with `@supports (overscroll-behavior: contain)` or `CSS.supports('overscroll-behavior', 'contain')`. All modern browsers support the `overscroll-behavior: contain` property syntax and return `true`, even if they only enforce it when content overflows.
+**DO NOT** attempt to feature-detect non-scrollable container support with `@supports (overscroll-behavior: contain)` or `CSS.supports('overscroll-behavior', 'contain')`. Both return `true` even in browsers that only enforce `overscroll-behavior` when content overflows.
 
-Instead, treat scroll containment on non-scrollable scroll containers as a **progressive enhancement**:
+Treat preventing background scroll over `::backdrop` and inside non-overflowing dialogs as a **progressive enhancement**:
 
 - In browsers that support `overscroll-behavior` on non-scrollable scroll containers, background page scrolling is completely prevented both over `dialog::backdrop` and inside the `<dialog>` (whether or not its content overflows).
-- In browsers that do not yet support `overscroll-behavior` on non-scrollable scroll containers, `overscroll-behavior: contain` on `dialog` still prevents scroll chaining whenever the dialog's own content overflows and is scrollable. Meanwhile, `showModal()` still traps keyboard focus and marks the background document `inert`.
+- In browsers with no support for `overscroll-behavior` on non-scrollable scroll containers, `overscroll-behavior: contain` on `<dialog>` still prevents scroll chaining whenever the dialog's own content overflows and is scrollable, and `showModal()` still traps keyboard focus and marks the background document `inert`. However, scrolling over `::backdrop` or inside a short, non-overflowing dialog will still scroll the underlying page.
 - Relying on progressive enhancement is recommended over legacy workarounds that apply `overflow: hidden` or `position: fixed` to `<html>` or `<body>`, because it does not remove the root scrollbar, cause horizontal layout shifts, jump the page scroll position, or break `position: sticky` elements on the underlying page.
