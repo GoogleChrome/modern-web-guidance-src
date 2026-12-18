@@ -4,6 +4,8 @@ description: Build scroll shadows or fading edges that appear only when there's 
 web-feature-ids:
   - container-scroll-state-queries
   - scroll-driven-animations
+  - masks
+  - mask-border
 ---
 
 # Scrollability Affordance Hints
@@ -121,9 +123,9 @@ Fade the content with a mask on the scroller itself: an opaque layer minus a gra
   --fade-start-pos: 0;
   --fade-end-pos: 100%;
   mask:
-    linear-gradient(black, black) no-clip subtract,
-    linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
-    linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+    linear-gradient(white, white) no-clip subtract,
+    linear-gradient(to var(--fade-dir), white, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+    linear-gradient(to var(--fade-dir), transparent, white) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
   animation: reveal-fade-start linear both, hide-fade-end linear both;
   animation-timeline: scroll(self inline);
   /* Each fade animates over the first or last --fade-size of scrolling */
@@ -285,3 +287,7 @@ scroller.prepend(start);
 scroller.append(end);
 // Observe them as above, with the default threshold, using !isIntersecting instead of intersectionRatio < 1
 ```
+
+### Fallbacks & browser support for unclipped masks
+
+{{ INCLUDE("guides/css/overflow-safe-masking/guide.md#fallback-strategies") }}

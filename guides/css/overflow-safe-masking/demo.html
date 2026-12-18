@@ -30,9 +30,11 @@
     text-decoration: none;
     mask:
       /* Opaque everywhere, including outside the border box, minus the layers below */
-      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(white, white) no-clip subtract,
       /* What to hide: fades out the bottom of the preview */
-      linear-gradient(to bottom, transparent, black) bottom / 100% 4rem no-repeat;
+      linear-gradient(to bottom, transparent, white) bottom / 100% 4rem no-repeat;
+    /* Fallback for no-clip: keeps a 1rem band around the border box visible */
+    mask-border: linear-gradient(white, white) 1 / 1rem / 1rem;
   }
 
   .badge {
@@ -45,17 +47,19 @@
     /* An image mask (a hexagon), inlined so the demo needs no other files */
     --shape: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Cpolygon points="50,0 93,25 93,75 50,100 7,75 7,25"/%3E%3C/svg%3E');
     mask:
-      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(white, white) no-clip subtract,
       /* Clipped to the border box (the default), so only the box is inverted */
-      linear-gradient(black, black) subtract,
+      linear-gradient(white, white) subtract,
       /* The existing mask, unchanged */
       var(--shape) center / contain no-repeat;
+    /* Fallback for no-clip, as above */
+    mask-border: linear-gradient(white, white) 1 / 1rem / 1rem;
   }
 </style>
 </head>
 <body>
   <h1>Overflow-safe masking</h1>
-  <p>Press <kbd>Tab</kbd>: each masked element keeps its focus ring.</p>
+  <p>Press <kbd>Tab</kbd> (<kbd>Option</kbd>+<kbd>Tab</kbd> in Safari): each masked element keeps its focus ring.</p>
 
   <a class="preview" href="#subscribe">
     <h2>Roasting at home</h2>
