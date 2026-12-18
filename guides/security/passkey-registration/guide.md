@@ -104,6 +104,8 @@ const options = {
     - Pass the same allowed algorithm list to registration verification that you advertised in `pubKeyCredParams` so ML-DSA credentials are accepted when negotiated and unexpected algorithms are rejected.
     - Let your server library extract the COSE public key from `attestationObject` / `authenticatorData` rather than relying on `AuthenticatorAttestationResponse.getPublicKey()`, which returns `null` when the browser cannot translate a negotiated algorithm (such as ML-DSA) into SubjectPublicKeyInfo (SPKI) format (and the corresponding `AuthenticatorAttestationResponseJSON.publicKey` field returned by `credential.toJSON()` is omitted/`undefined`, so backend code must not rely on `response.publicKey` either).
 
+{{ INCLUDE("../passkeys/guide.md#explicit-origin-allowlist-verification") }}
+
 ## Client-Side Logic
 
 1.  **Gate the UI on page load**:
