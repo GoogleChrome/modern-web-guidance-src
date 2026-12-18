@@ -41,6 +41,13 @@
       grid-template-columns: minmax(0, 1fr);
       gap: .75rem;
     }
+    form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: .75rem;
+
+      &[hidden] { display: none; }
+    }
     .field {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
@@ -48,7 +55,7 @@
 
       label { font-weight: 600; }
     }
-    input, button {
+    input, textarea, button {
       box-sizing: border-box;
       max-inline-size: 100%;
       min-inline-size: 0;
@@ -64,7 +71,7 @@
 
       &[aria-disabled="true"] { opacity: .6; }
     }
-    :is(a, input, button):focus-visible {
+    :is(a, input, textarea, button):focus-visible {
       outline: 3px solid Highlight;
       outline-offset: 2px;
     }
@@ -113,6 +120,16 @@
         <button id="install-btn" type="button" hidden>Install app</button>
         <button id="paste-btn" type="button">Paste from clipboard</button>
       </div>
+
+      <form id="manual-paste-form" hidden>
+        <div class="field">
+          <label for="manual-paste-text">Paste text or a link</label>
+          <textarea id="manual-paste-text" rows="3"></textarea>
+        </div>
+        <div class="actions">
+          <button type="submit">Add pasted text</button>
+        </div>
+      </form>
 
       <div class="field">
         <label for="import-files">Import files</label>
@@ -299,6 +316,15 @@
       });
     }
 
+    const manualPasteForm = document.querySelector('#manual-paste-form');
+    const manualPasteText = document.querySelector('#manual-paste-text');
+
+    function revealManualPasteFallback(statusEl, message) {
+      manualPasteForm.hidden = false;
+      statusEl.textContent = message;
+      manualPasteText.focus();
+    }
+
     async function pasteFromClipboardButton(ingestSharedContent, statusEl) {
       try {
         if ('clipboard' in navigator && 'read' in navigator.clipboard) {
@@ -323,11 +349,17 @@
           await ingestSharedContent({ text: await navigator.clipboard.readText(), files: [] });
           return;
         }
-        statusEl.textContent = 'Press Ctrl+V or Cmd+V on the page to paste shared content.';
+        revealManualPasteFallback(statusEl, 'Clipboard reading unavailable — paste into the field below or press Ctrl+V / Cmd+V.');
       } catch {
-        statusEl.textContent = 'Clipboard access denied. Press Ctrl+V or Cmd+V on the page instead.';
+        revealManualPasteFallback(statusEl, 'Clipboard access denied — paste into the field below or press Ctrl+V / Cmd+V.');
       }
     }
+
+    manualPasteForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      await ingestSharedContent({ text: manualPasteText.value });
+      manualPasteText.value = '';
+    });
 
     registerPasteFallback(ingestSharedContent);
     document.querySelector('#paste-btn').addEventListener('click', () => {
