@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shared Element Transitions with Shadow DOM</title>
+    <style>
+      @media (prefers-reduced-motion: reduce) {
+        ::view-transition-group(*),
+        ::view-transition-old(*),
+        ::view-transition-new(*) {
+          animation: none !important;
+        }
+      }
+
+      /* Static view-transition-names on the light-DOM detail view.
+         These pair with matching names declared inside <product-card>'s shadow root
+         when that shadow root is passed via startViewTransition({ shadowRoots }). */
+      #hero {
+        view-transition-name: hero;
+      }
+      #title {
+        view-transition-name: title;
+        width: fit-content;
+      }
+
+      /* Pseudo-elements originate on :root in the document tree */
+      ::view-transition-old(hero),
+      ::view-transition-new(hero) {
+        height: 100%;
+      }
+
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 0;
+        padding: 0;
+        overflow-x: hidden;
+      }
+      body #list-page,
+      body.detail #detail-page {
+        display: block;
+      }
+      body.detail #list-page,
+      body #detail-page {
+        display: none;
+      }
+
+      .content {
+        padding: 20px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        list-style-type: none;
+        padding: 0;
+      }
+
+      #hero {
+        width: 100vw;
+        height: 50vh;
+        cursor: pointer;
+      }
+
+      #detail-page button {
+        padding: 8px 16px;
+        font-size: 1rem;
+        background: #eee;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        cursor: pointer;
+        margin-top: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- State 1: List View (cards encapsulated in Shadow DOM) -->
+    <div id="list-page">
+      <div class="content">
+        <h1 id="list-heading" tabindex="-1">Products (Shadow DOM)</h1>
+        <p>
+          Each product card encapsulates its thumbnail and title inside a
+          <code>ShadowRoot</code>. Clicking a card passes
+          <code>shadowRoots: [card.shadowRoot]</code> to
+          <code>document.startViewTransition()</code> so elements inside the
+          shadow tree morph directly into the light-DOM detail view.
+        </p>
+
+        <ul class="grid">
+          <li>
+            <product-card name="Blue Jay" color="#0066cc"></product-card>
+          </li>
+          <li>
+            <product-card name="Cardinal" color="#cc3333"></product-card>
+          </li>
+          <li>
+            <product-card
+              name="Parakeet"
+              color="#33cc33"
+              text-color="#000"
+            ></product-card>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- State 2: Detail View (light DOM) -->
+    <div id="detail-page">
+      <div id="hero" role="button" tabindex="0" aria-label="Back to products"></div>
+      <div class="content">
+        <h1 id="title" tabindex="-1">Product Overview</h1>
+        <p>This is the full-bleed hero view in the document light DOM.</p>
+        <button id="back-btn" type="button">Back to products</button>
+      </div>
+    </div>
+
+    <script>
+      const cardTemplate = document.createElement("template");
+      cardTemplate.innerHTML = `
+        <style>
+          :host {
+            display: block;
+          }
+          button.thumbnail {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            color: white;
+            display: grid;
+            place-items: center;
+            font: inherit;
+          }
+          .title {
+            font-size: 1.5em;
+            font-weight: bold;
+            width: fit-content;
+          }
+          /* Declared inside the shadow tree; discovered via shadowRoots */
+          :host([selected]) .thumbnail {
+            view-transition-name: hero;
+          }
+          :host([selected]) .title {
+            view-transition-name: title;
+          }
+        </style>
+        <button class="thumbnail" type="button">
+          <span class="title"></span>
+        </button>
+      `;
+
+      class ProductCard extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode: "open" });
+          this.shadowRoot.append(cardTemplate.content.cloneNode(true));
+        }
+
+        connectedCallback() {
+          const btn = this.shadowRoot.querySelector(".thumbnail");
+          const title = this.shadowRoot.querySelector(".title");
+          btn.style.background = this.getAttribute("color") || "#0066cc";
+          if (this.hasAttribute("text-color")) {
+            btn.style.color = this.getAttribute("text-color");
+          }
+          title.textContent = this.getAttribute("name") || "Product";
+
+          btn.addEventListener("click", () => {
+            this.dispatchEvent(
+              new CustomEvent("product-select", {
+                bubbles: true,
+                detail: {
+                  card: this,
+                  name: this.getAttribute("name"),
+                  color: this.getAttribute("color"),
+                },
+              }),
+            );
+          });
+        }
+      }
+
+      customElements.define("product-card", ProductCard);
+
+      let selectedCard = null;
+
+      function goFromListToDetail({ card, name, color }) {
+        selectedCard = card;
+        card.setAttribute("selected", "");
+
+        const hero = document.getElementById("hero");
+        hero.style.background = color;
+
+        const title = document.getElementById("title");
+        title.textContent = name;
+
+        if (!("startViewTransition" in document)) {
+          document.body.classList.add("detail");
+          title.focus();
+          return;
+        }
+
+        const transition = document.startViewTransition({
+          update() {
+            document.body.classList.add("detail");
+          },
+          shadowRoots: [card.shadowRoot],
+        });
+
+        transition.finished.finally(() => {
+          title.focus();
+        });
+      }
+
+      function goFromDetailToList() {
+        const activeShadowRoots = selectedCard
+          ? [selectedCard.shadowRoot]
+          : [];
+
+        if (!("startViewTransition" in document)) {
+          document.body.classList.remove("detail");
+          selectedCard?.removeAttribute("selected");
+          selectedCard = null;
+          document.getElementById("list-heading")?.focus();
+          return;
+        }
+
+        const transition = document.startViewTransition({
+          update() {
+            document.body.classList.remove("detail");
+          },
+          shadowRoots: activeShadowRoots,
+        });
+
+        transition.finished.finally(() => {
+          document.getElementById("list-heading")?.focus();
+          selectedCard?.removeAttribute("selected");
+          selectedCard = null;
+        });
+      }
+
+      document.addEventListener("product-select", (e) => {
+        goFromListToDetail(e.detail);
+      });
+
+      document
+        .getElementById("back-btn")
+        .addEventListener("click", goFromDetailToList);
+      document
+        .getElementById("hero")
+        .addEventListener("click", goFromDetailToList);
+      document.getElementById("hero").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          goFromDetailToList();
+        }
+      });
+    </script>
+  </body>
+</html>
