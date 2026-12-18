@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Share Sheet – Send content to the OS share sheet</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --radius: .5rem;
+      --border: color-mix(in oklch, CanvasText 45%, Canvas);
+    }
+    body {
+      margin: 0;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main {
+      box-sizing: border-box;
+      max-inline-size: 44rem;
+      margin-inline: auto;
+      padding-block: 1.5rem 3rem;
+      padding-inline: 1rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+    }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(1.75rem, 1rem + 3vw, 2.25rem); }
+    h2 { font-size: 1.25rem; }
+    p { max-inline-size: 80ch; }
+    a {
+      min-inline-size: 1.5rem;
+      min-block-size: 1.5rem;
+    }
+    section, dialog[open] {
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: .75rem;
+    }
+    dialog {
+      box-sizing: border-box;
+      max-inline-size: min(28rem, calc(100% - 2rem));
+    }
+    #fallback-summary {
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+    #fallback-files {
+      overflow-wrap: anywhere;
+
+      &:not([hidden]) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: .5rem;
+      }
+    }
+    form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: .75rem;
+    }
+    .field {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: .25rem;
+
+      label { font-weight: 600; }
+    }
+    input, textarea, button {
+      box-sizing: border-box;
+      max-inline-size: 100%;
+      min-inline-size: 0;
+      font: inherit;
+      padding-block: .5rem;
+      padding-inline: .75rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    button {
+      min-block-size: 2.75rem;
+      cursor: pointer;
+    }
+    :is(a, input, textarea, button):focus-visible {
+      outline: 3px solid Highlight;
+      outline-offset: 2px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    [role="status"] {
+      color: color-mix(in oklch, CanvasText 75%, Canvas);
+      min-block-size: 1.5em;
+    }
+    @media (forced-colors: active) {
+      section, dialog { border-color: CanvasText; }
+      [role="status"] { color: CanvasText; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Share Sheet</h1>
+    <p>Send titles, text, links and files to the operating system share sheet, with an accessible fallback dialog when native sharing is unavailable.</p>
+
+    <section aria-labelledby="send-heading">
+      <h2 id="send-heading">Send to the share sheet</h2>
+      <form id="send-form">
+        <div class="field">
+          <label for="send-title">Title</label>
+          <input id="send-title" value="Field notes">
+        </div>
+        <div class="field">
+          <label for="send-text">Text</label>
+          <textarea id="send-text" rows="3">Meet at the north ridge overlook at 08:30.</textarea>
+        </div>
+        <div class="field">
+          <label for="send-url">Link</label>
+          <input id="send-url" type="url" value="https://example.com/notes">
+        </div>
+        <div class="field">
+          <label for="send-files">Files</label>
+          <input id="send-files" type="file" multiple>
+        </div>
+        <div class="actions">
+          <button id="share-btn" type="button">Share…</button>
+        </div>
+        <p id="send-status" role="status"></p>
+      </form>
+    </section>
+  </main>
+
+  <dialog id="share-fallback-dialog" aria-labelledby="share-fallback-title">
+    <h2 id="share-fallback-title">Share options</h2>
+    <p id="fallback-summary"></p>
+    <button id="fallback-copy-btn" type="button" autofocus>Copy message</button>
+    <span id="fallback-copy-status" role="status"></span>
+    <a id="fallback-mailto" href="mailto:">Share via email</a>
+    <div id="fallback-files" hidden></div>
+    <form method="dialog">
+      <button type="submit">Done</button>
+    </form>
+  </dialog>
+
+  <script type="module">
+    function normalizeHttpUrl(rawUrl) {
+      const trimmed = String(rawUrl ?? '').trim();
+      if (!trimmed) return '';
+      try {
+        const parsed = new URL(trimmed, location.href);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : '';
+      } catch {
+        return '';
+      }
+    }
+
+    function toShareData({ title, text, url, files }) {
+      const data = {};
+      if (title) data.title = title;
+      if (text) data.text = text;
+      if (url) data.url = url;
+      if (files?.length) data.files = files;
+      return data;
+    }
+
+    async function shareContent(shareData, statusEl, openFallbackDialog) {
+      if (shareData.files && (!('canShare' in navigator) || !navigator.canShare({ files: shareData.files }))) {
+        openFallbackDialog(shareData);
+        return;
+      }
+
+      if (!('share' in navigator) || ('canShare' in navigator && !navigator.canShare(shareData))) {
+        openFallbackDialog(shareData);
+        return;
+      }
+
+      try {
+        await navigator.share(shareData);
+        statusEl.textContent = 'Shared with the system share sheet.';
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          statusEl.textContent = 'Sharing canceled.';
+        } else if (error.name !== 'InvalidStateError') {
+          openFallbackDialog(shareData);
+        }
+      }
+    }
+
+    const dialog = document.querySelector('#share-fallback-dialog');
+    const summaryEl = dialog.querySelector('#fallback-summary');
+    const copyBtn = dialog.querySelector('#fallback-copy-btn');
+    const copyStatus = dialog.querySelector('#fallback-copy-status');
+    const mailtoLink = dialog.querySelector('#fallback-mailto');
+    const filesBox = dialog.querySelector('#fallback-files');
+    let activeObjectUrls = [];
+
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(summaryEl.innerText.trim());
+        copyStatus.textContent = 'Copied';
+      } catch {
+        copyStatus.textContent = 'Copy failed — select the text above to copy manually.';
+      }
+    });
+
+    dialog.addEventListener('close', () => {
+      copyStatus.textContent = '';
+      for (const url of activeObjectUrls) URL.revokeObjectURL(url);
+      activeObjectUrls = [];
+    });
+
+    function openShareFallback(payload) {
+      for (const url of activeObjectUrls) URL.revokeObjectURL(url);
+      activeObjectUrls = [];
+
+      summaryEl.textContent = [payload.title, payload.text, payload.url].filter(Boolean).join('\n\n');
+      mailtoLink.href = `mailto:?subject=${encodeURIComponent(payload.title || '')}&body=${encodeURIComponent(
+        [payload.text, payload.url].filter(Boolean).join('\n\n')
+      )}`;
+
+      filesBox.replaceChildren();
+      const files = payload.files ?? [];
+      filesBox.hidden = files.length === 0;
+
+      for (const file of files) {
+        const objectUrl = URL.createObjectURL(file);
+        activeObjectUrls.push(objectUrl);
+        const link = Object.assign(document.createElement('a'), {
+          href: objectUrl,
+          download: file.name || 'shared-file',
+          textContent: `Download ${file.name || 'file'}`,
+        });
+        filesBox.append(link);
+      }
+
+      dialog.showModal();
+    }
+
+    const sendStatus = document.querySelector('#send-status');
+    const shareBtn = document.querySelector('#share-btn');
+
+    shareBtn.addEventListener('click', () => {
+      const payload = {
+        title: document.querySelector('#send-title').value.trim(),
+        text: document.querySelector('#send-text').value.trim(),
+        url: document.querySelector('#send-url').value,
+        files: [...document.querySelector('#send-files').files],
+      };
+      const shareData = toShareData({ ...payload, url: normalizeHttpUrl(payload.url) });
+      if (Object.keys(shareData).length === 0) return;
+      shareContent(shareData, sendStatus, () => openShareFallback(payload));
+    });
+  </script>
+</body>
+</html>
