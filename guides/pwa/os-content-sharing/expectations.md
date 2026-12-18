@@ -1,0 +1,8 @@
+- The linked web app manifest declares a `share_target` with a same-origin `action` and `params` for `title`, `text` and `url`.
+- A `share_target` that accepts files uses `"method": "POST"` and `"enctype": "multipart/form-data"`, and lists both MIME types and file extensions in `accept`.
+- A Service Worker handles the `POST` to the `share_target` action, stores the received data in IndexedDB, and responds with `Response.redirect(url, 303)`.
+- On load, the page removes `shared`, `share-target`, `title`, `text` and `url` query parameters with `history.replaceState()`.
+- Received titles, text and file names are rendered with `textContent`, not `innerHTML`.
+- Received URLs are validated with `new URL()` and only `http:` and `https:` URLs are assigned to a link's `href`.
+- A `paste` event listener on `document` adds pasted text or files to the received items, ignoring pastes into `input` and `textarea` elements.
+- A Paste button reads text or files via `navigator.clipboard.read()` (or `navigator.clipboard.readText()`) and adds them to the received items.
