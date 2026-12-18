@@ -138,8 +138,10 @@
        Masking only the band keeps the focus outline outside the box visible.
        The band is --fade-size while truncated, 0 otherwise. */
     mask:
-      linear-gradient(black, black) no-clip subtract,
-      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-pos) 0 / calc(var(--truncated) * var(--fade-size)) 100% no-repeat no-clip;
+      linear-gradient(white, white) no-clip subtract,
+      linear-gradient(to var(--fade-dir), transparent, white) var(--fade-pos) 0 / calc(var(--truncated) * var(--fade-size)) 100% no-repeat no-clip;
+    /* Fallback for no-clip: keeps a 1rem band around the border box visible */
+    mask-border: linear-gradient(white, white) 1 / 1rem / 1rem;
 
     &:dir(rtl) {
       --fade-dir: left;

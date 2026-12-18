@@ -7,6 +7,7 @@ web-feature-ids:
   - scroll-driven-animations
   - container-style-queries
   - masks
+  - mask-border
   - interpolate-size
   - resize-observer
   - registered-custom-properties
@@ -101,8 +102,8 @@ Use a mask that fades the end of the text. Only fade when the text overflows, or
      Masking only the band keeps everything else visible, including a focus outline outside the box.
      The band is --fade-size while truncated, 0 otherwise. */
   mask:
-    linear-gradient(black, black) no-clip subtract,
-    linear-gradient(to var(--fade-dir), transparent, black) var(--fade-pos) 0 / calc(var(--truncated) * var(--fade-size)) 100% no-repeat no-clip;
+    linear-gradient(white, white) no-clip subtract,
+    linear-gradient(to var(--fade-dir), transparent, white) var(--fade-pos) 0 / calc(var(--truncated) * var(--fade-size)) 100% no-repeat no-clip;
   /* Sets the flag only while the text overflows: with no overflow the timeline is inactive and the animation has no effect */
   animation: truncated linear both;
   animation-timeline: scroll(self inline);
@@ -401,6 +402,4 @@ Container queries and their units are widely available. No fallback is needed.
 
 ### Fallbacks & browser support for masks
 
-{{ BASELINE_STATUS("masks") }}
-
-Masks, including `mask-composite` and `mask-clip: no-clip`, are widely available. No fallback is needed.
+{{ INCLUDE("guides/css/overflow-safe-masking/guide.md#fallback-strategies") }}
