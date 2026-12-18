@@ -65,7 +65,10 @@ web-feature-ids:
 
 ### 3. Code Snippets
 
-* **No Full-Implementation Code Dumps:** Include short, heavily commented code snippets where every snippet illustrates something the agent cannot infer from the prose above. Replace 50+ line boilerplate blocks with minimal, focused snippets and strip orthogonal details (such as inline SVG icons or arbitrary visual styling).
+* **Maximize Signal-to-Noise:** `guide.md` is guidance to adapt, not a library of code to import from. Agents tend to copy code blocks verbatim, and the longer the block, the more it invites copying over adapting and the more implementation detail the agent has to separate from the actual point on its own.
+  * **Prose first:** Default to bullets with inline code, and use a code block only where code communicates the point better than prose would. Do not use inline code for long or multiline snippets. Litmus test: if you were explaining this to another developer, would you write prose or code?
+  * **No Full-Implementation Code Dumps:** Snippets are fragments, not implementations. Every snippet must illustrate something the agent cannot infer from the prose above it. Show only the lines that carry that point and strip everything orthogonal to it (page boilerplate, surrounding markup, inline SVG icons, arbitrary visual styling).
+  * **Length is a judgment call:** As a rule of thumb, a snippet rarely needs more than a few lines. A longer one is fine when every line is signal; a short one is still too long if most of it is noise.
 * Put directives directly in code comments so they are impossible to miss (e.g., `<!-- Always use the required attribute -->`).
 * Code comments MUST explain why a value or approach is chosen, not just what the code does. An agent that copies magic values without understanding them will apply them incorrectly. If a value is context-dependent (e.g., a threshold that should vary by use case), say so explicitly.
 * **Modern Standards**: Exclusively use ES modules (`import`/`export`) in JavaScript code examples; avoid CommonJS (`require`).
