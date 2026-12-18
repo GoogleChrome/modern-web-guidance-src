@@ -46,9 +46,9 @@ Aborting the registration signal only unregisters the tool — it does not cance
 
 ### Signaling pending registration with `waitForToolsUntil()`
 
-Since Chrome 160, `document.modelContext.waitForToolsUntil(promise)` tells browser agents that the page is still registering its tools and that they should wait until `promise` settles before reading them. Without it, an agent that reads tools mid-update (e.g. right after an SPA route change or while a lazy-loaded module registers its tools) can see an empty or stale tool list.
+Since Chrome 160, `document.modelContext.waitForToolsUntil(promise)` tells browser agents that the page is still registering its tools and that they should wait until `promise` settles before reading them. Without it, an agent that reads tools mid-update (e.g. while an SPA loads a new route's tools or a lazy-loaded module initializes) can see an empty or stale tool list.
 
-* **Use it whenever tools are registered asynchronously** after the page starts, such as swapping tools on SPA route changes or registering tools after data or code loads. Pass a promise that settles once all of those tools are registered.
+* **Use it when tool registration depends on asynchronous work** after the page starts, such as loading tools on SPA route changes or fetching data/code before calling `registerTool()`. Pass a promise that settles once all of those tools are registered. You don't need to call `waitForToolsUntil()` for standalone synchronous `registerTool()` calls.
 * **Call it as many times as needed.** The page's tools are considered ready once every promise passed to it has settled (fulfilled or rejected).
 * **It cannot block agents forever.** Agents stop waiting after a timeout (currently 10 seconds in Chrome), even if a promise never settles. Don't rely on it for work that takes longer.
 
@@ -59,11 +59,17 @@ function onRouteChange(route) {
   // Unregister the previous route's tools.
   controller?.abort();
   controller = new AbortController();
+  const { signal } = controller;
 
-  const toolsUpdated = Promise.all(route.tools.map((tool) =>
-    document.modelContext.registerTool(tool, { signal: controller.signal })
-  ));
-  // Agents wait for the new route's tools instead of reading a partial list.
+  const toolsUpdated = (async () => {
+    // Load the new route's tools asynchronously before registering them.
+    const tools = await loadRouteTools(route);
+    if (signal.aborted) return;
+    await Promise.allSettled(tools.map((tool) =>
+      document.modelContext.registerTool(tool, { signal })
+    ));
+  })();
+  // Agents wait for the new route's tools instead of reading an empty or partial list.
   // Optional chaining: earlier WebMCP versions support registerTool() but not waitForToolsUntil().
   document.modelContext.waitForToolsUntil?.(toolsUpdated);
 }

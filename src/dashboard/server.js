@@ -20,6 +20,47 @@ import {
 const PORT = process.env.PORT || 8081;
 const STATIC = parseBooleanEnv(process.env.STATIC, false);
 
+/**
+ * Resolves an explicit legacy-scan data JSON path from `--legacy-scan-data <path>` or
+ * `LEGACY_SCAN_DATA_PATH` (plus `LEGACY_SCAN_SIGNED_IN_PATH` for `/api/legacy-scan`).
+ * Never falls back to test fixtures; returns a clear error message when unconfigured or missing.
+ * @param {boolean} allowSignedInOverride
+ * @returns {{ path: string } | { error: string }}
+ */
+function resolveLegacyScanDataPath(allowSignedInOverride) {
+  const argv = process.argv.slice(2);
+  let flagPath = '';
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--legacy-scan-data' && argv[i + 1]) {
+      flagPath = argv[i + 1];
+      break;
+    }
+    if (arg.startsWith('--legacy-scan-data=')) {
+      flagPath = arg.slice('--legacy-scan-data='.length);
+      break;
+    }
+  }
+  const configured =
+    (allowSignedInOverride && process.env.LEGACY_SCAN_SIGNED_IN_PATH) ||
+    flagPath ||
+    process.env.LEGACY_SCAN_DATA_PATH ||
+    '';
+  if (!configured) {
+    return {
+      error:
+        'No legacy-scan data file configured. Pass --legacy-scan-data <path> or set LEGACY_SCAN_DATA_PATH=<path> to a legacy-scan export (for example legacy-scan-public.json or a downloaded data.json).',
+    };
+  }
+  const resolved = path.resolve(configured);
+  if (!fs.existsSync(resolved)) {
+    return {
+      error: `Configured legacy-scan data file not found: ${resolved}`,
+    };
+  }
+  return { path: resolved };
+}
+
 if (STATIC) {
   console.log('🌐 Running in STATIC mode via statikk. Dynamic APIs will be unavailable.');
   
@@ -431,6 +472,19 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // --- Legacy Scan API ---
+  if (decodedPath === '/api/legacy-scan') {
+    const resolved = resolveLegacyScanDataPath(true);
+    if ('error' in resolved) {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: resolved.error }));
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(fs.readFileSync(resolved.path, 'utf8'));
+    return;
+  }
+
   // --- Silent File Probing API ---
   // Avoids native browser 404 console errors by returning JSON { exists: boolean }
   if (decodedPath === '/api/exists') {
@@ -488,6 +542,16 @@ const server = http.createServer(async (req, res) => {
   } else if (decodedPath.startsWith('/public-evals/')) {
     // Built by `pnpm public:build` into out/; never read from the dashboard dir, which is deployed.
     filePath = path.join(outDir, decodedPath.substring(1));
+  } else if (decodedPath === '/legacy-scan/data.json') {
+    const resolved = resolveLegacyScanDataPath(false);
+    if ('error' in resolved) {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: resolved.error }));
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(fs.readFileSync(resolved.path, 'utf8'));
+    return;
   } else {
     const relativePath = decodedPath.startsWith('/') ? decodedPath.substring(1) : decodedPath;
     let localEvalViewPath = path.join(dashboardDir, relativePath);

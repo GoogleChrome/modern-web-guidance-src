@@ -3,6 +3,10 @@ import { PUBLIC_ARTIFACTS_FILE, PUBLIC_EVALS_BASE, isLocalServer, resolveDataSou
 
 /** @typedef {import('./data-source.js').DataSource} DataSource */
 
+/** A job ID is a results folder name, never a path or a URL. */
+const JOB_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const INVALID_JOB_ID = 'Invalid job ID. Job IDs start with a letter or digit and contain only letters, digits, ".", "_" and "-".';
+
 /** A non-2xx response, so callers can branch on the status. */
 export class HttpError extends Error {
     /**
@@ -58,8 +62,6 @@ export class ApiClient {
      */
     _formatUrl(path, isMetadataOnly = false) {
         if (this.source === 'remote') {
-            if (path.startsWith('http')) return path;
-
             // Clean local prefixes from logical GCS path, keeping only the cache-buster
             const [fixedPath, query = ''] = path.split('?');
             const buster = new URLSearchParams(query).get('t');
@@ -169,7 +171,7 @@ export class ApiClient {
             const prefixes = /** @type {string[]} */ (data.prefixes || []);
             const jobs = prefixes
                 .map(prefix => prefix.replace(/\/$/, ''))
-                .filter(name => name !== 'single_task')
+                .filter(name => name !== 'single_task' && name !== 'legacy-scan')
                 .map(id => ({ id, source: 'remote' }));
             return { jobs };
         } else if (this.source === 'public') {
@@ -207,6 +209,7 @@ export class ApiClient {
      * @returns {Promise<import('../harness/lib/metrics.ts').EvalsReport>}
      */
     async getEvals(jobId) {
+        if (!JOB_ID_RE.test(jobId)) throw new Error(INVALID_JOB_ID);
         const path = `${jobId}/evals.json?t=${cacheBuster(this.source)}`;
         const res = await this._fetch(path);
         if (!res.ok) throw new HttpError(`Failed to load data from ${this._formatUrl(path)}`, res.status);
@@ -507,5 +510,50 @@ export class ApiClient {
             return `${this.gcsPrefix}${encodeURIComponent(fixedPath)}?alt=media`;
         }
         return this._formatUrl(path);
+    }
+
+    /**
+     * Fetches the Legacy Code Scan payload (`legacy-scan/signed-in.json` from the private GCS
+     * bucket in `'remote'` mode, `/api/legacy-scan` in `'local'` mode, or `./data.json` in
+     * `'public'`/`'static'` mode).
+     * @returns {Promise<import('./legacy-scan/explorer-model.js').LegacyScanData>}
+     */
+    async getLegacyScanData() {
+        /** @param {Response} response */
+        const readErrorMessage = async (response) => {
+            try {
+                const body = await response.json();
+                if (body && typeof body === 'object' && typeof body.error === 'string' && body.error.trim()) {
+                    return body.error.trim();
+                }
+            } catch {
+                // Non-JSON error body
+            }
+            return '';
+        };
+        const buster = cacheBuster(this.source);
+        if (this.source === 'remote') {
+            const path = `legacy-scan/signed-in.json?t=${buster}`;
+            const res = await this._fetch(path);
+            if (!res.ok) {
+                throw new HttpError(`Failed to fetch signed-in legacy-scan data (${res.status})`, res.status);
+            }
+            return await res.json();
+        }
+        if (this.source === 'local') {
+            const res = await fetch(`/api/legacy-scan?source=local&t=${buster}`);
+            if (!res.ok) {
+                const detail = await readErrorMessage(res);
+                throw new HttpError(detail || `Failed to fetch local legacy-scan data (${res.status})`, res.status);
+            }
+            return await res.json();
+        }
+        const res = await fetch(`./data.json?t=${buster}`);
+        if (!res.ok) {
+            const detail = await readErrorMessage(res);
+            const message = detail || `Failed to fetch public legacy-scan data (${res.status})`;
+            throw new HttpError(message, res.status);
+        }
+        return await res.json();
     }
 }

@@ -1,9 +1,10 @@
 name: Publish Skills
 
 on:
-  schedule:
-    # Weekly on Monday at 14:50 UTC (6:50 AM PST / 7:50 AM PDT) - publishes @latest
-    - cron: '50 14 * * 1'
+  # Temporarily paused for December break; resume in Jan
+  # schedule:
+  #   # Weekly on Monday at 14:50 UTC (6:50 AM PST / 7:50 AM PDT) - publishes @latest
+  #   - cron: '50 14 * * 1'
   workflow_dispatch:
     inputs:
       version:

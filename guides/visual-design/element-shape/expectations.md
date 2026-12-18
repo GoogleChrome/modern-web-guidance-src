@@ -2,16 +2,26 @@
 - A pill-shaped element uses `calc(infinity * 1px)` as its `border-radius`, not a large fixed pixel value.
 - An elliptical element uses `border-radius: 50%`.
 - An organic blob uses irregular horizontal and vertical corner radii that total `100%` along each side, set with slash syntax or `border-*-radius` longhands.
+- An organic blob whose radii are randomized sets `random()` on registered `<percentage>` custom properties (or uses a named, `element-scoped` `random()` for each side), which its `border-radius` then references, instead of using an unnamed `random()` directly in `border-radius`.
+- When `random()` is unsupported, a randomized blob falls back to static irregular radii.
 - Any element that sets `corner-shape` to a non-default value (such as `squircle`, `bevel`, `scoop`, `notch`, or `superellipse()`) also has a non-zero `border-radius`.
+- A triangular element uses `corner-shape: bevel` with radii on two adjacent corners, whose sizes along the side they share total `100%`.
+- A diamond-shaped element uses `border-radius: 50%` together with `corner-shape: bevel`.
+- A slanted rectangle (parallelogram) uses `corner-shape: bevel` with equal radii on two diagonally opposite corners.
+- A rectangle with one pointed end and no rounded vertices uses `corner-shape: bevel` on the two corners of that end.
+- An arrow with a shaft and no rounded vertices uses `corner-shape` with `notch` on the two corners of its shaft end and `bevel` on the two corners of its head.
+- A ticket or coupon with scooped corners uses `corner-shape: scoop`.
+- A ticket or coupon with scoop cutouts in the middle of two opposite sides draws each cutout as an `arc` in a `border-shape: shape()`.
+- The arcs that draw the side scoops of a ticket or coupon use a tiny fixed radius (such as `1px`), so that the scoop's radius is only specified in the arcs' endpoints.
+- An element with a cutout in one of its sides has padding on that side that is at least as large as the cutout's depth.
 - Any element that uses `border-shape` defines its outline with `polygon()` or `shape()`.
 - An element using `border-shape` keeps a visible `border` or `box-shadow` instead of relying on `clip-path`.
+- The entire outline of an element that uses `border-shape` is drawn within the element's box, including any protrusions (such as a speech bubble's tail).
+- A polygon with rounded vertices uses `polygon(round <length>, ...)`.
+- A speech bubble draws its body and its tail as a single path in `border-shape`.
+- A speech bubble has extra padding on the side of its tail, so that its content does not overlap the tail.
 - When `border-shape` is unsupported, the element falls back to `clip-path` with the same outline, gated by `@supports not (border-shape: ...)`.
-- When `border-shape` is unsupported, the fallback element has a transparent border.
+- When `border-shape` is unsupported, the fallback element has no visible border.
 - When `border-shape` is unsupported, the fallback element has no `box-shadow`.
-- When `border-shape` is unsupported, the fallback element sets `border-radius: 0`.
-- A rounded polygon uses `polygon(round <length>, ...)` inside `clip-path`.
 - When `polygon(round ...)` is unsupported, the element uses a `polygon()` without `round`, with the rounded version gated by `@supports`.
-- An element clipped with `clip-path` has no `box-shadow` itself, and its shadow comes from `filter: drop-shadow()` on a wrapping ancestor.
-- A responsive curved cutout uses `clip-path: shape()` with percentage coordinates.
-- An element clipped with `clip-path: shape()` sets `border-radius: 0`.
-- When `shape()` is unsupported, the cutout uses a `polygon()` with the same overall outline, with the `shape()` version gated by `@supports`.
+- When `shape()` is unsupported, the fallback `clip-path` uses a `polygon()` with the same overall outline, with the `shape()` version gated by `@supports`.

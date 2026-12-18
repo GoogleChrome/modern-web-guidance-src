@@ -491,3 +491,48 @@ test.describe('Hero, Spotlight, and Browse all runs', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 });
+
+/**
+ * Serves example-result's evals.json with `edit` applied to it.
+ * @param {import('@playwright/test').Page} page
+ * @param {(json: any) => void} edit
+ */
+async function editExampleEvals(page, edit) {
+  await page.route('**/example-result/evals.json*', async route => {
+    const response = await route.fetch();
+    const json = await response.json();
+    edit(json);
+    await route.fulfill({ response, json });
+  });
+}
+
+test.describe('Job page values read from evals.json', () => {
+  test('the summary card shows its counts as text', async ({ page }) => {
+    const counts = {
+      expectedTotalRuns: '<b id="injected-total">7</b>',
+      taskCount: '<b id="injected-tasks">3</b>',
+      runCountPerTask: '<b id="injected-runs">2</b>',
+      guidedEarlyFailures: '<b id="injected-errors">1</b>',
+    };
+    await editExampleEvals(page, json => Object.assign(json.summary, counts));
+    await page.goto('/dashboard.html?testId=example-result');
+
+    const panel = page.locator('#summary-side-panel');
+    await expect(panel).toContainText('Expected trials');
+    expect(await panel.locator('[id^="injected-"]').evaluateAll(els => els.map(el => el.id))).toEqual([]);
+    for (const markup of Object.values(counts)) await expect(panel).toContainText(markup);
+  });
+
+  test('a trial number stays inside the Diff button attribute', async ({ page }) => {
+    const runNumber = '1" data-injected="yes';
+    await editExampleEvals(page, json => { json.results['content-vis-task - content-vis - guided'][0].runNumber = runNumber; });
+    await page.goto('/dashboard.html?testId=example-result');
+
+    const accordion = page.locator('.task-accordion[data-guide="content-vis"]');
+    await accordion.locator('.task-toggle').click();
+    const diffButtons = accordion.locator('.tfoot-action-btn[data-action="diff"]');
+    await expect(diffButtons).toHaveCount(2);
+    await expect(accordion.locator('.tfoot-action-btn[data-injected]')).toHaveCount(0);
+    await expect(diffButtons.last()).toHaveAttribute('data-trial-number', runNumber);
+  });
+});
