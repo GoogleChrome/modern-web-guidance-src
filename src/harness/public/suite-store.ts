@@ -13,6 +13,8 @@ export interface SuiteStore {
   listSuites(): Promise<SuiteRef[]>;
   /** File contents, or `undefined` if the file does not exist. */
   readFile(relPath: string): Promise<Buffer | undefined>;
+  /** File size in bytes, or `undefined` if the file does not exist. Lets a caller skip a huge download. */
+  fileSize(relPath: string): Promise<number | undefined>;
 }
 
 export interface SuiteRef {
@@ -78,6 +80,18 @@ export class GcsSuiteStore implements SuiteStore {
       throw err;
     }
   }
+
+  async fileSize(relPath: string): Promise<number | undefined> {
+    try {
+      const [metadata] = await this.bucket.file(relPath).getMetadata();
+      return Number(metadata.size);
+    } catch (err) {
+      if (isNotFound(err)) {
+        return undefined;
+      }
+      throw err;
+    }
+  }
 }
 
 function isNotFound(err: unknown): boolean {
@@ -105,10 +119,19 @@ export class LocalSuiteStore implements SuiteStore {
   }
 
   async readFile(relPath: string): Promise<Buffer | undefined> {
+    const absolute = this.resolve(relPath);
+    return fs.existsSync(absolute) ? fs.readFileSync(absolute) : undefined;
+  }
+
+  async fileSize(relPath: string): Promise<number | undefined> {
+    return fs.statSync(this.resolve(relPath), { throwIfNoEntry: false })?.size;
+  }
+
+  private resolve(relPath: string): string {
     const absolute = path.join(this.root, relPath);
     if (!absolute.startsWith(this.root + path.sep)) {
       throw new Error(`Refusing to read outside the store root: ${relPath}`);
     }
-    return fs.existsSync(absolute) ? fs.readFileSync(absolute) : undefined;
+    return absolute;
   }
 }

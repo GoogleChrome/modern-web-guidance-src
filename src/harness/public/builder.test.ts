@@ -149,6 +149,7 @@ describe('buildSuite', () => {
       const inner = options.store;
       options.store = {
         listSuites: () => inner.listSuites(),
+        fileSize: (relPath: string) => inner.fileSize(relPath),
         readFile: async (relPath: string) => {
           if (relPath === readLast) {
             await new Promise(resolve => setTimeout(resolve, 50));
@@ -259,10 +260,18 @@ describe('buildSuite', () => {
   test('a legacy run whose target is too large to read gets the omitted placeholder', async () => {
     const options = makeOptions();
     setTarget(options, 'core', MAX_TARGET_BYTES + 1);
+    const inner = options.store;
+    const reads: string[] = [];
+    options.store = {
+      listSuites: () => inner.listSuites(),
+      fileSize: (relPath: string) => inner.fileSize(relPath),
+      readFile: (relPath: string) => { reads.push(relPath); return inner.readFile(relPath); },
+    };
 
     const result = await buildSuite(SUITE, options);
     assert.equal(result.status, 'built', result.reason);
     assert.equal(result.truncatedPatches, 1);
+    assert.ok(!reads.includes(`${SUITE}/${PASSKEY_RUN}/core`), 'the oversized target is not downloaded');
     assert.equal(readArtifacts(options.outDir)[`${PASSKEY_RUN}/agent.patch`], '# diff omitted: 50.0 MB exceeds the 1 MB cap\n');
   });
 
@@ -446,6 +455,7 @@ describe('incremental builds', () => {
     const inner = options.store;
     options.store = {
       listSuites: () => inner.listSuites(),
+      fileSize: (relPath: string) => inner.fileSize(relPath),
       readFile: (relPath: string) => { reads.push(relPath); return inner.readFile(relPath); },
     };
 
@@ -539,6 +549,7 @@ describe('incremental builds', () => {
     const inner = options.store;
     retained.store = {
       listSuites: () => inner.listSuites(),
+      fileSize: (relPath: string) => inner.fileSize(relPath),
       readFile: (relPath: string) => { reads.push(relPath); return inner.readFile(relPath); },
     };
     const released = await buildSelectedSuites({ ...retained, allowlist: { ...retained.allowlist, releasedModels: [FIXTURE_MODEL, 'secret-model'] } });
@@ -581,7 +592,7 @@ describe('incremental builds', () => {
     // The deferred agent is read from state, not evals.json, on the next run.
     const reads: string[] = [];
     const inner = options.store;
-    const spying = { ...options, store: { listSuites: () => inner.listSuites(), readFile: (rel: string) => { reads.push(rel); return inner.readFile(rel); } } };
+    const spying = { ...options, store: { listSuites: () => inner.listSuites(), fileSize: (rel: string) => inner.fileSize(rel), readFile: (rel: string) => { reads.push(rel); return inner.readFile(rel); } } };
     await buildSelectedSuites({ ...spying, allowlist: { ...allowlist, retention: { maxSuites: 3, maxSuitesPerAgent: 2 } } });
     assert.deepEqual(reads.filter(r => r.startsWith(codex[2])), []);
   });
@@ -593,7 +604,7 @@ describe('incremental builds', () => {
 
     const reads: string[] = [];
     const inner = options.store;
-    options.store = { listSuites: () => inner.listSuites(), readFile: (rel: string) => { reads.push(rel); return inner.readFile(rel); } };
+    options.store = { listSuites: () => inner.listSuites(), fileSize: (rel: string) => inner.fileSize(rel), readFile: (rel: string) => { reads.push(rel); return inner.readFile(rel); } };
 
     const widened = { ...options, allowlist: { ...allowlist, releasedModels: [FIXTURE_MODEL, 'secret-model'] } };
     const second = await buildSelectedSuites(widened);
@@ -622,6 +633,7 @@ describe('incremental builds', () => {
     let failNewer = true;
     options.store = {
       listSuites: () => inner.listSuites(),
+      fileSize: (relPath: string) => inner.fileSize(relPath),
       readFile: (relPath: string) => {
         if (failNewer && relPath === `${newer}/evals.json`) {
           throw new Error('storage unavailable');
@@ -662,6 +674,7 @@ describe('incremental builds', () => {
     const inner = options.store;
     options.store = {
       listSuites: () => inner.listSuites(),
+      fileSize: (relPath: string) => inner.fileSize(relPath),
       readFile: (relPath: string) => { reads.push(relPath); return inner.readFile(relPath); },
     };
 
@@ -688,6 +701,7 @@ describe('incremental builds', () => {
     const inner = options.store;
     options.store = {
       listSuites: () => inner.listSuites(),
+      fileSize: (relPath: string) => inner.fileSize(relPath),
       readFile: (relPath: string) => {
         if (relPath === `${SUITE}/evals.json`) {
           throw new Error('storage unavailable');
@@ -717,6 +731,7 @@ describe('incremental builds', () => {
     const inner = options.store;
     options.store = {
       listSuites: () => inner.listSuites(),
+      fileSize: (relPath: string) => inner.fileSize(relPath),
       readFile: (relPath: string) => { reads.push(relPath); return inner.readFile(relPath); },
     };
     await buildSelectedSuites({ ...options, force: true });
@@ -761,6 +776,7 @@ describe('incremental builds', () => {
     let fail = true;
     options.store = {
       listSuites: () => inner.listSuites(),
+      fileSize: (relPath: string) => inner.fileSize(relPath),
       readFile: (relPath: string) => {
         if (fail && relPath.endsWith('modern-web.log')) {
           throw new Error('storage unavailable');
@@ -785,6 +801,7 @@ describe('incremental builds', () => {
     const inner = options.store;
     options.store = {
       listSuites: () => inner.listSuites(),
+      fileSize: (relPath: string) => inner.fileSize(relPath),
       readFile: (relPath: string) => {
         if (relPath.endsWith('modern-web.log')) {
           throw new Error('storage unavailable');
@@ -842,6 +859,7 @@ describe('incremental builds', () => {
     const inner = options.store;
     options.store = {
       listSuites: () => inner.listSuites(),
+      fileSize: (relPath: string) => inner.fileSize(relPath),
       readFile: (relPath: string) => {
         storeReads++;
         return inner.readFile(relPath);

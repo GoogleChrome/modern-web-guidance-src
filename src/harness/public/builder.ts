@@ -673,12 +673,14 @@ async function publicPatchFor(
   if (targetFile === undefined || !PLAIN_SEGMENT_RE.test(rawRun.baseApp)) {
     return undefined;
   }
-  const agentFile = await options.store.readFile(`${suiteId}/${runPath}/${targetFile}`);
+  const targetPath = `${suiteId}/${runPath}/${targetFile}`;
+  const targetBytes = await options.store.fileSize(targetPath);
+  if (targetBytes !== undefined && targetBytes > MAX_TARGET_BYTES) {
+    return EXCLUDED_PATH_RE.test(targetFile) ? undefined : omittedPatch(targetBytes);
+  }
+  const agentFile = await options.store.readFile(targetPath);
   if (agentFile === undefined) {
     return undefined;
-  }
-  if (agentFile.length > MAX_TARGET_BYTES) {
-    return EXCLUDED_PATH_RE.test(targetFile) ? undefined : omittedPatch(agentFile.length);
   }
   harvestArtifact(agentFile.toString('utf8'));
   const base = readBaseAppFile(options.baseAppsDir ?? defaultBaseAppsDir, rawRun.baseApp, targetFile);
