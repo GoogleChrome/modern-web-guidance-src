@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { A11Y_SUBCATEGORIES, classifyAccessibilityCheck, classifyScenarioCheck, normalizeCheckMessage } from './a11y-classifier.js';
+import { A11Y_SUBCATEGORIES, classifyAccessibilityCheck, classifyCheck, normalizeCheckMessage } from './a11y-classifier.js';
 test('classifyAccessibilityCheck maps dedicated accessibility guides and cross-cutting subcategories', () => {
     const cases: Array<[string, string, string, string]> = [
         ['accessibility', 'respect-os-text-scale', 'Document head opts into OS text scaling via meta text-scale element', 'motion_contrast_visual'],
@@ -70,7 +70,7 @@ test('classifyAccessibilityCheck excludes known false-positive keyword collision
         ['ui-behaviors', 'scrollytelling', 'Use timeline-scope to make the named timelines accessible'],
         ['forms', 'rich-media-picker', 'The implementation MUST NOT rely on heavy custom JavaScript to replicate keyboard focus'],
         ['ui-atoms', 'scroll-position-aware-elements', 'should use transitionable visibility to handle entry/exit animations and avoid tab order when hidden'],
-        ['ui-behaviors', 'interest-triggered-tooltips', 'Tooltips must be hoverable and persistent per WCAG 1.4.13 guidelines'],
+        ['ui-components', 'tooltip', 'Tooltips must be hoverable and persistent per WCAG 1.4.13 guidelines'],
         ['ui-components', 'scrollspy', 'aria-current state is synchronized using a scrollend event listener'],
         ['ui-components', 'scrollspy', 'aria-current state synchronizes with visible section when scrolling stops'],
         ['ui-components', 'stack-drill-down', 'Calls to focus inside the stack pass preventScroll: true'],
@@ -99,7 +99,7 @@ test('classifyAccessibilityCheck excludes known false-positive keyword collision
         ['ui-atoms', 'viewport-aware-dropdowns', 'The trigger does not have aria-haspopup'],
         ['ui-components', 'menu', 'Focus returning to a trigger when the window regains focus does not reopen or preview its menu'],
         ['ui-components', 'menu', 'Clicking a closed trigger opens its menu with focus on the trigger (no item focused and no :focus-visible), clicking again closes it, and clicking outside closes all menus'],
-        ['ui-behaviors', 'interest-triggered-tooltips', 'Triggers have an interestfor attribute matching tooltip id']
+        ['ui-components', 'tooltip', 'Triggers have an interestfor attribute matching tooltip id']
     ];
     for (const [disc, guide, msg] of fpCases) {
         const res = classifyAccessibilityCheck(disc, guide, msg);
@@ -119,12 +119,12 @@ test('normalizeCheckMessage strips markdown backticks and collapses whitespace',
     assert.strictEqual(normalizeCheckMessage(null), '');
     assert.strictEqual(normalizeCheckMessage(undefined), '');
 });
-test('classifyScenarioCheck ignores synthetic early-failure placeholder checks', () => {
-    assert.strictEqual(classifyScenarioCheck({ message: 'Trigger button sets aria-expanded="true"', isEarlyFailure: true, testId: 'chk-1' }, 'accordion').isAccessibility, false);
-    assert.strictEqual(classifyScenarioCheck({ message: 'Trigger button sets aria-expanded="true"', testId: '' }, 'accordion').isAccessibility, false);
-    assert.strictEqual(classifyScenarioCheck({ message: 'Trigger button sets aria-expanded="true"' }, 'accordion').isAccessibility, false);
-    assert.strictEqual(classifyScenarioCheck({ message: 'Infrastructure error in focus ring container', id: 'ef-1', failureReason: 'Infrastructure error in focus ring container' }, 'accordion').isAccessibility, false);
-    assert.strictEqual(classifyScenarioCheck({ message: 'Trigger button sets aria-expanded="true"', testId: 'chk-1' }, 'accordion').isAccessibility, true);
-    assert.strictEqual(classifyScenarioCheck({ message: 'Trigger button sets aria-expanded="true"', id: 'chk-1' }, 'accordion').isAccessibility, true);
+test('classifyCheck ignores synthetic infra-error placeholder checks', () => {
+    assert.strictEqual(classifyCheck({ message: 'Trigger button sets aria-expanded="true"', isEarlyFailure: true, testId: 'chk-1' }, 'accordion').isAccessibility, false);
+    assert.strictEqual(classifyCheck({ message: 'Trigger button sets aria-expanded="true"', testId: '' }, 'accordion').isAccessibility, false);
+    assert.strictEqual(classifyCheck({ message: 'Trigger button sets aria-expanded="true"' }, 'accordion').isAccessibility, false);
+    assert.strictEqual(classifyCheck({ message: 'Infrastructure error in focus ring container', id: 'ef-1', failureReason: 'Infrastructure error in focus ring container' }, 'accordion').isAccessibility, false);
+    assert.strictEqual(classifyCheck({ message: 'Trigger button sets aria-expanded="true"', testId: 'chk-1' }, 'accordion').isAccessibility, true);
+    assert.strictEqual(classifyCheck({ message: 'Trigger button sets aria-expanded="true"', id: 'chk-1' }, 'accordion').isAccessibility, true);
     assert.strictEqual(A11Y_SUBCATEGORIES.length, 5);
 });

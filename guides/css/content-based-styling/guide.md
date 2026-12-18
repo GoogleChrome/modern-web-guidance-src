@@ -80,7 +80,9 @@ To build a component that changes its layout based on its content:
 </article>
 ```
 
-**Performance tip**: When using `:has()`, scope the selector to the most specific component container possible (like `.article-card`). Avoid anchoring it to very high-level elements like `body:has(img)` if the styling changes are highly localized, as broad `:has()` queries can trigger more layout recalculations.
+## Performance tips
+
+{{ FEATURE_REF("has", "performance") }}
 
 ### Fallback strategies
 

@@ -14,10 +14,12 @@ import {
   CSSMediaRule,
   CSSViewTransitionRule,
   CSSStyleRule,
+  CSSNestedDeclarations,
   CSSSupportsRule,
   CSSContainerRule,
   CSSPositionTryRule,
 } from 'cssomnom';
+import { unwrapExpression } from './test-fixture.ts';
 
 describe('Parser Pattern Library (Best Practices)', () => {
   
@@ -77,6 +79,9 @@ describe('Parser Pattern Library (Best Practices)', () => {
         view-transition-name: card-item;
         contain: layout;
         display: block;
+        @media (min-width: 600px) {
+          display: grid;
+        }
       }
     `;
     
@@ -133,7 +138,15 @@ describe('Parser Pattern Library (Best Practices)', () => {
     assert.strictEqual(tryRules.length, 1);
     assert.strictEqual(tryRules[0].name, '--below');
 
-    // 8. Utility CSS flexibility: Accept either standard CSS declarations or template utility classes
+    // 8. Declarations inside nested at-rules (e.g. `.card { @media (...) { display: grid; } }`)
+    //    or after nested style rules are parsed as CSSNestedDeclarations, not CSSStyleRule.
+    const nestedDecls = getRules(stylesheet, CSSNestedDeclarations);
+    const mediaGridDecl = nestedDecls.find(r => getPropertyValues(r, 'display').includes('grid'));
+    assert.ok(mediaGridDecl, 'Should find nested declaration inside .card @media block');
+    assert.strictEqual(resolveSelector(mediaGridDecl), '.card');
+    assert.ok(closestRule(mediaGridDecl, CSSMediaRule)?.conditionText.includes('min-width: 600px'));
+
+    // 9. Utility CSS flexibility: Accept either standard CSS declarations or template utility classes
     const { document } = parseHTML('<div class="@container card @md:flex-row">Item</div>');
     const hasContainer = styleRules.some(r => /\b(inline-size|size)\b/.test(r.style.getPropertyValue('container-type')))
       || Boolean(document.querySelector('[class*="@container"]'));
@@ -224,9 +237,9 @@ describe('Parser Pattern Library (Best Practices)', () => {
     
     let hasFeatureDetection = false;
     binaryExpressions.forEach(expr => {
-      const left = expr.getLeft().getText();
+      const left = unwrapExpression(expr.getLeft()).getText();
       const operator = expr.getOperatorToken().getText();
-      const right = expr.getRight().getText();
+      const right = unwrapExpression(expr.getRight()).getText();
       
       if (left === "'onbeforematch'" && operator === 'in' && right === 'HTMLElement.prototype') {
         hasFeatureDetection = true;

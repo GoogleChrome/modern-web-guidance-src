@@ -11,12 +11,15 @@ import { PUBLIC_EVALS_DIR } from './builder.ts';
  *
  * Plain `git` plus `fs`, not the `gh-pages` package: that library expands the
  * publish directory into one argument per file and hands all of them to a
- * single `git rm`, which exceeds the kernel's argument limit (`E2BIG`) at the
- * ~35k files a full site holds.
+ * single `git rm`, which exceeds the kernel's argument limit (`E2BIG`) at
+ * about 35k files, a count a site with one file per run artifact can reach.
  */
 
 const BRANCH = 'gh-pages';
 const REMOTE = 'origin';
+
+/** The repository event `.github/workflows/deploy-pages.yml` listens for. */
+export const DEPLOY_EVENT = 'deploy-pages';
 
 export interface PublishOptions {
   /** Commit message on the `gh-pages` branch. */
@@ -78,33 +81,23 @@ function movedError(expectedHead: string | null, head: string | null): Error {
   return new Error(`${BRANCH} moved while building (${expectedHead ?? 'none'} → ${head ?? 'none'}); rerun to pick up the other change`);
 }
 
-/**
- * Replaces `public-evals/` on the `gh-pages` branch with `<outDir>/public-evals/`.
- * Other files on the branch are untouched. The branch is rewritten as a single
- * commit so its size tracks the live site rather than accumulating history.
- * Does nothing and returns false when the published copy already matches.
- * Returns true if a commit was created and pushed.
- */
-export async function publishPublicEvals(outDir: string, options: PublishOptions): Promise<boolean> {
-  const source = path.join(outDir, PUBLIC_EVALS_DIR);
-  if (!fs.existsSync(path.join(source, 'suites.gen.json'))) {
-    throw new Error(`${source} has no suites.gen.json; run the builder first`);
-  }
+function publishToGhPages(
+  options: PublishOptions,
+  pathsToStage: readonly string[],
+  stageFiles: (clone: string) => void,
+): boolean {
   const repoUrl = options.repoUrl ?? originRemoteUrl();
   const head = remoteHead(repoUrl);
   if (options.expectedHead !== undefined && head !== options.expectedHead) {
     throw movedError(options.expectedHead, head);
   }
   const clone = syncClone(repoUrl, head);
-  const published = path.join(clone, PUBLIC_EVALS_DIR);
-  fs.rmSync(published, { recursive: true, force: true });
-  // Dot-prefixed entries (editor or OS droppings) are never part of the public contract.
-  fs.cpSync(source, published, { recursive: true, filter: src => !path.basename(src).startsWith('.') });
+  stageFiles(clone);
   fs.writeFileSync(path.join(clone, '.nojekyll'), '');
 
-  // `--force`: a stale `.gitignore` (`*.log`) left on the branch by an earlier deploy would otherwise
-  // silently drop every `modern-web.log`; the dot-prefix filter above is the only junk guard this tree needs.
-  git(clone, ['add', '-A', '--force', '--', PUBLIC_EVALS_DIR, '.nojekyll']);
+  // `--force`: a stale `.gitignore` left on the branch by an earlier deploy must not decide what is
+  // published (its `*.log` rule once dropped every `modern-web.log`); callers filter junk when staging.
+  git(clone, ['add', '-A', '--force', '--', ...pathsToStage, '.nojekyll']);
   if (!indexDiffersFromHead(clone, head)) {
     return false;
   }
@@ -125,7 +118,10 @@ export async function publishPublicEvals(outDir: string, options: PublishOptions
   const force = options.expectedHead === undefined
     ? '--force'
     : `--force-with-lease=refs/heads/${BRANCH}:${options.expectedHead ?? ''}`;
-  const push = spawnSync('git', ['push', '--quiet', force, REMOTE, `${commit}:refs/heads/${BRANCH}`], { cwd: clone, encoding: 'utf8' });
+  const push = spawnSync('git', ['push', '--quiet', force, REMOTE, `${commit}:refs/heads/${BRANCH}`], {
+    cwd: clone,
+    encoding: 'utf8',
+  });
   if (push.status !== 0) {
     if (/stale info|rejected/.test(push.stderr) && options.expectedHead !== undefined) {
       throw movedError(options.expectedHead, remoteHead(repoUrl));
@@ -138,6 +134,61 @@ export async function publishPublicEvals(outDir: string, options: PublishOptions
 }
 
 /**
+ * Replaces `public-evals/` on the `gh-pages` branch with `<outDir>/public-evals/`.
+ * Other files on the branch are untouched. The branch is rewritten as a single
+ * commit so its size tracks the live site rather than accumulating history.
+ * Does nothing and returns false when the published copy already matches.
+ * Returns true if a commit was created and pushed.
+ */
+export async function publishPublicEvals(outDir: string, options: PublishOptions): Promise<boolean> {
+  const source = path.join(outDir, PUBLIC_EVALS_DIR);
+  if (!fs.existsSync(path.join(source, 'suites.gen.json'))) {
+    throw new Error(`${source} has no suites.gen.json; run the builder first`);
+  }
+  return publishToGhPages(options, [PUBLIC_EVALS_DIR], (clone) => {
+    const published = path.join(clone, PUBLIC_EVALS_DIR);
+    fs.rmSync(published, { recursive: true, force: true });
+    // Dot-prefixed entries (editor or OS droppings) are never part of the public contract.
+    fs.cpSync(source, published, { recursive: true, filter: src => !path.basename(src).startsWith('.') });
+  });
+}
+
+export const LEGACY_SCAN_DATA_REL_PATH = path.join('legacy-scan', 'data.json');
+
+/**
+ * Updates `legacy-scan/data.json` on the `gh-pages` branch using the same atomic
+ * `syncClone` + `write-tree` + `commit-tree` + `--force-with-lease` mechanism as
+ * `publishPublicEvals`, leaving `public-evals/` and all dashboard files untouched.
+ * Returns true if a commit was created and pushed, or false if the published copy
+ * already matches `publicDataJsonPath`.
+ */
+export async function publishLegacyScanData(
+  publicDataJsonPath: string,
+  options: PublishOptions,
+): Promise<boolean> {
+  if (!fs.existsSync(publicDataJsonPath)) {
+    throw new Error(`legacy-scan public data file not found: ${publicDataJsonPath}`);
+  }
+  const parsed: unknown = JSON.parse(fs.readFileSync(publicDataJsonPath, 'utf8'));
+  if (
+    typeof parsed !== 'object' ||
+    parsed === null ||
+    !('tier' in parsed) ||
+    parsed.tier !== 'public' ||
+    !('rules' in parsed) ||
+    !Array.isArray(parsed.rules)
+  ) {
+    throw new Error(`${publicDataJsonPath} is not a valid tier="public" legacy-scan export`);
+  }
+
+  return publishToGhPages(options, [LEGACY_SCAN_DATA_REL_PATH], (clone) => {
+    const dest = path.join(clone, LEGACY_SCAN_DATA_REL_PATH);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(publicDataJsonPath, dest);
+  });
+}
+
+/**
  * Extracts `{owner}/{repo}` from a GitHub remote URL.
  * Throws if the URL is not a recognized GitHub URL.
  */
@@ -147,6 +198,25 @@ export function repoFromRemoteUrl(url: string): string {
     throw new Error(`cannot determine GitHub {owner}/{repo} from remote URL: ${url}`);
   }
   return `${match[1]}/${match[2]}`;
+}
+
+/**
+ * Asks GitHub to deploy `gh-pages` by sending `repo` the `DEPLOY_EVENT` repository event.
+ * Sent as a repository event rather than by starting the workflow (`gh workflow run`): the
+ * event needs only write access to repository contents, which whoever just pushed has, while
+ * starting a workflow needs a permission a GitHub App may not hold.
+ */
+export function requestPagesDeployment(repo: string): void {
+  const args = ['api', '--method', 'POST', `repos/${repo}/dispatches`, '-f', `event_type=${DEPLOY_EVENT}`];
+  const res = spawnSync('gh', args, { stdio: 'inherit', encoding: 'utf8' });
+  const manualHint = `gh ${args.join(' ')}`;
+  if (res.error) {
+    throw new Error(`failed to request a Pages deployment on ${repo}: ${res.error.message} (retry with: ${manualHint})`, { cause: res.error });
+  }
+  if (res.status !== 0) {
+    const reason = res.status !== null ? `code ${res.status}` : `signal ${res.signal}`;
+    throw new Error(`failed to request a Pages deployment on ${repo}: gh exited with ${reason} (retry with: ${manualHint})`);
+  }
 }
 
 /**
@@ -177,8 +247,8 @@ function syncClone(repoUrl: string, head: string | null): string {
 
 /**
  * Whether the staged tree differs from the published commit. Answered by exit
- * code, not by listing paths: `git status` output for a full site is several
- * megabytes, more than `execFileSync` buffers.
+ * code, not by listing paths: `git status` output for a site of many small
+ * files is several megabytes, more than `execFileSync` buffers.
  */
 function indexDiffersFromHead(clone: string, head: string | null): boolean {
   if (head === null) {

@@ -24,7 +24,7 @@ These enable built-in browser functionality, improve accessibility, and add mean
 
 ### Use the `<label>` element to label form fields for data entry
 
-To label an `<input>`, `<select>`, or `<textarea>`, use a `<label>`. Associate a label with an input by giving the label's `for` attribute the same value as the input's `id`.
+Associate each `<label>` with its `<input>`, `<select>`, or `<textarea>` using `for` matching the control's unique `id` (not `name`). Keep a stable, semantic `name` on autofilled controls when `id` is generated (for example, via `useId()`).
 
 ### Make the most of HTML attributes
 
@@ -38,7 +38,7 @@ Always use `type="email"` for email addresses and `type="tel"` for phone numbers
 <input type="tel" id="phone" name="phone" autocomplete="tel">
 ```
 
-Every `<input>`, `<select>`, and `<textarea>` element SHOULD have an appropriate `autocomplete` attribute, to improve accessibility and help users avoid re-entering data.
+Every personal, contact, and address field SHOULD use a standard HTML `autocomplete` token.
 
 ### Make buttons helpful
 
@@ -77,13 +77,32 @@ If your data model needs separate address lines, use one `<input>` per line with
 <input type="text" id="address-line2" name="address-line2" autocomplete="address-line2">
 ```
 
-### Help save users from accidentally missing data fields
+### Use standard `autocomplete` tokens for address fields
 
-Add the `required` attribute to mandatory fields.
+Use standard HTML tokens—`address-level2` (city), `address-level1` (state/region), `postal-code` (plain `type="text"`, no `inputmode="numeric"`, so alphanumeric postcodes work), and `country` or `country-name`—not `city`, `state`, `zip`, or `autocomplete="off"`. For multiple addresses, prefix with `shipping`/`billing`, or with `section-*` for additional distinct addresses (ordering `section-*` before `shipping`/`billing` if combined).
 
 ```html
+<label for="city">City</label>
 <input type="text" id="city" name="city" autocomplete="address-level2" required>
+
+<label for="state">State / region</label>
+<input type="text" id="state" name="state" autocomplete="address-level1">
+
+<label for="postal-code">ZIP or postal code</label>
+<input type="text" id="postal-code" name="postal-code" autocomplete="postal-code">
+
+<!-- country expects ISO 3166-1 alpha-2 values; use country-name for free-text/full names -->
+<label for="country">Country</label>
+<select id="country" name="country" autocomplete="country" required>
+  <option value="">Select a country</option>
+  <option value="GB">United Kingdom</option>
+  <option value="US">United States</option>
+</select>
 ```
+
+### Help save users from accidentally missing data fields
+
+Add `required` only to mandatory fields. Leave state/region and postal code optional for international users, since not every country uses them.
 
 ### Fallback strategies
 

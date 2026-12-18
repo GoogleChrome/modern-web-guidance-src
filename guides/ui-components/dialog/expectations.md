@@ -7,4 +7,4 @@
 - While the dialog has unsaved changes, a cancel request leaves it open until the user confirms discarding them.
 - While a modal dialog is open, content outside it is not focusable.
 - No `<dialog>` has `role="dialog"` or `aria-modal`.
-- While a modal dialog is open, scrolling over its backdrop or inside it does not scroll the page behind it.
+- While a modal dialog is open, scrolling over its backdrop or inside it does not scroll the page behind it in browsers that support `overscroll-behavior` on non-scrollable scroll containers.

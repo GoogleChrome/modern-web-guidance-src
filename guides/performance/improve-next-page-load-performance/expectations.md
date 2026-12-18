@@ -24,7 +24,7 @@
 - If using `immediate` for `urls` property then the `urls` property should contain a maximum of 10 urls, and ideally fewer.
 - If using `immediate` for `where` property then the rule should be very specific and match a maximum of 10 urls, and ideally fewer.
 - The `source` property is no-longer needed and discouraged so should not be present in the rule.
-- Do not speculate URLs that likely trigger state changes (e.g., `/logout`).
+- URLs that likely trigger state changes (such as `"/logout"`) are not speculated.
 - The page should be a Multi-Page Application (MPA), not a Single Page Application (SPA).
 - The rule set includes a `"prefetch"` rule with `"eagerness": "moderate"` as the default starting configuration.
 - Broad `"where"` document rules that match site-wide links (such as `"href_matches": "/*"`) use `"eagerness": "moderate"` or `"conservative"` rather than `"eager"` or `"immediate"`.

@@ -41,6 +41,7 @@
             "and": [
               { "href_matches": "/*" },
               { "not": { "href_matches": "/logout" } },
+              { "not": { "href_matches": "/logout/*" } },
               { "not": { "selector_matches": ".no-prefetch" } },
               { "not": { "selector_matches": ".prerender-link" } },
               { "not": { "selector_matches": "[rel~=nofollow]" } }
