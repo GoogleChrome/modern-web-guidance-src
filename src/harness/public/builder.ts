@@ -9,7 +9,7 @@ import type { SuiteSummary } from '../../dashboard/summary-extractor.js';
 import type { EvalsReport, RunResult } from '../lib/metrics.ts';
 import { isCuratedSuite, newestFirst, overrideFor, selectSuites, suiteCreatedAt, withinMaxAge, withinSuiteCaps } from './allowlist.ts';
 import type { PublicAllowlist } from './allowlist.ts';
-import { EXCLUDED_PATH_RE, MAX_PATCH_BYTES, patchFromFiles, preparePatch } from './patch.ts';
+import { EXCLUDED_PATH_RE, MAX_PATCH_BYTES, MAX_TARGET_BYTES, omittedPatch, patchFromFiles, preparePatch } from './patch.ts';
 import type { PreparedPatch } from './patch.ts';
 import {
   assertPublishable,
@@ -79,6 +79,7 @@ const BUILDER_VERSION = crypto
     genericUsers: [...GENERIC_USERS].sort(),
     excludedPaths: EXCLUDED_PATH_RE.source,
     maxPatchBytes: MAX_PATCH_BYTES,
+    maxTargetBytes: MAX_TARGET_BYTES,
   }))
   .digest('hex')
   .slice(0, 12);
@@ -672,7 +673,12 @@ async function publicPatchFor(
   if (targetFile === undefined || !PLAIN_SEGMENT_RE.test(rawRun.baseApp)) {
     return undefined;
   }
-  const agentFile = await options.store.readFile(`${suiteId}/${runPath}/${targetFile}`);
+  const targetPath = `${suiteId}/${runPath}/${targetFile}`;
+  const targetBytes = await options.store.fileSize(targetPath);
+  if (targetBytes !== undefined && targetBytes > MAX_TARGET_BYTES) {
+    return EXCLUDED_PATH_RE.test(targetFile) ? undefined : omittedPatch(targetBytes);
+  }
+  const agentFile = await options.store.readFile(targetPath);
   if (agentFile === undefined) {
     return undefined;
   }
