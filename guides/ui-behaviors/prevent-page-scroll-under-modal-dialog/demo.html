@@ -38,7 +38,8 @@
     <h1>Modal Dialog Scroll Containment Demo</h1>
     <p>
       Open a modal dialog below and try scrolling both inside the dialog and over the
-      backdrop. The page underneath will not scroll.
+      backdrop. In browsers that support <code>overscroll-behavior</code> on non-scrollable
+      scroll containers, the page underneath will not scroll.
     </p>
 
     <p>
@@ -50,9 +51,10 @@
   <dialog id="short-dialog" aria-labelledby="short-dialog-title">
     <h2 id="short-dialog-title">Short Dialog</h2>
     <p>
-      This modal dialog does not overflow, yet <code>overscroll-behavior: contain</code>
-      still prevents scroll events inside the dialog or on its backdrop from scrolling the
-      page underneath.
+      This modal dialog does not overflow. In browsers that support
+      <code>overscroll-behavior</code> on non-scrollable scroll containers,
+      <code>overscroll-behavior: contain</code> prevents scroll events inside the dialog
+      or on its backdrop from scrolling the page underneath (progressive enhancement).
     </p>
     <form method="dialog">
       <button type="submit">Close</button>
