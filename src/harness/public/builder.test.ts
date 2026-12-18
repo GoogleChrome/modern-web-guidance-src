@@ -15,6 +15,7 @@ import {
 } from './builder.ts';
 import type { BuildOptions } from './builder.ts';
 import type { PublicEvals } from './rebuild-evals.ts';
+import { MAX_PATCH_BYTES, MAX_TARGET_BYTES } from './patch.ts';
 import { LeakError } from './scrub.ts';
 import { LocalSuiteStore } from './suite-store.ts';
 import { CLOUDTOP_HOST, FAKE_LDAP, OTHER_FAKE_LDAP } from './fixtures/leak-samples.ts';
@@ -242,6 +243,55 @@ describe('buildSuite', () => {
     assert.equal(result.status, 'built', result.reason);
     const patch = readArtifacts(options.outDir)[`${PASSKEY_RUN}/agent.patch`];
     assert.ok(patch.includes('new file mode'));
+  });
+
+  /** Points the passkey run's target at `name`, written as `bytes` bytes: `text`, then zeros. */
+  function setTarget(options: ReturnType<typeof makeOptions>, name: string, bytes: number, text = ''): void {
+    const evalsPath = path.join(options.storeRoot, SUITE, 'evals.json');
+    const raw = JSON.parse(fs.readFileSync(evalsPath, 'utf8'));
+    raw.results['task - passkey-authentication - guided'][0].targetFile = name;
+    fs.writeFileSync(evalsPath, JSON.stringify(raw));
+    const contents = Buffer.alloc(bytes);
+    contents.write(text);
+    fs.writeFileSync(path.join(options.storeRoot, SUITE, PASSKEY_RUN, name), contents);
+  }
+
+  test('a legacy run whose target is too large to read gets the omitted placeholder', async () => {
+    const options = makeOptions();
+    setTarget(options, 'core', MAX_TARGET_BYTES + 1);
+
+    const result = await buildSuite(SUITE, options);
+    assert.equal(result.status, 'built', result.reason);
+    assert.equal(result.truncatedPatches, 1);
+    assert.equal(readArtifacts(options.outDir)[`${PASSKEY_RUN}/agent.patch`], '# diff omitted: 50.0 MB exceeds the 1 MB cap\n');
+  });
+
+  test('a legacy run whose target is over the patch cap but readable is still diffed', async () => {
+    const options = makeOptions();
+    setTarget(options, 'photo.bin', MAX_PATCH_BYTES + 1);
+
+    const result = await buildSuite(SUITE, options);
+    assert.equal(result.truncatedPatches, 0);
+    assert.match(readArtifacts(options.outDir)[`${PASSKEY_RUN}/agent.patch`], /^Binary files \/dev\/null and b\/photo\.bin differ$/m);
+  });
+
+  test('a legacy run whose target is over the patch cap but readable still has its usernames harvested', async () => {
+    const options = makeOptions();
+    setTarget(options, 'photo.bin', MAX_PATCH_BYTES + 1, `/home/${OTHER_FAKE_LDAP}/app\n`);
+    write(path.join(options.storeRoot, SUITE, SECURITY_RUN, 'modern-web.log'), `ran as ${OTHER_FAKE_LDAP}\n`);
+
+    const result = await buildSuite(SUITE, options);
+    assert.equal(result.status, 'skipped');
+    assert.equal(result.code, 'leak');
+  });
+
+  test('a legacy run whose oversized target is never published gets no patch', async () => {
+    const options = makeOptions();
+    setTarget(options, 'package-lock.json', MAX_TARGET_BYTES + 1);
+
+    const result = await buildSuite(SUITE, options);
+    assert.equal(result.truncatedPatches, 0);
+    assert.ok(!(`${PASSKEY_RUN}/agent.patch` in readArtifacts(options.outDir)));
   });
 
   test('records written artifacts on each public run and strips private fields', async () => {
