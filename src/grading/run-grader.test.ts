@@ -88,7 +88,8 @@ describe('testTargetGrader static lint and expectation coverage gate', () => {
     t: import('node:test').TestContext,
     relGuideDir: string,
     expectations: string,
-    graderCode: string
+    graderCode: string,
+    patchContent = ''
   ) {
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'run-grader-gate-'));
     t.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
@@ -103,7 +104,7 @@ describe('testTargetGrader static lint and expectation coverage gate', () => {
       'codex-solution.patch',
       'zero-passrate.patch',
     ]) {
-      fs.writeFileSync(path.join(patchesDir, patch), '', 'utf8');
+      fs.writeFileSync(path.join(patchesDir, patch), patchContent, 'utf8');
     }
     return guideDir;
   }
@@ -133,6 +134,10 @@ describe('testTargetGrader static lint and expectation coverage gate', () => {
   });
 
   it('does not block on static hygiene checks by default when enforceHygiene is omitted', async (t) => {
+    // Put an invalid patch so calibration fails quickly at patch-apply without needing a browser run,
+    // proving the static hygiene gate did not short-circuit when enforceHygiene is omitted.
+    const badPatch =
+      'diff --git a/index.html b/index.html\n--- a/index.html\n+++ b/index.html\n@@ -1,3 +1,3 @@\n-THIS_LINE_DOES_NOT_EXIST\n+REPLACEMENT\n';
     const guideDir = setupGuideFixture(
       t,
       path.join('guides', 'css', 'sample-guide'),
@@ -143,21 +148,9 @@ describe('testTargetGrader static lint and expectation coverage gate', () => {
         `  await page.waitForTimeout(300);`,
         `  expect(true).toBe(true);`,
         `});`,
-      ].join('\n')
+      ].join('\n'),
+      badPatch
     );
-    // Put an invalid patch so calibration fails quickly at patch-apply without needing a browser run,
-    // proving the static hygiene gate did not short-circuit when enforceHygiene is omitted.
-    const badPatch =
-      'diff --git a/index.html b/index.html\n--- a/index.html\n+++ b/index.html\n@@ -1,3 +1,3 @@\n-THIS_LINE_DOES_NOT_EXIST\n+REPLACEMENT\n';
-    const patchesDir = path.join(guideDir, 'targets', 'daily-grind', 'patches');
-    for (const patch of [
-      'antigravity-solution.patch',
-      'claude-solution.patch',
-      'codex-solution.patch',
-      'zero-passrate.patch',
-    ]) {
-      fs.writeFileSync(path.join(patchesDir, patch), badPatch, 'utf8');
-    }
 
     const res = await testTargetGrader(guideDir, 'daily-grind');
     assert.strictEqual(res.success, false);
