@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseResultPath, evaluateScenarioResults } from './collection.ts';
+import { parseResultPath, evaluateScenarioResults, extractTargetModifiedFile } from './collection.ts';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
@@ -49,6 +49,28 @@ test('parseResultPath handles deep suite and nightly structure', () => {
     taskName: 'task',
     runType: 'guided'
   });
+});
+
+test('extractTargetModifiedFile does not pick a core dump named in the prompt or chat log', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'target-file-test-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'core'), 'dump');
+    fs.writeFileSync(path.join(dir, 'core.1234'), 'dump');
+    fs.writeFileSync(path.join(dir, 'core.node.1234'), 'dump');
+    fs.writeFileSync(path.join(dir, 'core.python3.11.1234'), 'dump');
+    fs.writeFileSync(path.join(dir, 'index.html'), '<p>app</p>');
+    assert.equal(
+      extractTargetModifiedFile(dir, 'Update the core date logic; see core.1234, core.node.1234 and core.python3.11.1234.'),
+      'index.html',
+    );
+    fs.writeFileSync(path.join(dir, 'chat_log.txt'), 'The score improved.');
+    assert.equal(extractTargetModifiedFile(dir, 'Show dates in other calendars.'), 'index.html');
+
+    fs.writeFileSync(path.join(dir, 'core.js'), 'export {};');
+    assert.equal(extractTargetModifiedFile(dir, 'Edit core.js.'), 'core.js');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('evaluateScenarioResults splits infra errors (isEarlyFailure: true) from agent-broken apps (0/N checks)', async (t) => {

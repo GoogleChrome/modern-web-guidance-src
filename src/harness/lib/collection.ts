@@ -124,6 +124,9 @@ function getAppFiles(currentDir: string, base = ''): string[] {
   return results;
 }
 
+/** A crashed process leaves `core`, `core.<pid>` or `core.<name>.<pid>` in the run directory. */
+const CORE_DUMP_RE = /^core((\.[\w.-]+)?\.\d+)?$/;
+
 export function extractTargetModifiedFile(dir: string, prompt?: string): string | undefined {
   if (fs.existsSync(path.join(dir, 'agent.patch'))) {
     return 'agent.patch';
@@ -133,6 +136,7 @@ export function extractTargetModifiedFile(dir: string, prompt?: string): string 
       if (
         f === 'npx' ||
         f === 'node_modules' ||
+        CORE_DUMP_RE.test(path.basename(f)) ||
         f.startsWith('.') ||
         f.endsWith('.log') ||
         f.endsWith('.txt') ||
