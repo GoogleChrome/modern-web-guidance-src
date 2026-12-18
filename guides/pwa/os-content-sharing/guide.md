@@ -1,68 +1,23 @@
 ---
 name: os-content-sharing
-description: Integrate with the operating system's share sheet to send content from the web application and receive shared text, links, or files from other applications.
+description: Receive shared text, links, and files from other applications into an installed web application.
 web-feature-ids:
-  - share
   - app-share-targets
   - manifest
   - service-workers
   - indexeddb
   - async-clipboard
-  - dialog
 guides:
   - install-web-app
-  - dialog
-  - copy-button
 ---
 
-# Sharing content with the operating system
+# Receiving shared content from other apps
 
-Integrate with the host operating system's share sheet in either or both directions:
+Register an installed web application in the host operating system's share sheet using `share_target` in the web app manifest so other applications can send text, links, and files into it.
 
-* **Outbound sharing (`navigator.share()` and `navigator.canShare()`):** Hand off titles, text, links, and `File` attachments from the page to any target application the user picks in the native share sheet.
-* **Inbound sharing (`share_target` in the web app manifest):** Register an installed web application in the OS share sheet so other applications can send text, links, and files into it.
+`share_target` registration activates after the web app is installed; see {{ GUIDE_REF("install-web-app") }} for offering in-page installation. {# Follow-up: once system-share-sheet lands, link it here for outbound navigator.share() guidance. #} {# PENDING_GUIDE_REF: For opening associated local files from the OS file manager or handling custom URL schemes rather than the share sheet, see {{ GUIDE_REF("os-launch-and-file-handling") }}. #}
 
-Implement only the direction(s) your application needs. Inbound `share_target` registration activates after the web app is installed; see {{ GUIDE_REF("install-web-app") }} for offering in-page installation. {# PENDING_GUIDE_REF: For opening associated local files from the OS file manager or handling custom URL schemes rather than the share sheet, see {{ GUIDE_REF("os-launch-and-file-handling") }}. #}
-
-## Send content to the OS share sheet
-
-### 1. Validate payloads and preserve transient user activation
-
-`navigator.share()` requires a secure context (`https:` or `localhost`). Inside a cross-origin `<iframe>`, the embedding page must delegate permission with `allow="web-share"`.
-
-* **MANDATORY — Do not `await` slow work before `navigator.share()`:** `navigator.share()` consumes transient user activation and rejects with `NotAllowedError` if activation expires while awaiting network fetches or canvas encoding. Pre-generate dynamic `File` attachments (such as summary card images) on load or debounced input so the click or submit handler calls `navigator.share()` immediately.
-* **Omit empty fields from `ShareData`:** Include only populated `title`, `text`, `url`, and `files` properties. Passing `url: ""` resolves to the current document URL, and an empty `files: []` array can fail validation.
-* **Validate URLs and check `navigator.canShare()`:** Parse candidate URLs with `new URL()` and include only valid `http:` or `https:` URLs. Feature-detect with `'share' in navigator` and `'canShare' in navigator`, and check `navigator.canShare(shareData)` when available. Only attempt to share a payload with at least one populated field.
-
-### 2. Trigger `navigator.share()` and handle cancellation
-
-* **Do not open the fallback UI on `AbortError` or `InvalidStateError`:** Closing the OS share sheet without picking a target rejects with `AbortError`, and calling `navigator.share()` while a share sheet is already open rejects with `InvalidStateError`. Do not treat `AbortError` as an error or open the fallback dialog when either happens; route other failures to the fallback UI.
-
-For text and links, pass the prepared, non-empty `ShareData` to this function directly from the user gesture:
-
-```js
-export async function shareContent(shareData, statusEl, openFallbackDialog) {
-  if (!('share' in navigator) || ('canShare' in navigator && !navigator.canShare(shareData))) {
-    openFallbackDialog(shareData);
-    return;
-  }
-
-  try {
-    await navigator.share(shareData);
-    statusEl.textContent = 'Shared with the system share sheet.';
-  } catch (error) {
-    if (error.name === 'AbortError') {
-      statusEl.textContent = 'Sharing canceled.';
-    } else if (error.name !== 'InvalidStateError') {
-      openFallbackDialog(shareData);
-    }
-  }
-}
-```
-
-To add file sharing, check `navigator.canShare({ files })` before calling `navigator.share()`. If `navigator.canShare()` is unavailable or rejects the files, open the fallback dialog instead: a browser may support sharing text and links but not files or specific MIME types.
-
-## Receive shared content from other apps
+## Implementation
 
 ### 1. Declare `share_target` in the web app manifest
 
@@ -186,12 +141,6 @@ export async function consumeUrlShareParams(saveShare, statusEl) {
 
 ## Fallback strategies
 
-### Outbound sharing (`navigator.share()`)
-
-{{ BASELINE_STATUS("share") }}
-
-If your Baseline target does not support `navigator.share()`, or when `navigator.canShare()` rejects a payload (for example, `files` on desktop browsers that only share text and links), keep the share button enabled and open a native modal `<dialog>` (`showModal()`) with a clipboard copy button (via `navigator.clipboard.writeText()`), optional `mailto:` handoff, and per-file `<a download>` links whose object URLs are revoked when the dialog closes. This custom pattern provides **feature-detected graceful degradation** that completes the user's sharing task in every browser (see {{ GUIDE_REF("dialog") }} and {{ GUIDE_REF("copy-button") }}).
-
 ### Inbound share targets (`share_target`)
 
 {{ BASELINE_STATUS("app-share-targets") }}
@@ -223,13 +172,10 @@ export function registerPasteFallback(ingestSharedContent) {
 
 {{ BASELINE_STATUS("manifest") }}
 
-If your Baseline target does not support web app manifests, browsers ignore `manifest.webmanifest` (including `share_target`) and open the application as a standard browser tab. Keep all outbound share controls and inbound paste or file-import flows available in regular browser tabs without gating functionality behind standalone display mode.
+If your Baseline target does not support web app manifests, browsers ignore `manifest.webmanifest` (including `share_target`) and open the application as a standard browser tab. Keep inbound paste and file-import flows available in regular browser tabs without gating functionality behind standalone display mode.
 
 ### Async Clipboard API
 
 {{ BASELINE_STATUS("async-clipboard", "api.Clipboard.read") }}
 
-`navigator.clipboard.writeText()` is Widely available, while `navigator.clipboard.read()` is Newly available; both require a secure context (`https:` or `localhost`) and can reject if clipboard access is denied. Degrade gracefully:
-
-* **Outbound copy fallback:** Render the shareable text and URL inside selectable elements (or a `readonly` `<input>`) alongside the copy button in the fallback `<dialog>` so users can select and copy manually when `navigator.clipboard.writeText()` rejects.
-* **Inbound paste fallback:** Feature-detect `'clipboard' in navigator && 'read' in navigator.clipboard` (falling back to `'readText' in navigator.clipboard`). When programmatic clipboard reading is unsupported or denied, let keyboard users trigger the `document` `paste` event and give touch users an editable input or `<textarea>` (plus the `<input type="file" multiple>` picker) so they can still paste or attach content.
+`navigator.clipboard.read()` is Newly available, requires a secure context (`https:` or `localhost`), and can reject if clipboard access is denied. Feature-detect `'clipboard' in navigator && 'read' in navigator.clipboard` (falling back to `'readText' in navigator.clipboard`). When programmatic clipboard reading is unsupported or denied, let keyboard users trigger the `document` `paste` event and give touch users an editable input or `<textarea>` (plus the `<input type="file" multiple>` picker) so they can still paste or attach content.

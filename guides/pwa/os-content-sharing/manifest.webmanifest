@@ -2,7 +2,7 @@
   "id": "./demo.html",
   "name": "Share Drop",
   "short_name": "Share Drop",
-  "description": "Send content to the operating system share sheet and receive shared text, links, and files from other applications.",
+  "description": "Receive shared text, links, and files from other applications.",
   "start_url": "./demo.html",
   "scope": "./",
   "display": "standalone",
