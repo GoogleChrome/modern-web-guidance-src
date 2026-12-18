@@ -486,13 +486,13 @@ function auditSingleElement(
     Boolean(el.querySelector('[aria-haspopup="menu"]'));
   if (
     !el.hasAttribute('popover') &&
+    !el.hasAttribute('commandfor') &&
+    !el.hasAttribute('popovertarget') &&
     tag !== 'dialog' &&
     !isDropdownWrapperWithMenuTrigger &&
     (/\b(dropdown|popover|context-menu|action-menu|flyout)\b/.test(cls) ||
       role === 'menu' ||
-      (el.getAttribute('aria-haspopup') === 'menu' &&
-        !el.hasAttribute('commandfor') &&
-        !el.hasAttribute('popovertarget')))
+      el.getAttribute('aria-haspopup') === 'menu')
   ) {
     push(
       el,

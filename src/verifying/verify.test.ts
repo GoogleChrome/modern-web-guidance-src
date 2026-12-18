@@ -419,6 +419,23 @@ describe('browser-audit', () => {
       'data-mwg-ignore on shadow host should waive rules inside shadow root',
     );
   });
+
+  it('does not flag native commandfor or popovertarget triggers in mwg-native-popover-menu', () => {
+    const { win } = createDom(`<!doctype html><html lang="en"><body>
+      <button id="popover-toggle-btn" commandfor="my-popover" command="toggle-popover">Toggle Popover</button>
+      <button id="popover-btn" class="dropdown-trigger" popovertarget="my-popover">Open Popover</button>
+      <div id="my-popover" popover>Native Popover</div>
+      <button id="custom-popover-btn" type="button">Custom Popover</button>
+      <button id="custom-menu-btn" type="button" aria-haspopup="menu">Custom Menu</button>
+    </body></html>`);
+
+    const result = runPageAudit(win);
+    const popoverFindings = result.findings.filter((f) => f.id === 'mwg-native-popover-menu');
+    assert.deepEqual(
+      popoverFindings.map((f) => f.selector),
+      ['#custom-popover-btn', '#custom-menu-btn'],
+    );
+  });
 });
 
 describe('verify CLI, baseline filtering, and GitHub annotations', () => {
