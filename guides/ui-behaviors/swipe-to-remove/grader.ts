@@ -726,7 +726,10 @@ test('After the item containing focus is removed, focus is on an element inside 
   const focusValid = await page.evaluate(() => {
     const active = document.activeElement;
     if (!active || active === document.body) return false;
-    const list = document.querySelector('.SwipeableList, ul');
+    const list =
+      document.querySelector('.SwipeableList') ??
+      document.querySelector('.SwipeableList-item')?.closest('ul') ??
+      document.querySelector('ul');
     const headingId = list?.getAttribute('aria-labelledby');
     const heading = headingId ? document.getElementById(headingId) : document.querySelector('h1, h2, h3');
     return Boolean(list?.contains(active) || active === heading || heading?.contains(active));
@@ -752,7 +755,8 @@ test('After an item is removed, an element with role="status" contains text nami
 
 test('The <ul> either has a list-style property value other than none or has the role="list" attribute', async ({ page }) => {
   await loadPage(page);
-  const list = page.locator('ul.SwipeableList, ul').first();
+  const swipeList = page.locator('ul.SwipeableList, ul:has(.SwipeableList-item)');
+  const list = (await swipeList.count()) > 0 ? swipeList.first() : page.locator('ul').first();
   expect(await list.count()).toBeGreaterThan(0);
 
   const validListSemantics = await list.evaluate((el) => {

@@ -620,7 +620,9 @@ export async function processDevsiteGuide(
   const devsiteFrontmatter = [
     'project_path: /docs/modern-web-guidance/_project.yaml',
     'book_path: /docs/modern-web-guidance/_book.yaml',
-    `description: ${JSON.stringify(cleanDesc)}`,
+    // DevSite Markdown headers are plain `key: value` lines (not YAML), so do
+    // not wrap the value in JSON quotes or they become literal text in `<meta>`.
+    ...(cleanDesc ? [`description: ${cleanDesc}`] : []),
     'author: Chrome DevRel',
     `refresh_date: ${refreshDate}`,
   ].join('\n');

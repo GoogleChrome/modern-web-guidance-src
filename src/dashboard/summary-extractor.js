@@ -1,7 +1,6 @@
 import { getTrialStats, isInfraErrorTrial, isUnguidedLeakTrial, getEligibleTaskIds, parseResultKey, calculateChartData, median, getTokenBreakdown, getAgentRuntimeMs, sanitizeReasoningEffort } from './utils.js';
 import { A11Y_SUBCATEGORIES, classifyCheck } from './a11y-classifier.js';
 import { SHOWCASE_GUIDE_IDS } from './showcase-config.js';
-const TIMEOUT_MS = 900000;
 
 /**
  * @typedef {Object} GuideSummary
@@ -313,8 +312,7 @@ export function extractJobSummary(jobId, evalsData, forcedTimestamp = null) {
                 const { guide, baseApp } = parsedKey;
                 const runtimeMs = getAgentRuntimeMs(trial);
                 const hasInfraError = isInfraErrorTrial(trial.results);
-                const timedOut = runtimeMs >= TIMEOUT_MS ||
-                    (hasInfraError && (trial.results || []).some(c => /timeout/i.test(c.message || '')));
+                const timedOut = hasInfraError && (trial.results || []).some(c => /timeout/i.test(c.message || ''));
                 if (timedOut) { if (condition === 'guided') guidedTimeouts += 1; else unguidedTimeouts += 1; }
                 if (isEligibleTask && !hasInfraError) {
                     const pairKey = `${baseApp}|||${guide}`;

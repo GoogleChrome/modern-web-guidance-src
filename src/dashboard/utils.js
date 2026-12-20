@@ -709,6 +709,8 @@ export function calculateChartData(results, optionsOrEligible = {}) {
 
 // Google Identity Services (OAuth) Integration
 const GOOGLE_CLIENT_ID = '169412140096-fk4rtf6iqk982d43385s1ilucrda91g2.apps.googleusercontent.com';
+/** The only place the access token is sent. */
+const TOKEN_URL_PREFIX = 'https://storage.googleapis.com/';
 /** @type {string | null} */
 let accessToken = typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function' ? localStorage.getItem('gcs_access_token') : null;
 
@@ -809,6 +811,7 @@ export function signOut() {
  * @returns {Promise<Response>}
  */
 export async function authenticatedFetch(url, options = {}) {
+    if (!String(url).startsWith(TOKEN_URL_PREFIX)) throw new Error('authenticatedFetch only reads from storage.googleapis.com');
     if (accessToken) {
         /** @type {Record<string, string>} */
         const headers = /** @type {any} */ (options.headers || {});

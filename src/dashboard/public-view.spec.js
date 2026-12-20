@@ -154,6 +154,25 @@ async function mockPrivateBucket(page, options = {}) {
   return authHeaders;
 }
 
+/** A host the dashboard has no reason to contact. Names under `.example` never resolve. */
+const OTHER_HOST = 'other-host.example';
+
+/**
+ * Answers every request to `OTHER_HOST` with a 404, so nothing leaves the test, and records it.
+ * Matches on the host alone: the page's own file lookups carry the job ID in their query string.
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<{ url: string, authorization: string }[]>} Filled in as requests are made.
+ */
+async function recordOtherHostRequests(page) {
+  /** @type {{ url: string, authorization: string }[]} */
+  const requests = [];
+  await page.context().route(url => url.hostname === OTHER_HOST, route => {
+    requests.push({ url: route.request().url(), authorization: route.request().headers()['authorization'] ?? '' });
+    return route.fulfill({ status: 404, body: 'not found' });
+  });
+  return requests;
+}
+
 /**
  * Records, in order, each request for a suite's `artifacts.json` or for a run's own patch or log file.
  * @param {import('@playwright/test').Page} page
@@ -703,5 +722,30 @@ test.describe('Signed-in view', () => {
     });
     await page.goto('/?source=remote');
     await expect.poll(() => urls.some(u => u.includes('suites.gen.json') && /[?&]t=\d+/.test(u))).toBe(true);
+  });
+});
+
+test.describe('Job ID in the URL', () => {
+  test('signed in, a testId that is a full URL is refused and nothing is sent to its host', async ({ page }) => {
+    await servePublicCopy(page, { token: 'googler-token' });
+    await mockPrivateBucket(page);
+    const otherHostRequests = await recordOtherHostRequests(page);
+
+    await page.goto(`/dashboard.html?source=remote&testId=${encodeURIComponent(`https://${OTHER_HOST}/job`)}`);
+    const banner = page.locator('.error-banner');
+    await expect(banner).toBeVisible();
+    expect(otherHostRequests).toEqual([]);
+    await expect(banner).toContainText('Invalid job ID');
+  });
+
+  test('on the dev server, a testId that starts with // is refused and nothing is sent to its host', async ({ page }) => {
+    await servePublicCopy(page);
+    const otherHostRequests = await recordOtherHostRequests(page);
+
+    await page.goto(`/dashboard.html?testId=${encodeURIComponent(`//${OTHER_HOST}/job`)}`);
+    const banner = page.locator('.error-banner');
+    await expect(banner).toBeVisible();
+    expect(otherHostRequests).toEqual([]);
+    await expect(banner).toContainText('Invalid job ID');
   });
 });

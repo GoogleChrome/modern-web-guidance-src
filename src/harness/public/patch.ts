@@ -10,6 +10,9 @@ import { createTwoFilesPatch, parsePatch } from 'diff';
 /** Patches larger than this are replaced with a placeholder. */
 export const MAX_PATCH_BYTES = 1024 * 1024;
 
+/** Legacy target files larger than this are not read. No source file is this big; a core dump is. */
+export const MAX_TARGET_BYTES = 50 * 1024 * 1024;
+
 /**
  * Files whose hunks are dropped: generated or vendored content that bloats
  * patches and never helps a reader, plus files that tend to hold secrets or
@@ -160,11 +163,13 @@ function stripPrefix(text: string | undefined, prefix: string): string | undefin
   return text !== undefined && text.startsWith(prefix) && text.length > prefix.length ? text.slice(prefix.length) : undefined;
 }
 
+/** The placeholder published in place of a patch or target file of `bytes` that is over its cap. */
+export function omittedPatch(bytes: number, droppedFiles: string[] = []): PreparedPatch {
+  const mb = (bytes / (1024 * 1024)).toFixed(1);
+  return { text: `# diff omitted: ${mb} MB exceeds the ${MAX_PATCH_BYTES / (1024 * 1024)} MB cap\n`, truncated: true, droppedFiles };
+}
+
 function capPatch(text: string, droppedFiles: string[]): PreparedPatch {
   const bytes = Buffer.byteLength(text, 'utf8');
-  if (bytes > MAX_PATCH_BYTES) {
-    const mb = (bytes / (1024 * 1024)).toFixed(1);
-    return { text: `# diff omitted: ${mb} MB exceeds the ${MAX_PATCH_BYTES / (1024 * 1024)} MB cap\n`, truncated: true, droppedFiles };
-  }
-  return { text, truncated: false, droppedFiles };
+  return bytes > MAX_PATCH_BYTES ? omittedPatch(bytes, droppedFiles) : { text, truncated: false, droppedFiles };
 }

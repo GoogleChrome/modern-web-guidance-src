@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { spawn, spawnSync } from 'child_process';
-import { Agents, defaultSuiteConfig, mergeSuiteConfig, type SuiteConfig } from './config.ts';
+import { AGENT_TIMEOUT_MINUTES, AGENT_TIMEOUT_MS, Agents, defaultSuiteConfig, mergeSuiteConfig, type SuiteConfig } from './config.ts';
 import { evaluateSuite } from './evaluate.ts';
 import { baseAppsDir, rootDir, suitesDir } from '../core/paths.ts';
 import { getTaskMap, resolveTaskGraderPath, ZERO_PASSRATE_PATCH_FILE, type TaskInfo } from '../core/guide-validation.ts';
@@ -505,7 +505,7 @@ while (attempts < maxAttempts) {
   // Assign the isolated HOME here so it is removed even if the timeout kills the agent
   // wrapper before its own cleanup runs.
   const isolatedHome = '/tmp/ghh-' + ${JSON.stringify(path.basename(agentScript).replace(/-agent\.ts$/, ''))} + '-' + randomUUID().slice(0, 8);
-  result = spawnSync(process.execPath, args, { stdio: 'inherit', cwd: ${JSON.stringify(process.cwd())}, timeout: 900000, env: { ...env, ${ISOLATED_HOME_ENV}: isolatedHome } });
+  result = spawnSync(process.execPath, args, { stdio: 'inherit', cwd: ${JSON.stringify(process.cwd())}, timeout: ${AGENT_TIMEOUT_MS}, env: { ...env, ${ISOLATED_HOME_ENV}: isolatedHome } });
   try {
     fs.rmSync(isolatedHome, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   } catch (cleanupErr) {
@@ -551,9 +551,9 @@ if (result.status === 0) {
   const timedOut = result.error?.code === 'ETIMEDOUT';
   fs.writeFileSync(failureFile, JSON.stringify({
     agentName: path.basename(${JSON.stringify(agentScript)}),
-    exitCode: timedOut ? 'TIMEOUT (15m)' : result.status,
+    exitCode: timedOut ? 'TIMEOUT (${AGENT_TIMEOUT_MINUTES}m)' : result.status,
     stderr: timedOut
-      ? 'Agent timed out after 15 minutes'
+      ? 'Agent timed out after ${AGENT_TIMEOUT_MINUTES} minutes'
       : 'Agent execution failed unexpectedly during setup or wrapper invocation',
     stdout: ''
   }, null, 2));

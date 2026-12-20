@@ -201,15 +201,27 @@ function isDemoAsset(src) {
 
 /**
  * Copies dashboard static files, generated manifests, and guide demos into out/dashboard-pages/ for deployment.
+ * @param {string} [stageDir]
+ * @param {string} [manifestsDir]
  */
 export function stagePages(stageDir = path.join(outDir, 'dashboard-pages'), manifestsDir = defaultOutputDir) {
     fs.rmSync(stageDir, { recursive: true, force: true });
     fs.mkdirSync(stageDir, { recursive: true });
 
-    // Copy static files from dashboardDir (.html, .js, .css, .svg, .png, etc.). A stray public-evals/
-    // build copy must never be staged: the real one is published separately from out/.
+    // Copy static files from dashboardDir (.html, .js, .css, .svg, .png, etc.). Stray public-evals/
+    // or legacy-scan/data.json files must never be staged: they are published separately to gh-pages.
     for (const rel of fs.readdirSync(dashboardDir, { recursive: true, encoding: 'utf8' })) {
-        if (rel.endsWith('.test.ts') || rel.endsWith('.spec.js') || path.basename(rel).startsWith('.') || rel.startsWith('mock-results') || rel.startsWith('public-evals/')) continue;
+        if (
+            rel.endsWith('.test.ts') ||
+            rel.endsWith('.spec.js') ||
+            path.basename(rel).startsWith('.') ||
+            rel.startsWith('mock-results') ||
+            rel.startsWith('public-evals/') ||
+            rel === 'legacy-scan/data.json' ||
+            rel === path.join('legacy-scan', 'data.json') ||
+            rel.startsWith('legacy-scan/fixtures') ||
+            rel.startsWith(path.join('legacy-scan', 'fixtures'))
+        ) continue;
         const ext = path.extname(rel);
         if (STATIC_WEB_EXTS.has(ext)) {
             const dest = path.join(stageDir, rel);

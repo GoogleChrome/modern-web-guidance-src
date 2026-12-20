@@ -6,6 +6,7 @@ web-feature-ids:
   - html-setters
   - html-streaming-setters
   - html-processing-instructions
+  - sanitizer
   
 ---
 
@@ -129,21 +130,18 @@ The browser provides a suite of 24 methods (6 actions, each with 4 variations) t
 
 #### Example: Streaming a Fetch Response
 
-You can pipe fetch responses directly into the DOM without manual chunk handling.
+You can pipe `fetch()` responses directly into a target element without manual chunk handling.
 
 ```javascript
-const main = document.querySelector('main');
-const response = await fetch('/api/partial-update');
-
 // Pipe the stream directly into the element
 await response.body
   .pipeThrough(new TextDecoderStream())
-  .pipeTo(main.streamHTMLUnsafe({ runScripts: true }));
+  .pipeTo(target.streamHTML());
 
 // Or use the `textStream()` convenience method which streams directly without needing the intermediate `TextDecoderStream()` step
 await response
   .textStream()
-  .pipeTo(main.streamHTMLUnsafe({ runScripts: true }))
+  .pipeTo(target.streamHTML())
 ```
 
 ## Use Case Reference Matrix
@@ -169,3 +167,7 @@ await response
 You can use polyfills like `template-for-polyfill` and `html-setters-polyfill` to emulate the API surface for non-supporting browsers.
 
 Browsers without `html-processing-instructions` support parse `<?marker>`, `<?start>`, and `<?end>` as comments. `template-for-polyfill` still recognizes these comments as markers, so keep the same processing instruction syntax for all browsers. Do not rewrite the markers as HTML comments or elements for non-supporting browsers.
+
+The `html-setters-polyfill` does not sanitize in browsers that don't support the Sanitizer API. 
+
+{{ FEATURE_FALLBACKS("sanitizer") }}

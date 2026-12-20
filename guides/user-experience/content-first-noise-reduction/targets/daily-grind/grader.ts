@@ -126,13 +126,17 @@ test.describe('content-first-noise-reduction Target Grader', () => {
     );
 
     const hasCardDetails = docs.some((d) =>
-      Boolean(d.document.querySelector('.card details > summary, main details > summary'))
+      Boolean(d.document.querySelector('.card details > summary, .grid details > summary'))
     );
-    const hasFooterDetails = docs.some((d) =>
-      Boolean(d.document.querySelector('footer details > summary'))
+    const hasSiteInfoDetails = docs.some((d) =>
+      Array.from(d.document.querySelectorAll('details')).some(
+        (el: any) =>
+          !el.closest('.card, .grid') &&
+          Array.from(el.children).some((c: any) => c.tagName?.toLowerCase() === 'summary')
+      )
     );
 
-    expect(allDetails.length >= 2 && hasCardDetails && hasFooterDetails).toBe(true);
+    expect(allDetails.length >= 2 && hasCardDetails && hasSiteInfoDetails).toBe(true);
   });
 
   test('Expectation 9: All <details> elements start closed on page load and have non-empty <summary> labels', () => {

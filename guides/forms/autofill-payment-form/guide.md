@@ -28,7 +28,7 @@ These enable built-in browser functionality, improve accessibility, and add mean
 
 ### Use the `<label>` element to label form fields for data entry
 
-To label an `<input>`, `<select>`, or `<textarea>`, use a `<label>`. Associate a label with an input by giving the label's `for` attribute the same value as the input's `id`.
+Associate each `<label>` with its `<input>`, `<select>`, or `<textarea>` using `for` matching the control's unique `id` (not `name`). Keep a stable, semantic `name` on autofilled controls when `id` is generated (for example, via `useId()`).
 
 ### Make the most of HTML attributes
 
@@ -42,7 +42,7 @@ Always use `type="email"` for email addresses and `type="tel"` for phone numbers
 <input type="tel" id="phone" name="phone" autocomplete="tel">
 ```
 
-Every `<input>`, `<select>`, and `<textarea>` element SHOULD have an appropriate `autocomplete` attribute, to improve accessibility and help users avoid re-entering data.
+Every personal, billing, and payment card field SHOULD use a standard HTML `autocomplete` token (not invented values like `card-number`, `expiry`, or `cvv`, empty `""`, or `off`).
 
 ### Make buttons helpful
 

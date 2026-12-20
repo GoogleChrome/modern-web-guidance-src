@@ -1,6 +1,6 @@
 # The DevTools Times
 
-This project is a sample news application built with Astro, designed to serve as a testing ground for new features in Chrome DevTools.
+This project is a sample news web application built with Astro.
 
 
 ```sh

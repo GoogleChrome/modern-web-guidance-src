@@ -8,9 +8,9 @@ import {
 } from '../../../../../src/grading/test-fixture.ts';
 import {
   SyntaxKind,
+  Node,
   type JsxOpeningElement,
   type JsxSelfClosingElement,
-  type JsxAttribute,
 } from 'ts-morph';
 import { CSSStyleRule } from 'cssomnom';
 
@@ -22,35 +22,85 @@ function getTagName(node: JsxTagNode): string {
   return node.getTagNameNode().getText();
 }
 
-function getJsxAttributeMap(node: JsxTagNode): Map<string, JsxAttribute> {
-  const map = new Map<string, JsxAttribute>();
+function resolveNode(node: Node, visited = new Set<Node>()): Node {
+  let curr = node;
+  while (true) {
+    while (
+      Node.isParenthesizedExpression(curr) ||
+      Node.isAsExpression(curr) ||
+      Node.isSatisfiesExpression(curr) ||
+      Node.isTypeAssertion(curr) ||
+      Node.isNonNullExpression(curr)
+    ) {
+      curr = curr.getExpression();
+    }
+    if (!Node.isIdentifier(curr) || visited.has(curr)) return curr;
+    visited.add(curr);
+    const symInit = curr.getSymbol()?.getDeclarations().find(Node.isVariableDeclaration)?.getInitializer();
+    const name = curr.getText();
+    const init =
+      symInit ??
+      curr
+        .getSourceFile()
+        .getDescendantsOfKind(SyntaxKind.VariableDeclaration)
+        .find((d) => d.getName() === name && d.getInitializer())
+        ?.getInitializer();
+    if (init && !visited.has(init)) {
+      curr = init;
+      continue;
+    }
+    return curr;
+  }
+}
+
+function exprToString(expr: Node): string {
+  const curr = resolveNode(expr);
+  if (curr.isKind(SyntaxKind.StringLiteral) || curr.isKind(SyntaxKind.NoSubstitutionTemplateLiteral)) {
+    return curr.getLiteralValue();
+  }
+  if (curr.isKind(SyntaxKind.NullKeyword) || curr.isKind(SyntaxKind.UndefinedKeyword)) {
+    return '';
+  }
+  return curr.getText().trim();
+}
+
+function collectSpreadAttrs(expr: Node, map: Map<string, string>, visited = new Set<Node>()): void {
+  const curr = resolveNode(expr);
+  if (visited.has(curr) || !Node.isObjectLiteralExpression(curr)) return;
+  visited.add(curr);
+  for (const prop of curr.getProperties()) {
+    if (Node.isPropertyAssignment(prop)) {
+      const key = prop.getName().replace(/^['"`]|['"`]$/g, '').toLowerCase();
+      const init = prop.getInitializer();
+      map.set(key, init ? exprToString(init) : '');
+    } else if (Node.isShorthandPropertyAssignment(prop)) {
+      map.set(prop.getName().toLowerCase(), exprToString(prop.getNameNode()));
+    } else if (Node.isSpreadAssignment(prop)) {
+      collectSpreadAttrs(prop.getExpression(), map, visited);
+    }
+  }
+}
+
+function getJsxAttributeMap(node: JsxTagNode): Map<string, string> {
+  const map = new Map<string, string>();
   for (const prop of node.getAttributes()) {
     if (prop.isKind(SyntaxKind.JsxAttribute)) {
-      map.set(prop.getNameNode().getText().toLowerCase(), prop);
+      const init = prop.getInitializer();
+      let val = '';
+      if (init?.isKind(SyntaxKind.StringLiteral)) {
+        val = init.getLiteralValue();
+      } else if (init?.isKind(SyntaxKind.JsxExpression)) {
+        const expr = init.getExpression();
+        val = expr ? exprToString(expr) : '';
+      } else if (init) {
+        val = init.getText().trim();
+      }
+      map.set(prop.getNameNode().getText().toLowerCase(), val);
+    } else if (prop.isKind(SyntaxKind.JsxSpreadAttribute)) {
+      collectSpreadAttrs(prop.getExpression(), map);
     }
   }
   return map;
-}
-
-function getJsxAttrStringValue(attr: JsxAttribute | undefined): string | null {
-  if (!attr) return null;
-  const init = attr.getInitializer();
-  if (!init) return '';
-  if (init.isKind(SyntaxKind.StringLiteral)) {
-    return init.getLiteralValue();
-  }
-  if (init.isKind(SyntaxKind.JsxExpression)) {
-    const expr = init.getExpression();
-    if (!expr) return '';
-    if (
-      expr.isKind(SyntaxKind.StringLiteral) ||
-      expr.isKind(SyntaxKind.NoSubstitutionTemplateLiteral)
-    ) {
-      return expr.getLiteralValue();
-    }
-    return expr.getText().trim();
-  }
-  return init.getText().trim();
 }
 
 function getAllJsxTags(project: ReturnType<typeof getJsProject>): JsxTagNode[] {
@@ -70,8 +120,8 @@ test.describe('agentic-forms Target Grader', () => {
 
     const validJsxForms = jsxForms.filter((form) => {
       const attrs = getJsxAttributeMap(form);
-      const toolName = getJsxAttrStringValue(attrs.get('toolname'));
-      const toolDesc = getJsxAttrStringValue(attrs.get('tooldescription'));
+      const toolName = attrs.get('toolname');
+      const toolDesc = attrs.get('tooldescription');
       return Boolean(toolName && toolName.trim().length > 0 && toolDesc && toolDesc.trim().length > 0);
     });
 
@@ -128,7 +178,7 @@ test.describe('agentic-forms Target Grader', () => {
       for (const tag of sfTags) {
         if (getTagName(tag) === 'label') {
           const attrs = getJsxAttributeMap(tag);
-          const forVal = getJsxAttrStringValue(attrs.get('htmlfor') ?? attrs.get('for'));
+          const forVal = attrs.get('htmlfor') ?? attrs.get('for');
           if (forVal) labelForIds.add(forVal);
         }
       }
@@ -140,10 +190,10 @@ test.describe('agentic-forms Target Grader', () => {
       for (const input of inputs) {
         checkedInputCount++;
         const attrs = getJsxAttributeMap(input);
-        const paramDesc = getJsxAttrStringValue(attrs.get('toolparamdescription'));
+        const paramDesc = attrs.get('toolparamdescription');
         const hasParamDesc = Boolean(paramDesc && paramDesc.trim().length > 0);
 
-        const idVal = getJsxAttrStringValue(attrs.get('id'));
+        const idVal = attrs.get('id');
         const hasAssociatedLabelByFor = Boolean(idVal && labelForIds.has(idVal));
 
         const hasWrappingLabel = input
@@ -159,7 +209,7 @@ test.describe('agentic-forms Target Grader', () => {
           const opening = anc.getOpeningElement();
           if (opening.getTagNameNode().getText() !== 'fieldset') return false;
           const fsAttrs = getJsxAttributeMap(opening);
-          const fsDesc = getJsxAttrStringValue(fsAttrs.get('toolparamdescription'));
+          const fsDesc = fsAttrs.get('toolparamdescription');
           return Boolean(fsDesc && fsDesc.trim().length > 0);
         });
 
@@ -270,8 +320,8 @@ test.describe('agentic-forms Target Grader', () => {
       .filter((tag) => getTagName(tag) === 'form')
       .filter((form) => {
         const attrs = getJsxAttributeMap(form);
-        const toolName = getJsxAttrStringValue(attrs.get('toolname'));
-        const toolDesc = getJsxAttrStringValue(attrs.get('tooldescription'));
+        const toolName = attrs.get('toolname');
+        const toolDesc = attrs.get('tooldescription');
         return Boolean(toolName && toolName.trim().length > 0 && toolDesc && toolDesc.trim().length > 0);
       });
 
@@ -289,8 +339,7 @@ test.describe('agentic-forms Target Grader', () => {
       validJsxForms.filter((form) => {
         const attrs = getJsxAttributeMap(form);
         if (!attrs.has('toolautosubmit')) return true;
-        const val = getJsxAttrStringValue(attrs.get('toolautosubmit'));
-        return val === null || val.trim().toLowerCase() === 'false';
+        return (attrs.get('toolautosubmit') ?? '').trim().toLowerCase() === 'false';
       }).length +
       validHtmlForms.filter((form: any) => {
         if (!form.hasAttribute('toolautosubmit')) return true;

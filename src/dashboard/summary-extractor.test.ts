@@ -229,6 +229,36 @@ test('extractJobSummary counts distinct base-app tasks and excludes infra errors
     assert.strictEqual(summary.efficiencyStats.runtime.unguidedTimeouts, 1);
     assert.strictEqual(summary.efficiencyStats.runtime.guidedTimeouts, 0);
 });
+test('extractJobSummary counts timeouts from early-failure messages without flagging slow completed trials', () => {
+    const summary = extractJobSummary('job-timeout-detection', {
+        results: {
+            'daily-grind - popover - guided': [
+                {
+                    ...mockTrial(2, 2),
+                    runtime: { agentRuntime: 1800000, graderRuntime: 5000 }, // 30m completed run: not a timeout
+                },
+                {
+                    runNumber: 2,
+                    runtime: { agentRuntime: 60000, graderRuntime: 5000 },
+                    results: [{ id: 'c1', passed: false, message: 'Locator timeout of 5000ms exceeded' }], // grader timeout, not infra failure
+                },
+                {
+                    runNumber: 3,
+                    runtime: { agentRuntime: 1200000, graderRuntime: 0 },
+                    results: [{ id: 'ef-crash', passed: false, message: 'Generation failed: exited with code 1', isEarlyFailure: true }], // slow non-timeout infra failure
+                },
+            ],
+            'daily-grind - popover - unguided': [{
+                runNumber: 1,
+                runtime: { agentRuntime: 1500000, graderRuntime: 0 },
+                results: [{ id: 'ef-1', passed: false, message: 'Generation failed: exited with TIMEOUT (25m)', isEarlyFailure: true }],
+            }],
+        },
+    } as never);
+    assert.ok(summary);
+    assert.strictEqual(summary.efficiencyStats.runtime.guidedTimeouts, 0);
+    assert.strictEqual(summary.efficiencyStats.runtime.unguidedTimeouts, 1);
+});
 test('extractJobSummary emits Spotlight slices only for featured guides, aligned by check id', () => {
     const trial = (checks: Array<[string, boolean]>, extra: Record<string, unknown> = {}) => ({
         runNumber: 1,

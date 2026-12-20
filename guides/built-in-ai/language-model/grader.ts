@@ -641,6 +641,13 @@ test('18. The element that receives streamed output has aria-busy="true" while t
         })();
         return gated;
       };
+      if (typeof session.clone === 'function') {
+        const origClone = session.clone.bind(session);
+        session.clone = async (...args: any[]) => {
+          const cloned = await origClone(...args);
+          return wrapSession(cloned);
+        };
+      }
       return session;
     };
     window.LanguageModel.create = async (options: any) => {

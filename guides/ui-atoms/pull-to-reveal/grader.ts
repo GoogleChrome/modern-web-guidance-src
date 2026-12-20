@@ -226,6 +226,40 @@ test.describe('Pull-to-Reveal Grader', () => {
     const candidates: Array<{ index: number; accessibleName: string; preferred: boolean }> = [];
     for (let i = 0; i < buttonCount; i++) {
       const info = await visibleButtons.nth(i).evaluate((btn) => {
+        const snapPoints = Array.from(document.querySelectorAll('*')).filter((el) => {
+          const style = window.getComputedStyle(el);
+          return style.scrollSnapAlign === 'start' || style.scrollSnapAlign.startsWith('start ');
+        });
+        const hiddenEl = snapPoints[0] as HTMLElement | undefined;
+        const target = snapPoints[1] as HTMLElement | undefined;
+        let container: HTMLElement | null = target?.parentElement ?? null;
+        while (container) {
+          const style = window.getComputedStyle(container);
+          if (style.overflowY === 'auto' || style.overflowY === 'scroll') break;
+          container = container.parentElement;
+        }
+        if (!container) {
+          container = (document.scrollingElement || document.documentElement) as HTMLElement;
+        }
+        const isRoot = container === document.documentElement || container === document.scrollingElement;
+        const cRect = isRoot
+          ? { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth }
+          : container.getBoundingClientRect();
+        const rect = btn.getBoundingClientRect();
+        const inViewport =
+          rect.width > 0 &&
+          rect.height > 0 &&
+          rect.bottom > 0 &&
+          rect.top < window.innerHeight &&
+          rect.right > 0 &&
+          rect.left < window.innerWidth;
+        const inContainer =
+          !container.contains(btn) ||
+          (rect.bottom > cRect.top &&
+            rect.top < cRect.bottom &&
+            rect.right > cRect.left &&
+            rect.left < cRect.right);
+        const insideHiddenEl = Boolean(hiddenEl && hiddenEl.contains(btn));
         const ariaLabel = (btn.getAttribute('aria-label') || '').trim();
         const labelledBy = (btn.getAttribute('aria-labelledby') || '').trim().split(/\s+/).filter(Boolean)
           .map((id) => document.getElementById(id)?.textContent?.trim() || '').join(' ').trim();
@@ -233,12 +267,16 @@ test.describe('Pull-to-Reveal Grader', () => {
         const accessibleName = ariaLabel || labelledBy || text;
         const hint = `${btn.id} ${btn.className} ${accessibleName}`;
         return {
+          eligible: inViewport && inContainer && !insideHiddenEl,
           accessibleName,
           preferred: /search|reveal|pull|show|filter|refresh|top/i.test(hint),
         };
       });
-      candidates.push({ index: i, ...info });
+      if (info.eligible) {
+        candidates.push({ index: i, accessibleName: info.accessibleName, preferred: info.preferred });
+      }
     }
+    expect(candidates.length).toBeGreaterThan(0);
     candidates.sort((a, b) => Number(b.preferred) - Number(a.preferred));
 
     let revealedByNamedButton = false;

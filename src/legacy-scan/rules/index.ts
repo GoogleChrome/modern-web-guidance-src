@@ -25,7 +25,7 @@ import icons from './icons.ts';
 import imeSafeEnterSubmit from './ime-safe-enter-submit.ts';
 import improveNextPageLoadPerformance from './improve-next-page-load-performance.ts';
 import improveTextLayoutAndLegibility from './improve-text-layout-and-legibility.ts';
-import interestTriggeredTooltips from './interest-triggered-tooltips.ts';
+import tooltip from './tooltip.ts';
 import js from './js.ts';
 import progress from './progress.ts';
 import sanitizeUntrustedHtml from './sanitize-untrusted-html.ts';
@@ -65,7 +65,7 @@ export const RULE_MODULES: readonly (readonly ScanRule[])[] = [
   imeSafeEnterSubmit,
   improveNextPageLoadPerformance,
   improveTextLayoutAndLegibility,
-  interestTriggeredTooltips,
+  tooltip,
   js,
   progress,
   sanitizeUntrustedHtml,
