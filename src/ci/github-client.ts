@@ -180,6 +180,9 @@ export function parseIssueTimelineEvents(events: readonly CompactTimelineEvent[]
 }
 
 export interface IssueSnapshot {
+  title?: string;
+  author?: string;
+  authorIsBot?: boolean;
   body: string;
   labels: string[];
   assignees: string[];
@@ -202,15 +205,21 @@ export const githubApi = {
   getIssueSnapshot(issueNumber: number): IssueSnapshot {
     const raw = child_process.execFileSync(
       'gh',
-      ['issue', 'view', String(issueNumber), '--json', 'body,labels,assignees'],
+      ['issue', 'view', String(issueNumber), '--json', 'title,author,body,labels,assignees'],
       { encoding: 'utf8' }
     );
     const data: {
+      title?: string | null;
+      author?: RawAuthor | null;
       body?: string | null;
       labels?: Array<{ name?: string }>;
       assignees?: Array<{ login?: string }>;
     } = JSON.parse(raw);
+    const author = data.author?.login ?? '';
     return {
+      title: (data.title ?? '').trim(),
+      author,
+      authorIsBot: isBotLogin(author, data.author?.is_bot),
       body: (data.body ?? '').trim(),
       labels: (data.labels || []).map(l => l.name ?? '').filter(Boolean),
       assignees: (data.assignees || []).map(a => a.login ?? '').filter(Boolean)
