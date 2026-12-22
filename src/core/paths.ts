@@ -16,6 +16,7 @@ import path from 'path';
 export const rootDir = path.resolve(import.meta.dirname, '../..');
 
 export const guidesDir = path.join(rootDir, 'guides');
+export const e2eTasksDir = path.join(rootDir, 'e2e-tasks');
 export const featuresDir = path.join(rootDir, 'features');
 export const baseAppsDir = path.join(rootDir, 'src/harness/base-apps');
 export const outDir = path.join(rootDir, 'out');

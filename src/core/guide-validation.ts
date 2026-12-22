@@ -4,12 +4,12 @@ import matter from '@11ty/gray-matter';
 import { marked } from 'marked';
 
 import { validateMacros, stripComments, maskComments } from './macros.ts';
-import { validateFeature, resolveFeatureId, getBaselineTargetsForGrader, type BaselineTarget } from './baseline.ts';
+import { validateFeature, resolveFeatureId, getBaselineTargetsForGrader, BASELINE_TARGETS, type BaselineTarget } from './baseline.ts';
 import { isKnownCategory, CATEGORIES } from './categories.ts';
 import { buildHeadingMap } from './headings.ts';
 import { features } from 'web-features';
 import { stripTmpPrefix } from './feature-parser.ts';
-import { rootDir, guidesDir } from './paths.ts';
+import { rootDir, guidesDir, e2eTasksDir } from './paths.ts';
 import { config } from './skills-config.ts';
 import { Agents } from '../harness/config.ts';
 import {
@@ -598,6 +598,8 @@ export interface TaskInfo {
   prompt: string;
   guideDir: string;
   baselineTarget?: BaselineTarget;
+  expectedGuides?: string[];
+  origin?: string;
 }
 
 export function resolveTaskGraderPath(taskInfo: Pick<TaskInfo, 'guideDir' | 'baseApp'>, taskName: string): string {
@@ -701,6 +703,71 @@ export function getTaskMap(): Map<string, TaskInfo> {
     }
   }
   return taskMap;
+}
+
+/**
+ * Builds a map of multi-guide E2E tasks discovered under `e2e-tasks/<task-id>/task.md`.
+ * Keys follow `${taskId}/${baseApp}` so they reuse the existing suite directory layout
+ * (`<runNumber>/<taskId>/<baseApp>/<guided|unguided>`) and `resolveTaskGraderPath`.
+ */
+export function getE2ETaskMap(dir: string = e2eTasksDir): Map<string, TaskInfo> {
+  const taskMap = new Map<string, TaskInfo>();
+  if (!fs.existsSync(dir)) return taskMap;
+
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
+    const taskDir = path.join(dir, entry.name);
+    const taskPath = path.join(taskDir, TASK_FILE);
+    const rawContent = readFileSafe(taskPath);
+    if (!rawContent) continue;
+
+    const { data, content } = matter(rawContent);
+    const rawId = typeof data?.id === 'string' && data.id.trim() ? data.id.trim() : entry.name;
+    if (rawId !== entry.name) {
+      throw new Error(`E2E task ${taskPath} has id "${rawId}" which does not match directory "${entry.name}".`);
+    }
+    const baseApp = typeof data?.base_app === 'string' && data.base_app.trim() ? data.base_app.trim() : '';
+    if (!baseApp) {
+      throw new Error(`E2E task ${taskPath} is missing required frontmatter field "base_app".`);
+    }
+
+    const prompt = content.trim();
+    if (!prompt) {
+      throw new Error(`E2E task ${taskPath} has an empty prompt body.`);
+    }
+
+    const expectedGuides = Array.isArray(data?.expected_guides)
+      ? data.expected_guides.filter((g: unknown): g is string => typeof g === 'string' && g.trim().length > 0).map((g: string) => g.trim())
+      : [];
+    const rawTarget = typeof data?.baseline_target === 'string' ? data.baseline_target.trim() : 'widely';
+    if (!(BASELINE_TARGETS as readonly string[]).includes(rawTarget)) {
+      throw new Error(`E2E task ${taskPath} has invalid baseline_target "${rawTarget}".`);
+    }
+
+    const info: TaskInfo = {
+      baseApp,
+      prompt,
+      guideDir: taskDir,
+      baselineTarget: rawTarget as BaselineTarget,
+      expectedGuides,
+      ...(typeof data?.origin === 'string' && data.origin.trim() ? { origin: data.origin.trim() } : {}),
+    };
+
+    taskMap.set(`${rawId}/${baseApp}`, info);
+  }
+
+  return taskMap;
+}
+
+/**
+ * Returns a combined task map covering both per-guide tasks (`guides/`) and E2E tasks (`e2e-tasks/`).
+ */
+export function getAllTaskMap(): Map<string, TaskInfo> {
+  const combined = getTaskMap();
+  for (const [key, info] of getE2ETaskMap()) {
+    combined.set(key, info);
+  }
+  return combined;
 }
 
 /**

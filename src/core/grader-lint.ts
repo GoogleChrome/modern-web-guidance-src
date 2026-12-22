@@ -37,7 +37,8 @@ export function isGen2Grader(filePath: string): boolean {
   const normalized = filePath.replace(/\\/g, '/');
   if (path.posix.basename(normalized) !== GRADER_FILE) return false;
   const targetDir = path.posix.dirname(normalized);
-  return path.posix.basename(path.posix.dirname(targetDir)) === TARGETS_DIR;
+  const parentName = path.posix.basename(path.posix.dirname(targetDir));
+  return parentName === TARGETS_DIR || parentName === 'e2e-tasks';
 }
 
 function isVacuousBoolean(node: TsMorphNode): boolean {
@@ -535,19 +536,23 @@ export function checkGraderFile(
 }
 
 export function findGraderFiles(repoRootDir: string = rootDir): string[] {
-  const targetGuidesDir = path.join(repoRootDir, 'guides');
-  let entries: fs.Dirent[];
-  try {
-    entries = fs.readdirSync(targetGuidesDir, { withFileTypes: true, recursive: true });
-  } catch (err: unknown) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return [];
-    throw err;
+  const files: string[] = [];
+  for (const dirName of ['guides', 'e2e-tasks']) {
+    const searchDir = path.join(repoRootDir, dirName);
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(searchDir, { withFileTypes: true, recursive: true });
+    } catch (err: unknown) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') continue;
+      throw err;
+    }
+    for (const entry of entries) {
+      if (entry.isFile() && entry.name === GRADER_FILE) {
+        files.push(path.join(entry.parentPath, entry.name));
+      }
+    }
   }
-
-  return entries
-    .filter(entry => entry.isFile() && entry.name === GRADER_FILE)
-    .map(entry => path.join(entry.parentPath, entry.name))
-    .sort();
+  return files.sort();
 }
 
 export function checkAllGraders(options?: { repoRoot?: string; project?: Project }): Map<string, GraderLintViolation[]> {
