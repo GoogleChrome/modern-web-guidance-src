@@ -1,6 +1,7 @@
 import {
   test,
   expect,
+  expectNever,
   getTargetFiles,
   getCssStyleSheet,
   getJsProject,
@@ -84,6 +85,8 @@ test.describe('<guide-name> Target Grader', () => {
   // --- BROWSER ASSERTIONS (RUNTIME BEHAVIOR) ---
   // Prefer Playwright browser assertions for layout, computed styles, interaction, and state changes.
   // Locate elements through base-app markup, hooks that task.md names, or platform semantics (element types, ARIA roles, standard attributes); never invented routes, custom REST endpoints/payloads, or IDs/classes that exist only in the golden patches.
+  // Poll to end state (`expect(locator)`, `expect.poll()`, `waitForFunction()`, or `expectNever`); never use fixed `waitForTimeout` waits.
+  // Pair any `MUST NOT` check with a positive presence check so an unimplemented baseline fails; mock browser APIs faithfully (e.g. `toJSON()`).
   // Keep this `test.describe('Browser tests', ...)` section whenever any expectation is observable at runtime; omit it only for purely static/API-only tasks with no runtime-observable behavior.
   
   test.describe('Browser tests', () => {
@@ -112,6 +115,13 @@ test.describe('<guide-name> Target Grader', () => {
     // test('Example browser test containing interaction and state check', async ({ page }) => {
     //   await page.getByRole('button', { name: 'Open' }).click();
     //   await expect(page.locator('#item-details')).toBeVisible();
+    // });
+
+    // EXAMPLE 4: Observation window for "never happens" / "remains in state" claims (never use waitForTimeout)
+    // test('Example browser test observing a state remains unchanged', async ({ page }) => {
+    //   await page.getByRole('button', { name: 'Open' }).click();
+    //   await expect(page.locator('#item-details')).toBeVisible();
+    //   await expectNever(page, () => document.getElementById('item-details')?.hidden === true, { forMs: 300 });
     // });
   });
 });
