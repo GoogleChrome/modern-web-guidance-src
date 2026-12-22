@@ -31,54 +31,56 @@ test.describe(`persistent-toast-notifications Expectations: ${demoName}`, () => 
     });
   });
 
-  test(`1. Toasts must appear on top of all other page content`, async ({ page }) => {
+  test('Toasts appear on top of all other page content', async ({ page }) => {
     await page.locator('.toast-trigger').first().evaluate((btn: HTMLElement) => btn.click());
     
-    const toast = page.locator('.toast').first();
+    const toast = page.locator('.toast:visible').first();
     await toast.waitFor({ state: 'visible' });
 
-    // Give time for any entry animations to finish
-    await page.waitForTimeout(500);
-
-    const isTopLayer = await toast.evaluate((el) => el.matches(':popover-open'));
-    expect(isTopLayer).toBe(true);
+    await expect.poll(async () => toast.evaluate((el) => el.matches(':popover-open'))).toBe(true);
   });
 
-  test(`2. Clicking on the DOM content outside of the popover must not dismiss the toast notification.`, async ({ page }) => {
+  test('Clicking on DOM content outside of the popover does not dismiss the toast notification', async ({ page }) => {
     await page.locator('.toast-trigger').first().evaluate((btn: HTMLElement) => btn.click());
-    const toast = page.locator('.toast').first();
+    const toast = page.locator('.toast:visible').first();
     await toast.waitFor({ state: 'visible' });
 
     await page.mouse.click(0, 0);
-    await page.waitForTimeout(300);
-
     await expect(toast).toBeVisible();
   });
 
-  test(`3. Multiple toasts must be able to be open at the same time without closing one another.`, async ({ page }) => {
-    await page.locator('.toast-trigger').first().evaluate((btn: HTMLElement) => btn.click());
-    await page.waitForTimeout(100);
-    await page.locator('.toast-trigger').first().evaluate((btn: HTMLElement) => btn.click());
-    await page.waitForTimeout(100);
+  test('Multiple toasts can be open at the same time without closing one another', async ({ page }) => {
+    await expect(page.locator('.toast:visible')).toHaveCount(0);
+
+    const triggers = page.locator('.toast-trigger');
+    const triggerCount = await triggers.count();
+    expect(triggerCount).toBeGreaterThan(0);
+
+    await triggers.nth(0).evaluate((btn: HTMLElement) => btn.click());
+    const secondTrigger = triggerCount > 1 ? triggers.nth(1) : triggers.nth(0);
+    await secondTrigger.evaluate((btn: HTMLElement) => btn.click());
     
-    const toasts = page.locator('.toast');
-    await expect(toasts).toHaveCount(2);
-    await expect(toasts.nth(0)).toBeVisible();
-    await expect(toasts.nth(1)).toBeVisible();
+    const visibleToasts = page.locator('.toast:visible');
+    await expect.poll(async () => visibleToasts.count()).toBeGreaterThanOrEqual(2);
     
-    // Also check that it's popover=manual
-    const hasManual = await toasts.nth(0).evaluate((el) => el.getAttribute('popover') === 'manual');
-    expect(hasManual).toBe(true);
+    // Also check that open toasts use popover=manual and are open in the Top Layer
+    const allManual = await visibleToasts.evaluateAll((els) =>
+      els.length >= 2 &&
+      els.every((el) => el.getAttribute('popover') === 'manual' && el.matches(':popover-open'))
+    );
+    expect(allManual).toBe(true);
   });
 
-  test(`4. The toast must correctly remove itself from the Top Layer once dismissed.`, async ({ page }) => {
+  test('The toast correctly removes itself from the Top Layer once dismissed', async ({ page }) => {
     await page.locator('.toast-trigger').first().evaluate((btn: HTMLElement) => btn.click());
-    const toast = page.locator('.toast').first();
+    const toast = page.locator('.toast:visible').first();
     await toast.waitFor({ state: 'visible' });
+    await expect.poll(async () => toast.evaluate((el) => el.matches(':popover-open'))).toBe(true);
 
     const closeBtn = toast.locator('button, .toast-close').first();
     await closeBtn.evaluate((btn: HTMLElement) => btn.click()).catch(() => {});
 
-    await expect(toast).toBeHidden({ timeout: 4000 });
+    await expect(page.locator('.toast:visible')).toHaveCount(0, { timeout: 4000 });
+    await expect(page.locator('.toast:popover-open')).toHaveCount(0, { timeout: 4000 });
   });
 });

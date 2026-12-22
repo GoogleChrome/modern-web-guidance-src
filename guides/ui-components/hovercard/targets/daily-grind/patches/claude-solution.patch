@@ -1,0 +1,403 @@
+diff --git a/index.html b/index.html
+index 66c9173..8e7a585 100644
+--- a/index.html
++++ b/index.html
+@@ -152,6 +152,162 @@
+       text-decoration: none;
+       font-size: 0.85rem;
+     }
++    /* ---------- Drink hovercards ---------- */
++    .hovercard-trigger {
++      /* Polyfill reads these custom properties; native browsers read the real ones. */
++      --interest-delay-start: 0.4s;
++      interest-delay-start: var(--interest-delay-start);
++      --interest-delay-end: 0.3s;
++      interest-delay-end: var(--interest-delay-end);
++    }
++
++    /* Once one hovercard is open, open neighbouring ones immediately. */
++    .grid:has(> .card > .hovercard-trigger:is(:interest-source, .interest-source)) .hovercard-trigger {
++      --interest-delay-start: 0s;
++    }
++
++    .hovercard-trigger:is(:interest-source, .interest-source) {
++      background: #3e2723;
++    }
++
++    /* Explicit anchor names: the anchor positioning polyfill does not support
++       the implicit anchor created by interestfor. */
++    #details-maple-oat-latte { anchor-name: --trigger-maple-oat-latte; }
++    #details-dark-roast-espresso { anchor-name: --trigger-dark-roast-espresso; }
++    #details-cold-brew { anchor-name: --trigger-cold-brew; }
++    #preview-maple-oat-latte { position-anchor: --trigger-maple-oat-latte; }
++    #preview-dark-roast-espresso { position-anchor: --trigger-dark-roast-espresso; }
++    #preview-cold-brew { position-anchor: --trigger-cold-brew; }
++
++    /* Hide popovers until the popover polyfill has loaded. */
++    @supports not selector(:popover-open) {
++      [popover]:not(.\:popover-open) {
++        display: none;
++      }
++    }
++
++    [popover].hovercard {
++      /* Anchor positioning via anchor() insets (polyfill-compatible). */
++      inset: auto;
++      top: anchor(bottom);
++      left: anchor(left);
++      margin: 0;
++      margin-block-start: 8px;
++      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
++
++      width: min(300px, calc(100vw - 16px));
++      padding: 16px;
++      border: 1px solid var(--secondary);
++      border-radius: 10px;
++      background: white;
++      color: var(--text);
++      box-shadow: 0 10px 30px rgba(62, 39, 35, 0.25);
++      text-align: start;
++      font-size: 0.9rem;
++
++      opacity: 0;
++      transform-origin: top;
++    }
++
++    [popover].hovercard:is(:popover-open, .\:popover-open) {
++      display: block;
++      opacity: 1;
++      transform: translateY(0) scale(1);
++    }
++
++    @starting-style {
++      [popover].hovercard:is(:popover-open, .\:popover-open) {
++        opacity: 0;
++        transform: translateY(-10px) scale(0.95);
++      }
++    }
++
++    @media (prefers-reduced-motion: no-preference) {
++      [popover].hovercard {
++        transition:
++          opacity,
++          transform,
++          display,
++          overlay;
++        transition-duration: 0.3s;
++        /* Separate after transition so the shorthand doesn't reset it or fail in older browsers */
++        transition-behavior: allow-discrete;
++      }
++    }
++
++    .hovercard-header {
++      display: flex;
++      justify-content: space-between;
++      align-items: baseline;
++      gap: 12px;
++      margin-bottom: 4px;
++    }
++
++    .hovercard h4 {
++      font-size: 1.1rem;
++      color: var(--primary);
++    }
++
++    .hovercard-price {
++      font-weight: bold;
++      color: var(--primary);
++      white-space: nowrap;
++    }
++
++    .hovercard-category {
++      display: inline-block;
++      font-size: 0.7rem;
++      text-transform: uppercase;
++      letter-spacing: 1px;
++      background: var(--accent);
++      color: var(--text);
++      padding: 1px 8px;
++      border-radius: 999px;
++      margin-bottom: 8px;
++    }
++
++    .hovercard-summary {
++      margin-bottom: 12px;
++    }
++
++    .hovercard-facts {
++      display: grid;
++      grid-template-columns: repeat(3, 1fr);
++      gap: 8px;
++      margin-bottom: 12px;
++      text-align: center;
++    }
++
++    .hovercard-facts div {
++      background: var(--light);
++      border-radius: 6px;
++      padding: 6px 4px;
++    }
++
++    .hovercard-facts dt {
++      font-size: 0.7rem;
++      text-transform: uppercase;
++      letter-spacing: 0.5px;
++      color: #6d4c41;
++    }
++
++    .hovercard-facts dd {
++      font-weight: bold;
++    }
++
++    .hovercard-notes {
++      display: flex;
++      flex-wrap: wrap;
++      gap: 6px;
++      list-style: none;
++    }
++
++    .hovercard-notes li {
++      font-size: 0.75rem;
++      border: 1px solid var(--secondary);
++      border-radius: 999px;
++      padding: 1px 8px;
++    }
+   </style>
+ </head>
+ 
+@@ -181,17 +337,101 @@
+         <div class="card">
+           <h3>Maple Oat Latte</h3>
+           <p>Creamy oat milk with a hint of Vermont maple syrup.</p>
+-          <a href="/menu/seasonal" class="btn">View Details</a>
++          <a href="/menu/seasonal" class="btn hovercard-trigger" id="details-maple-oat-latte" interestfor="preview-maple-oat-latte">View Details</a>
++          <div id="preview-maple-oat-latte" popover="hint" class="hovercard">
++            <div class="hovercard-header">
++              <h4>Maple Oat Latte</h4>
++              <span class="hovercard-price">$5.75</span>
++            </div>
++            <span class="hovercard-category">Seasonal · Fall</span>
++            <p class="hovercard-summary">Double-shot espresso with steamed oat milk and pure Vermont maple syrup, finished with a dusting of cinnamon.</p>
++            <dl class="hovercard-facts">
++              <div>
++                <dt>Sizes</dt>
++                <dd>12 / 16 oz</dd>
++              </div>
++              <div>
++                <dt>Caffeine</dt>
++                <dd>150 mg</dd>
++              </div>
++              <div>
++                <dt>Calories</dt>
++                <dd>210</dd>
++              </div>
++            </dl>
++            <ul class="hovercard-notes" aria-label="Tasting notes">
++              <li>Maple</li>
++              <li>Toasted oat</li>
++              <li>Cinnamon</li>
++              <li>Hot or iced</li>
++            </ul>
++          </div>
+         </div>
+         <div class="card">
+           <h3>Dark Roast Espresso</h3>
+           <p>Bold, smokey, and perfect for a morning boost.</p>
+-          <a href="/menu/espresso" class="btn">View Details</a>
++          <a href="/menu/espresso" class="btn hovercard-trigger" id="details-dark-roast-espresso" interestfor="preview-dark-roast-espresso">View Details</a>
++          <div id="preview-dark-roast-espresso" popover="hint" class="hovercard">
++            <div class="hovercard-header">
++              <h4>Dark Roast Espresso</h4>
++              <span class="hovercard-price">$3.25</span>
++            </div>
++            <span class="hovercard-category">Espresso Bar</span>
++            <p class="hovercard-summary">A bold double shot pulled from our house dark roast, with a thick crema and a lingering smoky finish.</p>
++            <dl class="hovercard-facts">
++              <div>
++                <dt>Size</dt>
++                <dd>2 oz</dd>
++              </div>
++              <div>
++                <dt>Caffeine</dt>
++                <dd>130 mg</dd>
++              </div>
++              <div>
++                <dt>Calories</dt>
++                <dd>5</dd>
++              </div>
++            </dl>
++            <ul class="hovercard-notes" aria-label="Tasting notes">
++              <li>Smoky</li>
++              <li>Dark chocolate</li>
++              <li>Molasses</li>
++              <li>Full body</li>
++            </ul>
++          </div>
+         </div>
+         <div class="card">
+           <h3>Cold Brew</h3>
+           <p>Steeped for 18 hours for maximum smoothness.</p>
+-          <a href="/menu/cold-brew" class="btn">View Details</a>
++          <a href="/menu/cold-brew" class="btn hovercard-trigger" id="details-cold-brew" interestfor="preview-cold-brew">View Details</a>
++          <div id="preview-cold-brew" popover="hint" class="hovercard">
++            <div class="hovercard-header">
++              <h4>Cold Brew</h4>
++              <span class="hovercard-price">$4.50</span>
++            </div>
++            <span class="hovercard-category">Cold Coffee</span>
++            <p class="hovercard-summary">Coarse-ground beans steeped for 18 hours in cold filtered water for a naturally sweet, low-acid cup served over ice.</p>
++            <dl class="hovercard-facts">
++              <div>
++                <dt>Sizes</dt>
++                <dd>16 / 24 oz</dd>
++              </div>
++              <div>
++                <dt>Caffeine</dt>
++                <dd>200 mg</dd>
++              </div>
++              <div>
++                <dt>Calories</dt>
++                <dd>5</dd>
++              </div>
++            </dl>
++            <ul class="hovercard-notes" aria-label="Tasting notes">
++              <li>Smooth</li>
++              <li>Cocoa</li>
++              <li>Low acidity</li>
++              <li>Served iced</li>
++            </ul>
++          </div>
+         </div>
+       </div>
+     </section>
+@@ -207,6 +447,130 @@
+     <p>&copy; 2026 The Daily Grind Coffee Co. All rights reserved.</p>
+   </footer>
+ 
++  <script type="module">
++    // ---- ARIA wiring for interest-triggered hints --------------------------
++    // Runs in every browser, after the DOM is parsed (module scripts are
++    // deferred) and BEFORE the interestfor polyfill is loaded.
++    const normalize = (text) => (text ?? "").replace(/\s+/g, " ").trim();
++
++    /** Text content of a node, including image alt text. */
++    const textWithAlt = (node) => {
++      if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
++      if (node.nodeType !== Node.ELEMENT_NODE) return "";
++      const el = /** @type {Element} */ (node);
++      if (el.localName === "img") return ` ${el.getAttribute("alt") ?? ""} `;
++      let out = "";
++      for (const child of el.childNodes) out += textWithAlt(child);
++      return out;
++    };
++
++    /** Approximate accessible name of a trigger. */
++    const accessibleName = (el) => {
++      const labelledBy = el.getAttribute("aria-labelledby");
++      if (labelledBy) {
++        const text = labelledBy
++          .split(/\s+/)
++          .map((id) => document.getElementById(id))
++          .filter(Boolean)
++          .map((ref) => textWithAlt(ref))
++          .join(" ");
++        if (normalize(text)) return normalize(text);
++      }
++      const label = normalize(el.getAttribute("aria-label"));
++      if (label) return label;
++      const content = normalize(textWithAlt(el));
++      if (content) return content;
++      return normalize(el.getAttribute("title"));
++    };
++
++    const isPopoverOpen = (popover) => {
++      if (popover.classList.contains(":popover-open")) return true;
++      try {
++        return popover.matches(":popover-open");
++      } catch {
++        return false;
++      }
++    };
++
++    /** Triggers whose aria-expanded state this script owns. */
++    const ownedTriggers = new WeakSet();
++
++    function wireInterestHints(root = document) {
++      for (const trigger of root.querySelectorAll("[interestfor]")) {
++        const hintId = trigger.getAttribute("interestfor");
++        if (!hintId) continue;
++        const hint = document.getElementById(hintId);
++        if (!hint || hint.getAttribute("popover") !== "hint") continue;
++
++        const name = accessibleName(trigger);
++        const hintText = normalize(textWithAlt(hint));
++        if (name === hintText) continue;
++
++        if (!hint.hasAttribute("role")) hint.setAttribute("role", "tooltip");
++
++        if (!name) {
++          if (!trigger.hasAttribute("aria-labelledby")) {
++            trigger.setAttribute("aria-labelledby", hintId);
++          }
++          continue;
++        }
++
++        const opensOnActivation =
++          trigger.getAttribute("popovertarget") === hintId ||
++          trigger.getAttribute("commandfor") === hintId;
++
++        if (opensOnActivation) {
++          if (!trigger.hasAttribute("aria-expanded")) {
++            trigger.setAttribute("aria-expanded", String(isPopoverOpen(hint)));
++            ownedTriggers.add(trigger);
++          }
++        } else if (!trigger.hasAttribute("aria-describedby")) {
++          trigger.setAttribute("aria-describedby", hintId);
++        }
++      }
++    }
++
++    // `toggle` does not bubble: listen in the capture phase.
++    document.addEventListener(
++      "toggle",
++      (event) => {
++        const popover = event.target;
++        if (!(popover instanceof Element) || !popover.id) return;
++        const open =
++          "newState" in event ? event.newState === "open" : isPopoverOpen(popover);
++        for (const trigger of document.querySelectorAll("[interestfor]")) {
++          if (
++            trigger.getAttribute("interestfor") === popover.id &&
++            ownedTriggers.has(trigger)
++          ) {
++            trigger.setAttribute("aria-expanded", String(open));
++          }
++        }
++      },
++      true,
++    );
++
++    wireInterestHints();
++    // Exposed so content inserted later can be wired too.
++    window.wireInterestHints = wireInterestHints;
++
++    // ---- Conditional polyfills ---------------------------------------------
++    // Popover API (needed before the interestfor polyfill can show hints).
++    if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
++      await import("https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js");
++    }
++
++    // Interest invokers.
++    if (!("interestForElement" in HTMLButtonElement.prototype)) {
++      await import("https://unpkg.com/interestfor@latest");
++    }
++
++    // CSS anchor positioning.
++    if (!CSS.supports("anchor-name: --a")) {
++      import("https://unpkg.com/@oddbird/css-anchor-positioning");
++    }
++  </script>
++
+ </body>
+ 
+ </html>

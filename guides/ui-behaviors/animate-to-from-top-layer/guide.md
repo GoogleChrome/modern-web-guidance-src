@@ -18,7 +18,7 @@ Elements that render in the "top layer" (like `<dialog>`, elements with the `pop
 
 ### 1. Enable Discrete Transitions
 
-To animate the `display` property, you must set `transition-behavior: allow-discrete`. This allows the element to remain visible during its exit transition. If using transition shorthands, be sure to place the `transition-behavior: allow-discrete` afterwards to prevent the shorthand from negating it.
+To animate the `display` property, you must set `transition-behavior: allow-discrete`. This allows the element to remain visible during its exit transition. If using the `transition` shorthand, place `transition-behavior: allow-discrete` afterward so the shorthand does not reset it.
 
 ### 2. The `overlay` Property
 
@@ -39,12 +39,19 @@ The `::backdrop` pseudo-element can be animated similarly by applying transition
 dialog[open],
 [popover]:popover-open {
   opacity: 1;
-  transform: scale(1);
 
   /* 2. Define the starting state for entry (must come after open state) */
   @starting-style {
     opacity: 0;
-    transform: scale(0.9);
+  }
+
+  /* Scale only for users who haven't asked for reduced motion (see 5) */
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(1);
+
+    @starting-style {
+      transform: scale(0.9);
+    }
   }
 }
 
@@ -52,25 +59,28 @@ dialog[open],
 dialog,
 [popover] {
   opacity: 0;
-  transform: scale(0.9);
 
   /* MANDATORY: transition display and overlay for top-layer elements */
   transition-property: opacity, transform, display, overlay;
   transition-duration: 0.3s;
   transition-timing-function: ease-out;
-  /* Applies to discrete properties like display and overlay */
-  transition-behavior: allow-discrete; /* Note: be sure to write this after the shorthand */
+  /* Separate after transition so a shorthand doesn't reset it or fail in older browsers */
+  transition-behavior: allow-discrete;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(0.9);
+  }
 }
 
 /* 4. Animate the backdrop */
 dialog::backdrop,
 [popover]::backdrop {
   background-color: rgba(0, 0, 0, 0);
-  /* The transition shorthand can also be used with allow-discrete */
-  transition:
-    display 0.3s allow-discrete,
-    overlay 0.3s allow-discrete,
-    background-color 0.3s ease-out;
+  transition-property: background-color, display, overlay;
+  transition-duration: 0.3s;
+  transition-timing-function: ease-out;
+  /* Separate after transition so a shorthand doesn't reset it or fail in older browsers */
+  transition-behavior: allow-discrete;
 }
 
 dialog[open]::backdrop,
@@ -82,20 +92,12 @@ dialog[open]::backdrop,
   }
 }
 
-/* 5. Respect user preference for reduced motion */
+/* 5. Respect user preference for reduced motion: the scale above only applies
+   with no-preference, so this only shortens the fade */
 @media (prefers-reduced-motion: reduce) {
   dialog,
   [popover] {
-    /* Disable movement and shorten duration for a simple fade */
-    transform: none;
     transition-duration: 0.1s;
-  }
-
-  @starting-style {
-    dialog[open],
-    [popover]:popover-open {
-      transform: none;
-    }
   }
 }
 ```
@@ -103,33 +105,85 @@ dialog[open]::backdrop,
 ## Constraints & Accessibility
 
 - **MANDATORY**: Include `overlay` in your `transition` list for any element moving into or out of the top layer.
-- **MANDATORY**: Use `allow-discrete` for the `display` property transition.
-- **MANDATORY**: Respect user preferences for reduced motion using `prefers-reduced-motion` by simplifying transitions (e.g., removing transforms and shortening duration).
+- **MANDATORY**: Use `transition-behavior: allow-discrete` when transitioning `display` and `overlay`.
+- **DO NOT**: Use `allow-discrete` in the `transition` shorthand — it will make older browsers ignore the entire `transition` declaration. Except in use cases where that is desirable, use a separate `transition-behavior: allow-discrete` declaration.
+- **MANDATORY**: Respect user preferences for reduced motion by applying transforms only inside `@media (prefers-reduced-motion: no-preference)` and shortening the transition duration inside `@media (prefers-reduced-motion: reduce)`, so users who prefer reduced motion get a short fade.
 - **DO**: Place the `@starting-style` block inside or after the "open" state selector to ensure proper cascading.
 - **DO NOT**: Use `@starting-style` for exit animations; exit animations are defined by the transition to the base (closed) state.
 
 ## Fallback strategies
 
-### Top-layer animation features
-
 {{ BASELINE_STATUS("starting-style") }}
-{{ BASELINE_STATUS("transition-behavior") }}
 {{ BASELINE_STATUS("overlay") }}
 
-For browsers that do not support these features, top-layer elements will appear and disappear instantly. To provide animations in older browsers, you must use JavaScript to coordinate classes and wait for `transitionend` events or use the Web Animations API.
+{{ FEATURE_FALLBACKS("transition-behavior") }}
 
-```javascript
-// Feature detection for top-layer animations
-const supportsTopLayerAnimation =
-  window.CSS &&
-  CSS.supports('transition-behavior', 'allow-discrete') &&
-  CSS.supports('overlay', 'auto');
+### Top-layer exit fallback
 
-if (!supportsTopLayerAnimation) {
-  // Manual JS fallback for entry/exit animations:
-  // 1. Add an `.is-opening` class for entry.
-  // 2. On close, add an `.is-closing` class, wait for the `transitionend` event, then call .close() or hide the popover.
+Entry animations work in pure CSS across all browsers that support `@starting-style`—no `.is-opening` class is needed because entry transitions do not depend on `overlay` or discrete `display` transitions.
+
+Exit animations require both `overlay` and discrete `display` transition support. When either is unsupported (such as in Firefox and Safari), wrap the open-state selectors in `:is()` and append `:where(:not([data-closing]))` (nesting `&::backdrop` and `@starting-style`) so setting `data-closing` triggers the exit transition while the element remains in the top layer, then wait for `getAnimations()` to settle before calling `.close()` or `.hidePopover()`:
+
+```css
+:is(dialog[open], [popover]:popover-open):where(:not([data-closing])) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(1);
+
+    @starting-style {
+      transform: scale(0.9);
+    }
+  }
+
+  &::backdrop {
+    background-color: rgb(0 0 0 / 0.5);
+
+    @starting-style {
+      background-color: transparent;
+    }
+  }
 }
 ```
+
+```javascript
+// Evaluate lazily: canTransitionDisplay() needs document.body, so a top-level
+// const would be permanently false if this script runs in <head>.
+function supportsTopLayerExit() {
+  return window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay();
+}
+
+async function closeTopLayer(element) {
+  if (!supportsTopLayerExit()) {
+    element.setAttribute('data-closing', '');
+    const animations = element.getAnimations({ subtree: true });
+    if (animations.length > 0) {
+      await Promise.race([
+        Promise.allSettled(animations.map((a) => a.finished)),
+        new Promise((r) => setTimeout(r, 2000)),
+      ]);
+    }
+    if (!element.hasAttribute('data-closing')) return;
+    element.removeAttribute('data-closing');
+  }
+
+  element.close();
+  // Or for popover:
+  // element.hidePopover();
+}
+
+// Route native close requests (Esc, closedby light dismiss) through the same
+// helper so they animate too, instead of closing instantly.
+dialog.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeTopLayer(dialog);
+});
+```
+
+Popover light dismiss and `popovertarget` toggles cannot be intercepted (`beforetoggle` is only cancelable when opening), so in browsers that need the fallback those exits are instant. Provide an explicit close control that calls `closeTopLayer()` if the exit animation matters.
 
 {{ FEATURE_FALLBACKS("popover") }}

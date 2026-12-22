@@ -1,0 +1,1011 @@
+diff --git a/index.html b/index.html
+index 5db718e..9ae71ff 100644
+--- a/index.html
++++ b/index.html
+@@ -33,10 +33,12 @@
+     nav {
+       background: var(--primary);
+       color: white;
+-      padding: 1rem 5%;
++      padding: 0.75rem 5%;
+       display: flex;
++      flex-wrap: wrap;
+       justify-content: space-between;
+       align-items: center;
++      gap: 0.75rem 1.5rem;
+       position: sticky;
+       top: 0;
+       z-index: 1000;
+@@ -48,23 +50,72 @@
+       letter-spacing: 1px;
+     }
+ 
+-    nav ul {
+-      display: flex;
+-      list-style: none;
++    /* Application Menu Bar */
++    [role="menubar"] {
++      display: inline-flex;
++      align-items: stretch;
++      gap: 0;
++      background: rgba(255, 255, 255, 0.08);
++      border-radius: 6px;
++    }
++
++    [role="menubar"] > button {
++      appearance: none;
++      background: transparent;
++      border: none;
++      margin: 0;
++      padding: 0.55rem 1.15rem;
++      color: white;
++      font: inherit;
++      font-size: 0.95rem;
++      font-weight: 500;
++      cursor: pointer;
++      display: inline-flex;
++      align-items: center;
++      gap: 0.35rem;
++      transition: background-color 0.15s ease, color 0.15s ease;
++    }
++
++    [role="menubar"] > button:first-of-type {
++      border-top-left-radius: 6px;
++      border-bottom-left-radius: 6px;
++    }
++
++    [role="menubar"] > button:last-of-type {
++      border-top-right-radius: 6px;
++      border-bottom-right-radius: 6px;
+     }
+ 
+-    nav ul li {
+-      margin-left: 20px;
++    [role="menubar"] > button:hover {
++      background: rgba(255, 255, 255, 0.14);
++      color: var(--accent-on-dark);
++    }
++
++    [role="menubar"] > button[aria-expanded="true"] {
++      background: var(--accent-on-dark);
++      color: var(--text);
++    }
++
++    [role="menubar"] > button:focus-visible {
++      outline: 2px solid var(--accent-on-dark);
++      outline-offset: -2px;
++    }
++
++    .nav-actions {
++      display: flex;
++      list-style: none;
++      align-items: center;
++      gap: 20px;
+     }
+ 
+-    nav a {
++    .nav-actions a {
+       color: white;
+       text-decoration: none;
+       font-size: 0.9rem;
+       transition: color 0.3s;
+     }
+ 
+-    nav a:hover {
++    .nav-actions a:hover {
+       color: var(--accent-on-dark);
+     }
+ 
+@@ -74,6 +125,234 @@
+       border-radius: 4px;
+     }
+ 
++    /* Popup Menus */
++    [popover]:is(:popover-open, .\:popover-open) {
++      display: block;
++    }
++
++    @supports not selector(:popover-open) {
++      [popover]:not(.\:popover-open) {
++        display: none;
++      }
++    }
++
++    .menu-popover,
++    [popover]:has(> [focusgroup~="menu"]) {
++      background: #ffffff;
++      color: var(--text);
++      border: 1px solid var(--secondary);
++      border-radius: 8px;
++      box-shadow: 0 10px 28px rgba(62, 39, 35, 0.22);
++      padding: 0.35rem;
++      min-inline-size: 13.5rem;
++      max-inline-size: calc(100vw - 1rem);
++      inset: auto;
++      margin: 0;
++    }
++
++    @supports (position-area: block-end) {
++      /* Top-level menus sit below their trigger, flipping when they would overflow. */
++      [role="menubar"] > .menu-popover,
++      [role="menubar"] > [popover]:has(> [focusgroup~="menu"]) {
++        position-area: block-end span-inline-end;
++        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
++      }
++
++      /* A popover directly inside a menu is a submenu: beside its parent item, flipping when it would overflow. */
++      [focusgroup~="menu"] > .menu-popover,
++      [focusgroup~="menu"] > [popover] {
++        position-area: inline-end span-block-end;
++        position-try-fallbacks: flip-inline, flip-block, --below;
++      }
++    }
++
++    /* Last resort for narrow viewports: directly below the trigger, indented, so the submenu never covers its trigger. */
++    @position-try --below {
++      position-area: block-end span-inline-end;
++      margin-inline-start: 1rem;
++      min-inline-size: 0;
++      max-inline-size: calc(100% - 1rem);
++    }
++
++    @supports not (position-area: block-end) {
++      .menu-popover,
++      [popover]:has(> [focusgroup~="menu"]) {
++        position: fixed;
++        inset: auto;
++        margin: 0;
++      }
++    }
++
++    [focusgroup~="menu"] > .menu-popover,
++    [focusgroup~="menu"] > [popover] {
++      overflow: visible;
++    }
++
++    [focusgroup~="menu"] > [popover][data-bridge]::before {
++      content: "";
++      position: absolute;
++      inset: -100vh -100vw;
++      --bridge-slack: 5px;
++      --bridge-side: sign(var(--pointer-x));
++      --bridge-edge: calc(50% + var(--bridge-side) * (50% - 100vw));
++      --bridge-apex: calc(100vw + var(--pointer-x) + var(--bridge-side) * var(--bridge-slack));
++      clip-path: polygon(
++        var(--bridge-apex) calc(100vh + var(--pointer-y) - var(--bridge-slack)),
++        var(--bridge-edge) 100vh,
++        var(--bridge-edge) calc(100% - 100vh),
++        var(--bridge-apex) calc(100vh + var(--pointer-y) + var(--bridge-slack))
++      );
++    }
++
++    @supports not (width: calc(sign(1px) * 1px)) {
++      [data-bridge]::before {
++        --bridge-edge: clamp(100vw, 50% + var(--pointer-x) * 1e6, 100% - 100vw);
++        --bridge-apex: calc(100vw + var(--pointer-x) + clamp(-1 * var(--bridge-slack), var(--pointer-x) * 1e6, var(--bridge-slack)));
++      }
++    }
++
++    @media (prefers-reduced-motion: no-preference) {
++      .menu-popover,
++      [popover]:has(> [focusgroup~="menu"]) {
++        opacity: 0;
++        transition: opacity, display, overlay;
++        transition-duration: 0.15s;
++        transition-behavior: allow-discrete;
++      }
++
++      @supports selector(:popover-open) {
++        .menu-popover,
++        [popover]:has(> [focusgroup~="menu"]) {
++          translate: 0 -0.25rem;
++          transition: opacity, translate, display, overlay;
++          transition-duration: 0.15s;
++          transition-behavior: allow-discrete;
++        }
++      }
++
++      .menu-popover:is(:popover-open, .\:popover-open),
++      [popover]:has(> [focusgroup~="menu"]):popover-open {
++        opacity: 1;
++        transition-duration: 0.1s;
++      }
++
++      @supports selector(:popover-open) {
++        .menu-popover:popover-open,
++        [popover]:has(> [focusgroup~="menu"]):popover-open {
++          translate: 0 0;
++          @starting-style {
++            opacity: 0;
++            translate: 0 -0.25rem;
++          }
++        }
++      }
++
++      /* Switching between open menubar menus is instant, as in native menubars. */
++      [role="menubar"]:has(> [popover]:popover-open) > [popover] {
++        transition: none;
++      }
++    }
++
++    /* Menu Items & Alignment */
++    [focusgroup~="menu"] {
++      --menu-icon-size: 1.25rem;
++      display: flex;
++      flex-direction: column;
++      gap: 2px;
++    }
++
++    [focusgroup~="menu"] > [role="group"] {
++      display: flex;
++      flex-direction: column;
++      gap: 2px;
++    }
++
++    [focusgroup~="menu"] > button,
++    [focusgroup~="menu"] > a,
++    [focusgroup~="menu"] > [role="group"] > button,
++    [focusgroup~="menu"] > [role="group"] > a {
++      appearance: none;
++      background: transparent;
++      border: none;
++      border-radius: 5px;
++      padding: 0.45rem 0.65rem;
++      color: var(--text);
++      font: inherit;
++      font-size: 0.9rem;
++      text-decoration: none;
++      text-align: start;
++      cursor: pointer;
++      display: flex;
++      align-items: center;
++      gap: 0.5rem;
++      inline-size: 100%;
++    }
++
++    [focusgroup~="menu"] button::before,
++    [focusgroup~="menu"] a::before {
++      content: "";
++      flex: none;
++      inline-size: var(--menu-icon-size);
++      text-align: center;
++      font-weight: 700;
++    }
++
++    [focusgroup~="menu"] button[aria-checked="true"]::before {
++      content: "✓";
++      color: var(--primary);
++    }
++
++    [focusgroup~="menu"] .hint {
++      margin-inline-start: auto;
++      padding-inline-start: 1rem;
++      color: #8d6e63;
++      font-size: 0.85em;
++    }
++
++    [focusgroup~="menu"] > button:hover,
++    [focusgroup~="menu"] > a:hover,
++    [focusgroup~="menu"] > [role="group"] > button:hover,
++    [focusgroup~="menu"] > [role="group"] > a:hover,
++    [focusgroup~="menu"] > button[aria-expanded="true"] {
++      background: #efebe9;
++      color: var(--primary);
++    }
++
++    [focusgroup~="menu"] > button:focus,
++    [focusgroup~="menu"] > a:focus,
++    [focusgroup~="menu"] > [role="group"] > button:focus,
++    [focusgroup~="menu"] > [role="group"] > a:focus {
++      outline: none;
++      background: #efebe9;
++    }
++
++    [focusgroup~="menu"] > button:focus-visible,
++    [focusgroup~="menu"] > a:focus-visible,
++    [focusgroup~="menu"] > [role="group"] > button:focus-visible,
++    [focusgroup~="menu"] > [role="group"] > a:focus-visible {
++      outline: 2px solid var(--primary);
++      outline-offset: -2px;
++      background: #efebe9;
++    }
++
++    [focusgroup~="menu"] hr {
++      border: none;
++      border-top: 1px solid var(--secondary);
++      margin: 0.25rem 0.4rem;
++    }
++
++    .sr-only {
++      position: absolute;
++      width: 1px;
++      height: 1px;
++      padding: 0;
++      margin: -1px;
++      overflow: hidden;
++      clip: rect(0, 0, 0, 0);
++      white-space: nowrap;
++      border: 0;
++    }
++
+     /* Hero Section */
+     .hero {
+       height: 60vh;
+@@ -161,15 +440,114 @@
+ 
+   <nav>
+     <div class="logo">THE DAILY GRIND</div>
+-    <ul>
+-      <li><a href="/menu">Menu</a></li>
+-      <li><a href="/locations">Locations</a></li>
+-      <li><a href="/rewards">Rewards</a></li>
++
++    <div role="menubar" aria-label="Main menu">
++      <button id="menu-trigger" type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false"
++        commandfor="menu-popover" command="toggle-popover" tabindex="0">Menu</button>
++      <div id="menu-popover" class="menu-popover" popover="auto">
++        <div focusgroup="menu nomemory" aria-labelledby="menu-trigger">
++          <a href="/menu/seasonal">Seasonal Favorites</a>
++          <button id="drinks-trigger" type="button" aria-haspopup="menu" aria-expanded="false"
++            commandfor="drinks-submenu" command="toggle-popover">
++            Drinks <span class="hint" aria-hidden="true">›</span>
++          </button>
++          <div id="drinks-submenu" class="menu-popover" popover="auto">
++            <div focusgroup="menu nomemory" aria-labelledby="drinks-trigger">
++              <a href="/menu/espresso">Dark Roast Espresso</a>
++              <a href="/menu/cold-brew">Cold Brew</a>
++              <a href="/menu/pour-over">Single-Origin Pour Over</a>
++              <hr>
++              <button id="milk-trigger" type="button" aria-haspopup="menu" aria-expanded="false"
++                commandfor="milk-submenu" command="toggle-popover">
++                Default Milk <span class="hint" aria-hidden="true">›</span>
++              </button>
++              <div id="milk-submenu" class="menu-popover" popover="auto">
++                <div focusgroup="menu nomemory" aria-labelledby="milk-trigger">
++                  <div role="group" aria-label="Default milk preference">
++                    <button type="button" role="menuitemradio" aria-checked="true">Oat Milk</button>
++                    <button type="button" role="menuitemradio" aria-checked="false">Whole Milk</button>
++                    <button type="button" role="menuitemradio" aria-checked="false">Almond Milk</button>
++                  </div>
++                </div>
++              </div>
++            </div>
++          </div>
++          <a href="/menu/pastries">Bakery &amp; Pastries</a>
++          <hr>
++          <div role="group" aria-label="Cup size preference">
++            <button type="button" role="menuitemradio" aria-checked="false">Small (12 oz)</button>
++            <button type="button" role="menuitemradio" aria-checked="true">Medium (16 oz)</button>
++            <button type="button" role="menuitemradio" aria-checked="false">Large (20 oz)</button>
++          </div>
++          <hr>
++          <button type="button" role="menuitemcheckbox" aria-checked="false">Decaf Only</button>
++          <button type="button" role="menuitemcheckbox" aria-checked="true">Show Nutrition Info</button>
++          <hr>
++          <a href="/order-online">Order Online <span class="hint" aria-hidden="true">↗</span></a>
++        </div>
++      </div>
++
++      <button id="locations-trigger" type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false"
++        commandfor="locations-popover" command="toggle-popover" tabindex="-1">Locations</button>
++      <div id="locations-popover" class="menu-popover" popover="auto">
++        <div focusgroup="menu nomemory" aria-labelledby="locations-trigger">
++          <button type="button" data-action="locate">Use Current Location</button>
++          <a href="/locations">All Roasteries &amp; Cafés</a>
++          <hr>
++          <button id="nearby-trigger" type="button" aria-haspopup="menu" aria-expanded="false"
++            commandfor="nearby-submenu" command="toggle-popover">
++            Nearby Cafés <span class="hint" aria-hidden="true">›</span>
++          </button>
++          <div id="nearby-submenu" class="menu-popover" popover="auto">
++            <div focusgroup="menu nomemory" aria-labelledby="nearby-trigger">
++              <a href="/locations/downtown">Downtown Roastery</a>
++              <a href="/locations/riverfront">Riverfront Patio</a>
++              <a href="/locations/arts-district">Arts District Bar</a>
++              <hr>
++              <button type="button" data-action="set-home-cafe">Set Downtown as Home Café</button>
++            </div>
++          </div>
++          <hr>
++          <button type="button" role="menuitemcheckbox" aria-checked="true">Open Now Only</button>
++          <button type="button" role="menuitemcheckbox" aria-checked="false">Drive-Thru Available</button>
++          <button type="button" role="menuitemcheckbox" aria-checked="false">Outdoor Seating</button>
++        </div>
++      </div>
++
++      <button id="rewards-trigger" type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false"
++        commandfor="rewards-popover" command="toggle-popover" tabindex="-1">Rewards</button>
++      <div id="rewards-popover" class="menu-popover" popover="auto">
++        <div focusgroup="menu nomemory" aria-labelledby="rewards-trigger">
++          <a href="/rewards">Rewards Overview</a>
++          <a href="/rewards/offers">Member Offers</a>
++          <hr>
++          <button id="redeem-trigger" type="button" aria-haspopup="menu" aria-expanded="false"
++            commandfor="redeem-submenu" command="toggle-popover">
++            Redeem Stars <span class="hint" aria-hidden="true">›</span>
++          </button>
++          <div id="redeem-submenu" class="menu-popover" popover="auto">
++            <div focusgroup="menu nomemory" aria-labelledby="redeem-trigger">
++              <button type="button" data-action="redeem-drip">Free Drip Coffee <span class="hint" aria-hidden="true">50 ★</span></button>
++              <button type="button" data-action="redeem-latte">Handcrafted Latte <span class="hint" aria-hidden="true">150 ★</span></button>
++              <button type="button" data-action="redeem-beans">Whole Bean Bag <span class="hint" aria-hidden="true">400 ★</span></button>
++            </div>
++          </div>
++          <hr>
++          <button type="button" data-action="scan-card">Show Scan &amp; Pay Code</button>
++          <button type="button" role="menuitemcheckbox" aria-checked="true">Auto-Reload Card</button>
++          <a href="/rewards/history">Points History</a>
++        </div>
++      </div>
++    </div>
++
++    <ul class="nav-actions">
+       <li><a href="/account">My Account</a></li>
+       <li><a href="/logout" class="logout-link">Logout</a></li>
+     </ul>
+   </nav>
+ 
++  <div id="menu-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
++
+   <header class="hero">
+     <h1>Wake Up Your Senses</h1>
+     <p>Ethically sourced, locally roasted, delivered to your cup.</p>
+@@ -209,6 +587,558 @@
+     <p>&copy; 2026 The Daily Grind Coffee Co. All rights reserved.</p>
+   </footer>
+ 
++  <script type="module">
++    // MANDATORY: Feature detect 'popover' on HTMLElement.prototype.
++    if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
++      await import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js');
++    }
++
++    const menubar = document.querySelector('[role="menubar"]');
++    const statusEl = document.getElementById('menu-status');
++    const rootTriggers = [...menubar.querySelectorAll(':scope > [commandfor]')];
++    const allTriggers = [...menubar.querySelectorAll('[commandfor]')];
++    const allMenus = [...menubar.querySelectorAll('[popover]')];
++
++    const menuFor = trigger => document.getElementById(trigger?.getAttribute('commandfor') ?? '');
++    const triggerFor = menu => menubar.querySelector(`[commandfor="${CSS.escape(menu.id)}"]`);
++    const isRootTrigger = trigger => Boolean(trigger && trigger.parentElement === menubar && trigger.hasAttribute('commandfor'));
++    const isSubmenuTrigger = trigger => Boolean(trigger && trigger.hasAttribute('commandfor') && trigger.closest('[focusgroup~="menu"]'));
++
++    let supportsPopoverPseudo = false;
++    try {
++      supportsPopoverPseudo = CSS.supports('selector(:popover-open)');
++    } catch {}
++
++    function isOpen(menu) {
++      if (!menu) return false;
++      return supportsPopoverPseudo
++        ? menu.matches(':popover-open')
++        : menu.classList.contains(':popover-open');
++    }
++
++    function openPopover(menu, source) {
++      if (!menu || isOpen(menu)) return;
++      try {
++        menu.showPopover({ source });
++      } catch {
++        menu.showPopover();
++      }
++    }
++
++    function getMenuItems(group) {
++      if (!group) return [];
++      return [...group.querySelectorAll('button, a[href]')]
++        .filter(item => item.closest('[focusgroup]') === group)
++        .filter(item => !item.disabled && item.getAttribute('aria-disabled') !== 'true');
++    }
++
++    function announce(message) {
++      if (!statusEl) return;
++      statusEl.textContent = '';
++      requestAnimationFrame(() => {
++        statusEl.textContent = message;
++      });
++    }
++
++    // State
++    let windowBlurred = false;
++    let suppressPreview = false;
++    let pointerTrigger = null;
++    let pointerActivatedItem = null;
++    let submenuHoverTimer = 0;
++    let pendingCheckCloseTimer = 0;
++    const enterTargetOnOpen = new WeakMap();
++    const pointerOpenedMenus = new WeakSet();
++    const canHover = matchMedia('(hover: hover)');
++    const supportsInvoker = 'commandForElement' in HTMLButtonElement.prototype;
++    const supportsAnchorPos = CSS.supports('position-area: block-end');
++
++    // Implicit anchor fallback for browsers with anchor positioning but without ToggleEvent.source
++    if (supportsAnchorPos && typeof ToggleEvent !== 'undefined' && !('source' in ToggleEvent.prototype)) {
++      allTriggers.forEach((trigger, index) => {
++        const menu = menuFor(trigger);
++        if (!menu) return;
++        const anchorName = `--menu-anchor-${index}`;
++        trigger.style.anchorName = anchorName;
++        menu.style.positionAnchor = anchorName;
++      });
++    }
++
++    // Anchor positioning fallback when position-area is unsupported
++    function positionPopoverFallback(trigger, menu) {
++      if (!trigger || !menu) return;
++      const tRect = trigger.getBoundingClientRect();
++      const mRect = menu.getBoundingClientRect();
++      const vw = window.innerWidth;
++      const vh = window.innerHeight;
++      const margin = 4;
++
++      let left;
++      let top;
++
++      if (isRootTrigger(trigger)) {
++        top = tRect.bottom;
++        left = tRect.left;
++        if (top + mRect.height > vh - margin && tRect.top - mRect.height >= margin) {
++          top = tRect.top - mRect.height;
++        }
++        if (left + mRect.width > vw - margin && tRect.right - mRect.width >= margin) {
++          left = tRect.right - mRect.width;
++        }
++      } else {
++        left = tRect.right;
++        top = tRect.top;
++        if (left + mRect.width > vw - margin) {
++          if (tRect.left - mRect.width >= margin) {
++            left = tRect.left - mRect.width;
++          } else {
++            // --below fallback for narrow viewports so submenu never covers its trigger
++            top = tRect.bottom;
++            left = tRect.left + 16;
++          }
++        }
++        if (top + mRect.height > vh - margin && top !== tRect.bottom && tRect.bottom - mRect.height >= margin) {
++          top = tRect.bottom - mRect.height;
++        }
++      }
++
++      left = Math.max(margin, Math.min(left, vw - mRect.width - margin));
++      top = Math.max(margin, Math.min(top, vh - mRect.height - margin));
++      menu.style.left = `${left}px`;
++      menu.style.top = `${top}px`;
++    }
++
++    // Focusgroup fallback for browsers without native focusgroup
++    if (!('focusGroup' in HTMLElement.prototype)) {
++      menubar.querySelectorAll('[focusgroup~="menu"]').forEach(group => {
++        group.setAttribute('role', 'menu');
++        group.querySelectorAll(':scope > button:not([role]), :scope > a[href]:not([role]), :scope > [role="group"] > button:not([role]), :scope > [role="group"] > a[href]:not([role])').forEach(item => {
++          item.setAttribute('role', 'menuitem');
++        });
++        getMenuItems(group).forEach(item => {
++          item.tabIndex = -1;
++        });
++        group.addEventListener('keydown', event => {
++          if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
++          const items = getMenuItems(group);
++          const current = items.indexOf(document.activeElement);
++          if (current < 0) return;
++          const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 :
++            (current + (event.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
++          event.preventDefault();
++          event.stopImmediatePropagation();
++          items[next].focus({ preventScroll: true });
++        }, true);
++      });
++    }
++
++    function closeAllMenus() {
++      clearTimeout(submenuHoverTimer);
++      clearTimeout(pendingCheckCloseTimer);
++      const prevSuppress = suppressPreview;
++      suppressPreview = true;
++      try {
++        allMenus.filter(isOpen).reverse().forEach(menu => {
++          try {
++            menu.hidePopover();
++          } catch {}
++        });
++      } finally {
++        suppressPreview = prevSuppress;
++      }
++    }
++
++    function hideMenuQuietly(menu) {
++      if (!menu || !isOpen(menu)) return;
++      const prevSuppress = suppressPreview;
++      suppressPreview = true;
++      try {
++        menu.hidePopover();
++      } catch {} finally {
++        suppressPreview = prevSuppress;
++      }
++    }
++
++    function moveToRootTrigger(from, direction) {
++      const idx = rootTriggers.indexOf(from);
++      if (idx < 0) return;
++      const next = rootTriggers[(idx + direction + rootTriggers.length) % rootTriggers.length];
++      rootTriggers.forEach(trigger => {
++        trigger.tabIndex = trigger === next ? 0 : -1;
++      });
++      closeAllMenus();
++      if (document.activeElement === next) {
++        openPopover(menuFor(next), next);
++      } else {
++        next.focus({ preventScroll: true });
++      }
++    }
++
++    function enterMenu(menu, which = 'first') {
++      const group = menu?.querySelector(':scope > [focusgroup~="menu"]');
++      const items = getMenuItems(group);
++      const target = which === 'last' ? items[items.length - 1] : items[0];
++      target?.focus({ preventScroll: true });
++    }
++
++    function startBridge(submenu, event) {
++      if (!canHover.matches || !submenu || !isOpen(submenu)) return;
++      const rect = submenu.getBoundingClientRect();
++      const left = event.clientX < rect.left;
++      if (!left && event.clientX <= rect.right) return;
++      submenu.style.setProperty('--pointer-x', `${event.clientX - rect.left}px`);
++      submenu.style.setProperty('--pointer-y', `${event.clientY - rect.top}px`);
++      submenu.dataset.bridge = '';
++      let timer;
++      let lastX = event.clientX;
++      const stop = () => {
++        clearTimeout(timer);
++        submenu.removeEventListener('pointermove', extend);
++        submenu.removeEventListener('toggle', stop);
++        submenu.removeAttribute('data-bridge');
++      };
++      const extend = ({ target, clientX }) => {
++        if (target !== submenu || (left ? clientX < lastX : clientX > lastX)) return stop();
++        lastX = clientX;
++        clearTimeout(timer);
++        timer = setTimeout(stop, 300);
++      };
++      timer = setTimeout(stop, 300);
++      submenu.addEventListener('pointermove', extend);
++      submenu.addEventListener('toggle', stop, { once: true });
++    }
++
++    // Window blur/focus guard so app-switching doesn't reopen the last previewed menu
++    window.addEventListener('blur', () => {
++      windowBlurred = true;
++    });
++    window.addEventListener('focus', () => {
++      setTimeout(() => {
++        windowBlurred = false;
++      }, 0);
++    });
++
++    window.addEventListener('pointerup', () => {
++      setTimeout(() => {
++        pointerTrigger = null;
++        pointerActivatedItem = null;
++      }, 0);
++    });
++    window.addEventListener('pointercancel', () => {
++      pointerTrigger = null;
++      pointerActivatedItem = null;
++    });
++
++    // Outside focus closes every open menu; menubar and its popovers count as inside
++    document.addEventListener('focusin', event => {
++      if (menubar.contains(event.target)) return;
++      closeAllMenus();
++    });
++
++    // Trigger interactions (both top-level and submenu triggers)
++    allTriggers.forEach(trigger => {
++      const menu = menuFor(trigger);
++      if (!menu) return;
++
++      trigger.addEventListener('pointerdown', () => {
++        pointerTrigger = trigger;
++      });
++
++      trigger.addEventListener('mousedown', event => {
++        // Prevent focus-on-mousedown so focus-preview doesn't race ahead of click toggle
++        event.preventDefault();
++      });
++
++      trigger.addEventListener('click', () => {
++        const wasOpen = isOpen(menu);
++        const fromPointer = pointerTrigger === trigger;
++        pointerTrigger = null;
++
++        if (!wasOpen) {
++          if (fromPointer) {
++            pointerOpenedMenus.add(menu);
++          } else if (!enterTargetOnOpen.has(menu)) {
++            enterTargetOnOpen.set(menu, 'first');
++          }
++        }
++
++        if (!supportsInvoker) {
++          if (wasOpen) {
++            menu.hidePopover();
++          } else {
++            openPopover(menu, trigger);
++          }
++        }
++      });
++
++      trigger.addEventListener('focus', event => {
++        if (windowBlurred || suppressPreview) return;
++        if (isOpen(menu)) return;
++        if (event.relatedTarget && menu.contains(event.relatedTarget)) return;
++        openPopover(menu, trigger);
++      });
++
++      trigger.addEventListener('blur', event => {
++        if (!isOpen(menu)) return;
++        const next = event.relatedTarget;
++        if (next && menu.contains(next)) return;
++        try {
++          menu.hidePopover();
++        } catch {}
++      });
++
++      if (isRootTrigger(trigger)) {
++        trigger.addEventListener('pointerenter', () => {
++          if (!canHover.matches) return;
++          const anyOtherOpen = rootTriggers.some(other => other !== trigger && isOpen(menuFor(other)));
++          if (!anyOtherOpen) return;
++          closeAllMenus();
++          if (document.activeElement === trigger) {
++            openPopover(menu, trigger);
++          } else {
++            trigger.focus({ preventScroll: true, focusVisible: false });
++          }
++        });
++
++        trigger.addEventListener('keydown', event => {
++          if (event.key === 'ArrowRight') {
++            event.preventDefault();
++            moveToRootTrigger(trigger, 1);
++          } else if (event.key === 'ArrowLeft') {
++            event.preventDefault();
++            moveToRootTrigger(trigger, -1);
++          } else if (event.key === 'ArrowDown' || event.key === 'Home' || event.key === 'End') {
++            event.preventDefault();
++            const which = event.key === 'End' ? 'last' : 'first';
++            if (isOpen(menu)) {
++              enterMenu(menu, which);
++            } else {
++              enterTargetOnOpen.set(menu, which);
++              trigger.click();
++            }
++          } else if (event.key === 'Escape' && isOpen(menu)) {
++            event.preventDefault();
++            event.stopPropagation();
++            hideMenuQuietly(menu);
++          }
++        });
++      } else {
++        trigger.addEventListener('pointerleave', event => {
++          clearTimeout(submenuHoverTimer);
++          startBridge(menu, event);
++        });
++      }
++    });
++
++    // Toggle sync, positioning fallback, and post-open focus placement
++    allMenus.forEach(menu => {
++      menu.addEventListener('toggle', event => {
++        const trigger = triggerFor(menu);
++        const opened = event.newState === 'open';
++        if (trigger) {
++          trigger.setAttribute('aria-expanded', String(opened));
++        }
++
++        if (!opened) {
++          enterTargetOnOpen.delete(menu);
++          pointerOpenedMenus.delete(menu);
++          return;
++        }
++
++        if (!supportsAnchorPos && trigger) {
++          positionPopoverFallback(trigger, menu);
++        }
++
++        if (enterTargetOnOpen.has(menu)) {
++          const which = enterTargetOnOpen.get(menu);
++          enterTargetOnOpen.delete(menu);
++          enterMenu(menu, which);
++        } else if (pointerOpenedMenus.has(menu) && trigger) {
++          pointerOpenedMenus.delete(menu);
++          suppressPreview = true;
++          trigger.focus({ preventScroll: true, focusVisible: false });
++          suppressPreview = false;
++        }
++      });
++    });
++
++    // Hover follows focus inside menus (with bridge guard and submenu hover delay)
++    menubar.addEventListener('pointermove', event => {
++      if (!canHover.matches) return;
++      const item = event.target.closest('[focusgroup~="menu"] > button, [focusgroup~="menu"] > a[href], [focusgroup~="menu"] > [role="group"] > button, [focusgroup~="menu"] > [role="group"] > a[href]');
++      if (!item || item.disabled || item.getAttribute('aria-disabled') === 'true') return;
++
++      const hit = document.elementFromPoint(event.clientX, event.clientY);
++      if (!hit || !item.contains(hit)) return;
++
++      if (document.activeElement !== item) {
++        clearTimeout(submenuHoverTimer);
++        if (isSubmenuTrigger(item)) {
++          suppressPreview = true;
++          item.focus({ preventScroll: true, focusVisible: false });
++          suppressPreview = false;
++          const submenu = menuFor(item);
++          submenuHoverTimer = setTimeout(() => {
++            if (document.activeElement === item && submenu && !isOpen(submenu)) {
++              openPopover(submenu, item);
++            }
++          }, 120);
++        } else {
++          item.focus({ preventScroll: true, focusVisible: false });
++        }
++      }
++    });
++
++    // Track pointer activation on menu items so restored focus hides ring on pointer commands
++    menubar.addEventListener('pointerdown', event => {
++      const item = event.target.closest('[focusgroup~="menu"] button, [focusgroup~="menu"] a[href]');
++      if (item && !isSubmenuTrigger(item)) {
++        pointerActivatedItem = item;
++      }
++    });
++
++    // Keyboard navigation inside menus and Tab exit across the menubar
++    menubar.addEventListener('keydown', event => {
++      const active = document.activeElement;
++      if (!active || !menubar.contains(active)) return;
++
++      if (event.key === 'Tab') {
++        suppressPreview = true;
++        closeAllMenus();
++        const exitTrigger = event.shiftKey ? rootTriggers[0] : rootTriggers[rootTriggers.length - 1];
++        if (exitTrigger && exitTrigger !== active) {
++          exitTrigger.focus({ preventScroll: true });
++        }
++        suppressPreview = false;
++        return;
++      }
++
++      const currentPopover = active.closest('[popover]');
++      if (!currentPopover) return;
++
++      const rootPopover = active.closest('[role="menubar"] > [popover]');
++      const activeRootTrigger = rootPopover ? triggerFor(rootPopover) : null;
++      const inSubmenu = currentPopover !== rootPopover;
++
++      if (event.key === 'Escape') {
++        event.preventDefault();
++        event.stopPropagation();
++        const parentTrigger = triggerFor(currentPopover);
++        if (parentTrigger) {
++          suppressPreview = true;
++          parentTrigger.focus({ preventScroll: true });
++          suppressPreview = false;
++        }
++        hideMenuQuietly(currentPopover);
++        return;
++      }
++
++      if (event.key === 'ArrowLeft') {
++        event.preventDefault();
++        event.stopPropagation();
++        if (inSubmenu) {
++          const parentTrigger = triggerFor(currentPopover);
++          if (parentTrigger) {
++            suppressPreview = true;
++            parentTrigger.focus({ preventScroll: true });
++            suppressPreview = false;
++          }
++          hideMenuQuietly(currentPopover);
++        } else if (activeRootTrigger) {
++          moveToRootTrigger(activeRootTrigger, -1);
++        }
++        return;
++      }
++
++      if (event.key === 'ArrowRight') {
++        event.preventDefault();
++        event.stopPropagation();
++        if (isSubmenuTrigger(active)) {
++          const submenu = menuFor(active);
++          if (submenu) {
++            if (isOpen(submenu)) {
++              enterMenu(submenu, 'first');
++            } else {
++              enterTargetOnOpen.set(submenu, 'first');
++              active.click();
++            }
++          }
++        } else if (activeRootTrigger) {
++          moveToRootTrigger(activeRootTrigger, 1);
++        }
++        return;
++      }
++
++      // Space on a checkbox toggles and stays open (APG); Enter closes after check-mark delay
++      if (event.key === ' ' && active.getAttribute('role') === 'menuitemcheckbox') {
++        event.preventDefault();
++        const checked = active.getAttribute('aria-checked') === 'true';
++        const nextChecked = !checked;
++        active.setAttribute('aria-checked', String(nextChecked));
++        announce(`${active.textContent.trim()} ${nextChecked ? 'checked' : 'unchecked'}`);
++      }
++    });
++
++    // Item activation (commands, checkboxes, radios, links)
++    menubar.addEventListener('click', event => {
++      const item = event.target.closest('[focusgroup~="menu"] button, [focusgroup~="menu"] a[href]');
++      if (!item || isSubmenuTrigger(item)) return;
++      if (item.disabled || item.getAttribute('aria-disabled') === 'true') {
++        event.preventDefault();
++        return;
++      }
++
++      const viaPointer = pointerActivatedItem === item;
++      pointerActivatedItem = null;
++      const rootPopover = item.closest('[role="menubar"] > [popover]');
++      const rootTrigger = rootPopover ? triggerFor(rootPopover) : null;
++      const role = item.getAttribute('role');
++
++      const finishActivation = () => {
++        if (rootTrigger) {
++          suppressPreview = true;
++          rootTrigger.focus({
++            preventScroll: true,
++            ...(viaPointer ? { focusVisible: false } : {})
++          });
++          suppressPreview = false;
++        }
++        closeAllMenus();
++      };
++
++      if (role === 'menuitemcheckbox') {
++        const nextChecked = item.getAttribute('aria-checked') !== 'true';
++        item.setAttribute('aria-checked', String(nextChecked));
++        announce(`${item.textContent.trim()} ${nextChecked ? 'checked' : 'unchecked'}`);
++        clearTimeout(pendingCheckCloseTimer);
++        pendingCheckCloseTimer = setTimeout(finishActivation, 300);
++        return;
++      }
++
++      if (role === 'menuitemradio') {
++        const group = item.closest('[role="group"]');
++        if (group) {
++          group.querySelectorAll('[role="menuitemradio"]').forEach(radio => {
++            radio.setAttribute('aria-checked', String(radio === item));
++          });
++        }
++        announce(`${item.textContent.trim()} selected`);
++        clearTimeout(pendingCheckCloseTimer);
++        pendingCheckCloseTimer = setTimeout(finishActivation, 300);
++        return;
++      }
++
++      if (item.tagName === 'A') {
++        closeAllMenus();
++        return;
++      }
++
++      // Standard menu command button
++      announce(`Activated ${item.textContent.trim()}`);
++      finishActivation();
++    });
++  </script>
++
+ </body>
+ 
+ </html>

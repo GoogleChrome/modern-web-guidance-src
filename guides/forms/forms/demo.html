@@ -121,12 +121,25 @@
       flex-direction: column;
     }
 
-    label {
+    fieldset.form-group {
+      border: 0;
+      padding: 0;
+      margin-inline: 0;
+      margin-block-start: 0;
+    }
+
+    label,
+    .group-label {
       font-weight: 500;
       color: var(--text-primary);
-      margin-block-end: 0.5rem; /* Gestalt Proximity: margin between label and input is small */
+      margin-block: 0 0.5rem; /* Gestalt Proximity: margin between label and input is small */
+      margin-inline: 0;
       font-size: 0.95rem;
       display: inline-block;
+    }
+
+    legend.group-label {
+      padding: 0;
     }
 
     .form-group + .form-group {
@@ -363,8 +376,8 @@
     </header>
 
     <!-- Progress Tracker -->
-    <div class="progress-container" aria-label="Form Progress">
-      <ol class="progress-tracker">
+    <div class="progress-container">
+      <ol class="progress-tracker" aria-label="Form Progress">
         <li class="step active" aria-current="step" id="step1">1</li>
         <li class="step" id="step2">2</li>
         <li class="step" id="step3">3</li>
@@ -396,10 +409,10 @@
             <span id="fullNameError" class="error-message" role="alert"></span>
           </div>
 
-          <!-- Email -->
+          <!-- Email (used as the sign-in identifier here; use autocomplete="email" otherwise) -->
           <div class="form-group">
             <label for="email">Email Address <span class="required-indicator" aria-hidden="true">*</span></label>
-            <input type="email" id="email" name="email" autocomplete="email" required aria-required="true">
+            <input type="email" id="email" name="email" autocomplete="username" spellcheck="false" required aria-required="true">
             <span id="emailError" class="error-message" role="alert"></span>
           </div>
 
@@ -424,9 +437,9 @@
           <legend class="visually-hidden">Preferences</legend>
 
           <!-- Radio Buttons (1-5 options) -->
-          <div class="form-group">
-            <label id="frequencyLabel">Notification Frequency</label>
-            <div class="radio-group" role="radiogroup" aria-labelledby="frequencyLabel">
+          <fieldset class="form-group">
+            <legend class="group-label">Notification Frequency</legend>
+            <div class="radio-group">
               <label class="control-item">
                 <input type="radio" name="frequency" value="daily" checked>
                 <span>Daily</span>
@@ -440,7 +453,7 @@
                 <span>Monthly</span>
               </label>
             </div>
-          </div>
+          </fieldset>
 
           <!-- Select (6+ options) -->
           <div class="form-group">
@@ -482,9 +495,9 @@
           </div>
 
           <!-- Checkboxes (Multi-select) -->
-          <div class="form-group">
-            <label id="interestsLabel">Interests</label>
-            <div class="checkbox-group" aria-labelledby="interestsLabel">
+          <fieldset class="form-group">
+            <legend class="group-label">Interests</legend>
+            <div class="checkbox-group">
               <label class="control-item">
                 <input type="checkbox" name="interests" value="tech">
                 <span>Technology</span>
@@ -498,7 +511,7 @@
                 <span>Business</span>
               </label>
             </div>
-          </div>
+          </fieldset>
         </fieldset>
       </div>
 
@@ -514,10 +527,10 @@
             <span id="addressError" class="error-message" role="alert"></span>
           </div>
 
-          <!-- ZIP (Text with inputmode numeric) -->
+          <!-- Postal Code (Optional, plain text for international alphanumeric postcodes) -->
           <div class="form-group">
-            <label for="zip">ZIP / Postal Code <span class="required-indicator" aria-hidden="true">*</span></label>
-            <input type="text" id="zip" name="zip" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]*" required aria-required="true">
+            <label for="zip">ZIP / Postal Code (Optional)</label>
+            <input type="text" id="zip" name="zip" autocomplete="postal-code">
             <span id="zipError" class="error-message" role="alert"></span>
           </div>
 
@@ -654,7 +667,6 @@
         return `Must be at least ${input.minLength} characters long.`;
       }
       if (validity.patternMismatch) {
-        if (input.id === 'zip') return 'Please enter a valid numeric ZIP code.';
         if (input.id === 'ccNumber') return 'Please enter a valid credit card number.';
         return 'Invalid format.';
       }

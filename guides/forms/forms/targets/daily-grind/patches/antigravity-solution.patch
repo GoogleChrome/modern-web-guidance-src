@@ -1,0 +1,1492 @@
+diff --git a/index.html b/index.html
+index 5db718e..01ab335 100644
+--- a/index.html
++++ b/index.html
+@@ -8,12 +8,19 @@
+   <style>
+     :root {
+       --primary: #4e342e;
++      --primary-dark: #3e2723;
+       --secondary: #d7ccc8;
+       --accent: #b45309;
+       --accent-on-dark: #ffab40;
+-      --border: #795548;
++      --border: #6d4c41;
+       --text: #3e2723;
++      --text-muted: #5d4037;
+       --light: #fafafa;
++      --surface: #ffffff;
++      --error: #b3261e;
++      --error-bg: #fff5f5;
++      --success: #1b5e20;
++      --success-bg: #f1f8e9;
+     }
+ 
+     * {
+@@ -22,6 +29,17 @@
+       padding: 0;
+     }
+ 
++    html {
++      scroll-behavior: smooth;
++      scroll-padding-top: 5.5rem;
++    }
++
++    @media (prefers-reduced-motion: reduce) {
++      html {
++        scroll-behavior: auto;
++      }
++    }
++
+     body {
+       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+       line-height: 1.6;
+@@ -29,14 +47,52 @@
+       background-color: var(--light);
+     }
+ 
++    /* Canonical accessible visual hiding */
++    .visually-hidden {
++      position: absolute;
++      clip-path: inset(50%);
++      overflow: hidden;
++      width: 1px;
++      height: 1px;
++      margin: -1px;
++      padding: 0;
++      border: 0;
++      white-space: nowrap;
++    }
++
++    .honeypot-wrap {
++      pointer-events: none;
++    }
++
++    /* High-contrast focus indicators across all interactive elements */
++    a:focus-visible,
++    button:focus-visible,
++    input:focus-visible,
++    select:focus-visible,
++    textarea:focus-visible,
++    [tabindex="-1"]:focus-visible {
++      outline: 3px solid var(--primary);
++      outline-offset: 2px;
++    }
++
++    nav a:focus-visible,
++    nav button:focus-visible,
++    .hero a:focus-visible {
++      outline: 3px solid var(--accent-on-dark);
++      outline-offset: 2px;
++    }
++
+     /* Navigation */
+     nav {
+       background: var(--primary);
+-      color: white;
+-      padding: 1rem 5%;
++      color: var(--surface);
++      padding-block: 0.75rem;
++      padding-inline: 5%;
+       display: flex;
+       justify-content: space-between;
+       align-items: center;
++      flex-wrap: wrap;
++      gap: 1rem;
+       position: sticky;
+       top: 0;
+       z-index: 1000;
+@@ -45,22 +101,25 @@
+     .logo {
+       font-size: 1.5rem;
+       font-weight: bold;
+-      letter-spacing: 1px;
++      letter-spacing: 0.0625rem;
+     }
+ 
+     nav ul {
+       display: flex;
++      align-items: center;
++      flex-wrap: wrap;
+       list-style: none;
+-    }
+-
+-    nav ul li {
+-      margin-left: 20px;
++      gap: 1.25rem;
+     }
+ 
+     nav a {
+-      color: white;
++      display: inline-flex;
++      align-items: center;
++      min-height: 3rem;
++      padding-inline: 0.25rem;
++      color: var(--surface);
+       text-decoration: none;
+-      font-size: 0.9rem;
++      font-size: 0.95rem;
+       transition: color 0.3s;
+     }
+ 
+@@ -68,16 +127,40 @@
+       color: var(--accent-on-dark);
+     }
+ 
++    .logout-form {
++      display: inline-flex;
++      align-items: center;
++    }
++
+     .logout-link {
++      background: transparent;
++      color: var(--surface);
++      font: inherit;
++      font-size: max(1rem, 1em);
++      line-height: 1.2;
+       border: 1px solid var(--accent-on-dark);
+-      padding: 5px 12px;
+-      border-radius: 4px;
++      padding-block: 0.625rem;
++      padding-inline: 0.875rem;
++      min-height: 3rem;
++      border-radius: 0.25rem;
++      cursor: pointer;
++      transition: color 0.3s, background-color 0.3s;
++    }
++
++    .logout-link:hover:not(:disabled) {
++      color: var(--accent-on-dark);
++      background-color: rgba(255, 255, 255, 0.1);
++    }
++
++    .logout-link:disabled {
++      opacity: 0.75;
++      cursor: not-allowed;
+     }
+ 
+     /* Hero Section */
+     .hero {
+-      height: 60vh;
+-      background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
++      min-height: 60vh;
++      background: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.55)),
+         url('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1350&q=80');
+       background-size: cover;
+       background-position: center;
+@@ -85,74 +168,450 @@
+       flex-direction: column;
+       justify-content: center;
+       align-items: center;
+-      color: white;
++      color: var(--surface);
+       text-align: center;
+-      padding: 0 20px;
++      padding-block: 3rem;
++      padding-inline: 1.25rem;
+     }
+ 
+     .hero h1 {
+-      font-size: 3rem;
+-      margin-bottom: 1rem;
++      font-size: clamp(2rem, 5vw, 3rem);
++      line-height: 1.2;
++      margin-block-end: 1rem;
+     }
+ 
+     /* Content Sections */
+     .container {
+-      max-width: 1100px;
+-      margin: 40px auto;
+-      padding: 0 20px;
++      max-width: 68.75rem;
++      margin-block: 2.5rem;
++      margin-inline: auto;
++      padding-inline: 1.25rem;
++    }
++
++    .section-heading {
++      text-align: center;
++      color: var(--primary);
++      font-size: 1.875rem;
++      line-height: 1.3;
+     }
+ 
+     .grid {
+       display: grid;
+-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+-      gap: 20px;
+-      margin-top: 20px;
++      grid-template-columns: repeat(auto-fit, minmax(15.625rem, 1fr));
++      gap: 1.25rem;
++      margin-block-start: 1.25rem;
+     }
+ 
+     .card {
+-      background: white;
+-      padding: 20px;
+-      border-radius: 8px;
++      background: var(--surface);
++      padding: 1.25rem;
++      border-radius: 0.5rem;
+       box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+       text-align: center;
+     }
+ 
+     .card h3 {
+-      margin-bottom: 10px;
++      margin-block-end: 0.625rem;
+       color: var(--primary);
+     }
+ 
+     .btn {
+-      display: inline-block;
++      display: inline-flex;
++      align-items: center;
++      justify-content: center;
++      min-height: 3rem;
+       background: var(--primary);
+-      color: white;
+-      padding: 10px 20px;
++      color: var(--surface);
++      padding-block: 0.75rem;
++      padding-inline: 1.5rem;
+       text-decoration: none;
+-      border-radius: 5px;
+-      margin-top: 15px;
+-      transition: background 0.3s;
++      border: 2px solid transparent;
++      border-radius: 0.375rem;
++      margin-block-start: 1rem;
++      font: inherit;
++      font-size: max(1rem, 1em);
++      font-weight: 600;
++      line-height: 1.3;
++      cursor: pointer;
++      transition: background-color 0.3s;
++    }
++
++    .hero .btn {
++      background: var(--accent);
++      border-color: var(--surface);
++    }
++
++    .hero .btn:hover {
++      background: #92400e;
++    }
++
++    .btn:hover:not(:disabled) {
++      background: var(--primary-dark);
++    }
++
++    /* Order Section & Single-Column Form Layout */
++    .order-section {
++      margin-block-start: 3.5rem;
++    }
++
++    .order-form {
++      max-width: 40rem;
++      margin-inline: auto;
++      background: var(--surface);
++      padding-block: 2rem;
++      padding-inline: clamp(1.25rem, 4vw, 2.5rem);
++      border-radius: 0.75rem;
++      border: 1px solid var(--secondary);
++      box-shadow: 0 4px 14px rgba(62, 39, 35, 0.08);
++      scroll-margin-top: 5.5rem;
++    }
++
++    .order-form-header {
++      margin-block-end: 1.5rem;
++    }
++
++    .order-form-header h2 {
++      color: var(--primary);
++      font-size: 1.75rem;
++      line-height: 1.3;
++      margin-block-end: 0.5rem;
++    }
++
++    .order-subtitle {
++      color: var(--text-muted);
++      margin-block-end: 0.5rem;
++    }
++
++    .required-legend {
++      font-size: 0.9375rem;
++      color: var(--text-muted);
++    }
++
++    .required-indicator {
++      color: var(--error);
++      font-weight: 700;
++      margin-inline-start: 0.125rem;
++    }
++
++    .optional-tag {
++      font-weight: 400;
++      font-size: 0.9375rem;
++      color: var(--text-muted);
++    }
++
++    /* Fieldsets & Form Groups (Gestalt Proximity: tight label-to-input, wider group spacing) */
++    .form-fieldset {
++      border: 1px solid var(--secondary);
++      border-radius: 0.5rem;
++      padding-block: 1.25rem;
++      padding-inline: 1.25rem;
++      margin-block-end: 1.75rem;
++    }
++
++    .form-fieldset legend {
++      font-weight: 700;
++      font-size: 1.125rem;
++      color: var(--primary);
++      padding-inline: 0.5rem;
++      line-height: 1.4;
++    }
++
++    .form-group {
++      display: flex;
++      flex-direction: column;
++      align-items: stretch;
++      gap: 0.375rem;
++      margin-block-end: 1.5rem;
++    }
++
++    .form-fieldset > .form-group:last-child {
++      margin-block-end: 0;
++    }
++
++    /* Expand clickable tap area without layout shift */
++    .field-label {
++      display: inline-block;
++      font-weight: 600;
++      color: var(--text);
++      line-height: 1.4;
++      padding-block: 0.625rem;
++      margin-block: -0.625rem;
++      align-self: flex-start;
++      cursor: pointer;
++    }
++
++    /* Text Inputs, Textareas, Selects */
++    .order-form input[type="text"],
++    .order-form input[type="email"],
++    .order-form input[type="tel"],
++    .order-form select,
++    .order-form textarea {
++      width: 100%;
++      font: inherit;
++      font-size: max(1rem, 1em);
++      line-height: 1.5;
++      color: var(--text);
++      background-color: var(--surface);
++      border: 2px solid var(--border);
++      border-radius: 0.375rem;
++      padding-block: 0.75rem;
++      padding-inline: 0.875rem;
++      min-height: 3rem;
++    }
++
++    .order-form textarea {
++      resize: vertical;
++      min-height: 5.5rem;
++    }
++
++    /* Custom Select Arrow with appearance: none */
++    .order-form select {
++      appearance: none;
++      padding-inline-end: 2.75rem;
++      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%233e2723' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
++      background-repeat: no-repeat;
++      background-position: right 0.875rem center;
++      background-size: 1.25rem;
++      cursor: pointer;
++    }
++
++    [dir="rtl"] .order-form select {
++      background-position: left 0.875rem center;
++    }
++
++    /* Radio & Checkbox Choices: Input first, Label inline immediately after */
++    .choice-list {
++      display: flex;
++      flex-direction: column;
++      gap: 0.625rem;
++      margin-block-start: 0.5rem;
++    }
++
++    .choice-row {
++      display: flex;
++      align-items: center;
++      gap: 0.75rem;
++      border: 1.5px solid var(--border);
++      border-radius: 0.5rem;
++      padding-inline: 0.875rem;
++      background-color: var(--surface);
++      transition: background-color 0.2s, border-color 0.2s;
++    }
++
++    .choice-row:hover {
++      background-color: #fdfbf9;
++    }
++
++    .choice-row:has(input:checked) {
++      border-color: var(--primary);
++      background-color: #f8f4f2;
++      box-shadow: inset 0 0 0 1px var(--primary);
++    }
++
++    .choice-row input[type="radio"],
++    .choice-row input[type="checkbox"] {
++      accent-color: var(--primary);
++      width: 1.375rem;
++      height: 1.375rem;
++      flex-shrink: 0;
++      margin: 0;
++      cursor: pointer;
++    }
++
++    .choice-row label {
++      flex: 1;
++      display: flex;
++      flex-direction: column;
++      justify-content: center;
++      min-height: 3rem;
++      padding-block: 0.625rem;
++      cursor: pointer;
++      line-height: 1.4;
++    }
++
++    .choice-title {
++      font-weight: 600;
++      color: var(--text);
++    }
++
++    .choice-desc {
++      font-size: 0.9rem;
++      color: var(--text-muted);
++    }
++
++    @media (pointer: coarse) {
++      nav a,
++      .logout-link,
++      .btn,
++      .order-form input[type="text"],
++      .order-form input[type="email"],
++      .order-form input[type="tel"],
++      .order-form select,
++      .choice-row label {
++        min-height: 3.25rem;
++      }
++    }
++
++    /* Helper Text & Non-Intrusive Validation States (:user-invalid + aria-invalid) */
++    .field-hint {
++      font-size: 0.9rem;
++      line-height: 1.4;
++      color: var(--text-muted);
++    }
++
++    .order-form input:user-invalid,
++    .order-form select:user-invalid,
++    .order-form textarea:user-invalid,
++    .order-form input[aria-invalid="true"],
++    .order-form select[aria-invalid="true"],
++    .order-form textarea[aria-invalid="true"] {
++      border-color: var(--error);
++      background-color: var(--error-bg);
++    }
++
++    .field-error {
++      display: flex;
++      align-items: flex-start;
++      gap: 0.375rem;
++      color: var(--error);
++      font-size: 0.9375rem;
++      font-weight: 600;
++      line-height: 1.4;
++      margin-block-start: 0.125rem;
++    }
++
++    .field-error[hidden] {
++      display: none;
++    }
++
++    .status-icon {
++      width: 1.125rem;
++      height: 1.125rem;
++      flex-shrink: 0;
++      margin-block-start: 0.15rem;
++    }
++
++    .error-summary {
++      background-color: var(--error-bg);
++      border: 2px solid var(--error);
++      border-inline-start-width: 0.375rem;
++      border-radius: 0.5rem;
++      padding: 1rem 1.25rem;
++      margin-block-end: 1.5rem;
++      color: var(--error);
++    }
++
++    .error-summary[hidden] {
++      display: none;
+     }
+ 
+-    .btn:hover {
+-      background: #3e2723;
++    .error-summary-title {
++      display: flex;
++      align-items: center;
++      gap: 0.5rem;
++      font-weight: 700;
++      margin-block-end: 0.5rem;
++    }
++
++    .error-summary ul {
++      padding-inline-start: 1.25rem;
++    }
++
++    .error-summary a {
++      color: var(--error);
++      font-weight: 600;
++    }
++
++    /* Order Summary & Submit Controls */
++    .order-total-bar {
++      display: flex;
++      justify-content: space-between;
++      align-items: center;
++      padding-block: 0.875rem;
++      padding-inline: 1rem;
++      background-color: #f5f0ee;
++      border-radius: 0.5rem;
++      margin-block-end: 1.25rem;
++      font-weight: 700;
++      font-size: 1.125rem;
++      color: var(--primary);
++    }
++
++    .btn-submit {
++      width: 100%;
++      margin-block-start: 0;
++      padding-block: 0.9375rem;
++      font-size: max(1.0625rem, 1em);
++    }
++
++    .btn-submit:disabled {
++      background-color: #8d6e63;
++      cursor: not-allowed;
++    }
++
++    .btn-secondary {
++      background-color: var(--surface);
++      color: var(--primary);
++      border: 2px solid var(--primary);
++      margin-block-start: 0.875rem;
++    }
++
++    .btn-secondary:hover:not(:disabled) {
++      background-color: #efebe9;
++    }
++
++    /* Accessible Live Status Banner */
++    .order-status {
++      margin-block-start: 0;
++    }
++
++    .order-status.is-visible {
++      margin-block-start: 1.5rem;
++      padding: 1.25rem;
++      border-radius: 0.5rem;
++      border: 2px solid var(--success);
++      border-inline-start-width: 0.375rem;
++      background-color: var(--success-bg);
++      color: var(--text);
++    }
++
++    .order-status.is-error {
++      border-color: var(--error);
++      background-color: var(--error-bg);
++      color: var(--error);
++    }
++
++    .order-status-heading {
++      display: flex;
++      align-items: center;
++      gap: 0.5rem;
++      font-weight: 700;
++      font-size: 1.125rem;
++      color: var(--success);
++      margin-block-end: 0.5rem;
++    }
++
++    .order-status.is-error .order-status-heading {
++      color: var(--error);
+     }
+ 
+     footer {
+       background: var(--secondary);
+       text-align: center;
+-      padding: 40px 20px;
+-      margin-top: 40px;
++      padding-block: 2.5rem;
++      padding-inline: 1.25rem;
++      margin-block-start: 2.5rem;
+     }
+ 
+     .footer-links {
+-      margin-bottom: 20px;
++      margin-block-end: 1.25rem;
+     }
+ 
+     .footer-links a {
+-      margin: 0 10px;
++      margin-inline: 0.625rem;
+       color: var(--text);
+       text-decoration: none;
+-      font-size: 0.85rem;
++      font-size: 0.875rem;
+     }
+   </style>
+ </head>
+@@ -166,19 +625,25 @@
+       <li><a href="/locations">Locations</a></li>
+       <li><a href="/rewards">Rewards</a></li>
+       <li><a href="/account">My Account</a></li>
+-      <li><a href="/logout" class="logout-link">Logout</a></li>
++      <li>
++        <form action="/logout" method="POST" class="logout-form" aria-labelledby="logout-btn">
++          <input type="hidden" name="csrf_token" value="9f2d8e4b7a1c6305e8d9f4a2b7c1e6d3f8a5b2c9d4e7f1a6b3c8d5e2f9a4b7c1">
++          <button type="submit" id="logout-btn" class="logout-link">Logout</button>
++        </form>
++      </li>
+     </ul>
++    <div id="nav-status" class="visually-hidden" role="status" aria-live="polite"></div>
+   </nav>
+ 
+   <header class="hero">
+     <h1>Wake Up Your Senses</h1>
+     <p>Ethically sourced, locally roasted, delivered to your cup.</p>
+-    <a href="/order-online" class="btn">Order Now</a>
++    <a href="#order-form" class="btn">Order Now</a>
+   </header>
+ 
+   <main class="container">
+-    <section>
+-      <h2 style="text-align: center;">Seasonal Favorites</h2>
++    <section aria-labelledby="seasonal-heading">
++      <h2 id="seasonal-heading" class="section-heading">Seasonal Favorites</h2>
+       <div class="grid">
+         <div class="card">
+           <h3>Maple Oat Latte</h3>
+@@ -197,6 +662,250 @@
+         </div>
+       </div>
+     </section>
++
++    <section id="order-online" class="order-section" aria-labelledby="order-heading">
++      <form id="order-form" class="order-form" action="/order-online" method="POST" aria-labelledby="order-heading">
++        <input type="hidden" name="csrf_token" value="9f2d8e4b7a1c6305e8d9f4a2b7c1e6d3f8a5b2c9d4e7f1a6b3c8d5e2f9a4b7c1">
++
++        <div class="visually-hidden honeypot-wrap" aria-hidden="true">
++          <label for="order-website">Company website (leave blank)</label>
++          <input type="text" id="order-website" name="website" tabindex="-1" aria-hidden="true" autocomplete="off">
++        </div>
++
++        <div class="order-form-header">
++          <h2 id="order-heading">Order Seasonal Drinks</h2>
++          <p class="order-subtitle">Freshly crafted to order and delivered straight to your door.</p>
++          <p class="required-legend">Fields marked with <span class="required-indicator" aria-hidden="true">*</span> are required.</p>
++        </div>
++
++        <div id="form-error-summary" class="error-summary" role="alert" tabindex="-1" hidden></div>
++        <div id="field-live-feedback" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
++
++        <fieldset class="form-fieldset" aria-describedby="drink-error">
++          <legend>Choose your seasonal drink <span class="required-indicator" aria-hidden="true">*</span></legend>
++          <div class="choice-list">
++            <div class="choice-row">
++              <input type="radio" id="drink-maple" name="drink" value="maple-oat-latte" data-label="Maple Oat Latte" data-price="5.50" required checked>
++              <label for="drink-maple">
++                <span class="choice-title">Maple Oat Latte — $5.50</span>
++                <span class="choice-desc">Creamy oat milk with a hint of Vermont maple syrup</span>
++              </label>
++            </div>
++            <div class="choice-row">
++              <input type="radio" id="drink-espresso" name="drink" value="dark-roast-espresso" data-label="Dark Roast Espresso" data-price="3.75" required>
++              <label for="drink-espresso">
++                <span class="choice-title">Dark Roast Espresso — $3.75</span>
++                <span class="choice-desc">Bold, smokey, and crafted for a morning boost</span>
++              </label>
++            </div>
++            <div class="choice-row">
++              <input type="radio" id="drink-cold-brew" name="drink" value="cold-brew" data-label="Cold Brew" data-price="4.75" required>
++              <label for="drink-cold-brew">
++                <span class="choice-title">Cold Brew — $4.75</span>
++                <span class="choice-desc">Steeped for 18 hours for maximum smoothness</span>
++              </label>
++            </div>
++          </div>
++          <p id="drink-error" class="field-error" hidden></p>
++        </fieldset>
++
++        <fieldset class="form-fieldset" aria-describedby="size-error">
++          <legend>Cup size <span class="required-indicator" aria-hidden="true">*</span></legend>
++          <div class="choice-list">
++            <div class="choice-row">
++              <input type="radio" id="size-small" name="size" value="small" data-label="Small (12 oz)" data-upcharge="0" required checked>
++              <label for="size-small">
++                <span class="choice-title">Small (12 oz) — Included</span>
++              </label>
++            </div>
++            <div class="choice-row">
++              <input type="radio" id="size-medium" name="size" value="medium" data-label="Medium (16 oz)" data-upcharge="0.75" required>
++              <label for="size-medium">
++                <span class="choice-title">Medium (16 oz) — +$0.75</span>
++              </label>
++            </div>
++            <div class="choice-row">
++              <input type="radio" id="size-large" name="size" value="large" data-label="Large (20 oz)" data-upcharge="1.50" required>
++              <label for="size-large">
++                <span class="choice-title">Large (20 oz) — +$1.50</span>
++              </label>
++            </div>
++          </div>
++          <p id="size-error" class="field-error" hidden></p>
++        </fieldset>
++
++        <fieldset class="form-fieldset">
++          <legend>Customizations <span class="optional-tag">(optional)</span></legend>
++          <div class="choice-list">
++            <div class="choice-row">
++              <input type="checkbox" id="addon-shot" name="addons" value="extra-shot" data-label="Extra espresso shot" data-price="1.00">
++              <label for="addon-shot">
++                <span class="choice-title">Extra espresso shot — +$1.00</span>
++              </label>
++            </div>
++            <div class="choice-row">
++              <input type="checkbox" id="addon-foam" name="addons" value="oat-cold-foam" data-label="Sweet oat cold foam" data-price="0.75">
++              <label for="addon-foam">
++                <span class="choice-title">Sweet oat cold foam — +$0.75</span>
++              </label>
++            </div>
++            <div class="choice-row">
++              <input type="checkbox" id="addon-decaf" name="addons" value="decaf" data-label="Decaf roast" data-price="0">
++              <label for="addon-decaf">
++                <span class="choice-title">Decaf roast — No extra charge</span>
++              </label>
++            </div>
++          </div>
++        </fieldset>
++
++        <div class="form-group">
++          <label class="field-label" for="quantity">
++            Quantity <span class="required-indicator" aria-hidden="true">*</span>
++          </label>
++          <select id="quantity" name="quantity" aria-describedby="quantity-hint" required>
++            <option value="1" selected>1 cup</option>
++            <option value="2">2 cups</option>
++            <option value="3">3 cups</option>
++            <option value="4">4 cups</option>
++            <option value="5">5 cups</option>
++            <option value="6">6 cups</option>
++            <option value="7">7 cups</option>
++            <option value="8">8 cups</option>
++          </select>
++          <span id="quantity-hint" class="field-hint">Select up to 8 cups per online order.</span>
++        </div>
++
++        <fieldset class="form-fieldset">
++          <legend>Contact and delivery details</legend>
++
++          <div class="form-group">
++            <label class="field-label" for="full-name">
++              Full name <span class="required-indicator" aria-hidden="true">*</span>
++            </label>
++            <input
++              type="text"
++              id="full-name"
++              name="full_name"
++              autocomplete="name"
++              minlength="2"
++              maxlength="100"
++              enterkeyhint="next"
++              aria-describedby="full-name-hint full-name-error"
++              required
++            >
++            <span id="full-name-hint" class="field-hint">2–100 characters, used for your cup and delivery label.</span>
++            <p id="full-name-error" class="field-error" hidden></p>
++          </div>
++
++          <div class="form-group">
++            <label class="field-label" for="email">
++              Email address <span class="required-indicator" aria-hidden="true">*</span>
++            </label>
++            <input
++              type="email"
++              id="email"
++              name="email"
++              autocomplete="email"
++              inputmode="email"
++              autocorrect="off"
++              autocapitalize="none"
++              spellcheck="false"
++              maxlength="254"
++              enterkeyhint="next"
++              aria-describedby="email-hint email-error"
++              required
++            >
++            <span id="email-hint" class="field-hint">We will send your order confirmation here (for example, alex@example.com).</span>
++            <p id="email-error" class="field-error" hidden></p>
++          </div>
++
++          <div class="form-group">
++            <label class="field-label" for="phone">
++              Phone number <span class="required-indicator" aria-hidden="true">*</span>
++            </label>
++            <input
++              type="tel"
++              id="phone"
++              name="phone"
++              autocomplete="tel"
++              inputmode="tel"
++              autocorrect="off"
++              autocapitalize="none"
++              spellcheck="false"
++              pattern="[\d\+\-\(\)\s\.]{7,25}"
++              maxlength="25"
++              enterkeyhint="next"
++              aria-describedby="phone-hint phone-error"
++              required
++            >
++            <span id="phone-hint" class="field-hint">Include area code for courier text updates (7–25 digits or standard symbols).</span>
++            <p id="phone-error" class="field-error" hidden></p>
++          </div>
++
++          <div class="form-group">
++            <label class="field-label" for="address">
++              Delivery street address <span class="required-indicator" aria-hidden="true">*</span>
++            </label>
++            <textarea
++              id="address"
++              name="address"
++              autocomplete="street-address"
++              rows="3"
++              minlength="5"
++              maxlength="300"
++              aria-describedby="address-hint address-error"
++              required
++            ></textarea>
++            <span id="address-hint" class="field-hint">Street address, apartment or suite, and city (5–300 characters).</span>
++            <p id="address-error" class="field-error" hidden></p>
++          </div>
++
++          <div class="form-group">
++            <label class="field-label" for="postal-code">
++              ZIP or postal code <span class="optional-tag">(optional)</span>
++            </label>
++            <input
++              type="text"
++              id="postal-code"
++              name="postal_code"
++              autocomplete="postal-code"
++              autocorrect="off"
++              autocapitalize="none"
++              spellcheck="false"
++              maxlength="20"
++              enterkeyhint="next"
++              aria-describedby="postal-code-hint postal-code-error"
++            >
++            <span id="postal-code-hint" class="field-hint">Optional local ZIP or international postal code (up to 20 characters).</span>
++            <p id="postal-code-error" class="field-error" hidden></p>
++          </div>
++
++          <div class="form-group">
++            <label class="field-label" for="notes">
++              Special instructions <span class="optional-tag">(optional)</span>
++            </label>
++            <textarea
++              id="notes"
++              name="special_instructions"
++              rows="2"
++              maxlength="250"
++              enterkeyhint="done"
++              aria-describedby="notes-hint"
++            ></textarea>
++            <span id="notes-hint" class="field-hint">Sweetness preferences, allergies, or drop-off notes (up to 250 characters).</span>
++          </div>
++        </fieldset>
++
++        <div class="order-total-bar">
++          <span>Order total</span>
++          <span id="order-total-display">$5.50</span>
++        </div>
++
++        <button type="submit" id="submit-order" class="btn btn-submit">Place Order — $5.50</button>
++
++        <div id="order-status" class="order-status" role="status" aria-live="polite" aria-atomic="true"></div>
++      </form>
++    </section>
+   </main>
+ 
+   <footer>
+@@ -209,6 +918,556 @@
+     <p>&copy; 2026 The Daily Grind Coffee Co. All rights reserved.</p>
+   </footer>
+ 
++  <script>
++    (function () {
++      'use strict';
++
++      // Generate and persist a cryptographically secure anti-CSRF token per session
++      function initCsrfToken() {
++        const storageKey = 'daily_grind_csrf_token';
++        let token = null;
++        try {
++          token = window.sessionStorage.getItem(storageKey);
++        } catch (_) {
++          token = null;
++        }
++
++        if (!token && window.crypto && typeof window.crypto.getRandomValues === 'function') {
++          const bytes = new Uint8Array(32);
++          window.crypto.getRandomValues(bytes);
++          token = Array.from(bytes, function (b) {
++            return b.toString(16).padStart(2, '0');
++          }).join('');
++          try {
++            window.sessionStorage.setItem(storageKey, token);
++          } catch (_) {
++            // Ignore storage restrictions
++          }
++        }
++
++        if (token) {
++          const tokenInputs = document.querySelectorAll('input[name="csrf_token"]');
++          tokenInputs.forEach(function (input) {
++            input.value = token;
++          });
++        }
++        return token;
++      }
++
++      const activeCsrfToken = initCsrfToken();
++
++      // Sanitize user-supplied plain text before inserting via textContent
++      function sanitizeText(value) {
++        return String(value || '')
++          .replace(/[\u0000-\u001F\u007F]/g, ' ')
++          .replace(/[<>]/g, '')
++          .trim();
++      }
++
++      function createSvgIcon(type) {
++        const svgNS = 'http://www.w3.org/2000/svg';
++        const svg = document.createElementNS(svgNS, 'svg');
++        svg.setAttribute('viewBox', '0 0 24 24');
++        svg.setAttribute('fill', 'none');
++        svg.setAttribute('stroke', 'currentColor');
++        svg.setAttribute('stroke-width', '2.25');
++        svg.setAttribute('stroke-linecap', 'round');
++        svg.setAttribute('stroke-linejoin', 'round');
++        svg.setAttribute('aria-hidden', 'true');
++        svg.setAttribute('class', 'status-icon');
++
++        if (type === 'error') {
++          const circle = document.createElementNS(svgNS, 'circle');
++          circle.setAttribute('cx', '12');
++          circle.setAttribute('cy', '12');
++          circle.setAttribute('r', '10');
++          const line1 = document.createElementNS(svgNS, 'line');
++          line1.setAttribute('x1', '12');
++          line1.setAttribute('y1', '8');
++          line1.setAttribute('x2', '12');
++          line1.setAttribute('y2', '12');
++          const line2 = document.createElementNS(svgNS, 'line');
++          line2.setAttribute('x1', '12');
++          line2.setAttribute('y1', '16');
++          line2.setAttribute('x2', '12.01');
++          line2.setAttribute('y2', '16');
++          svg.appendChild(circle);
++          svg.appendChild(line1);
++          svg.appendChild(line2);
++        } else {
++          const path = document.createElementNS(svgNS, 'path');
++          path.setAttribute('d', 'M22 11.08V12a10 10 0 1 1-5.93-9.14');
++          const polyline = document.createElementNS(svgNS, 'polyline');
++          polyline.setAttribute('points', '22 4 12 14.01 9 11.01');
++          svg.appendChild(path);
++          svg.appendChild(polyline);
++        }
++
++        return svg;
++      }
++
++      // Progressive enhancement for the navigation POST logout form
++      const logoutForm = document.querySelector('.logout-form');
++      const logoutBtn = document.getElementById('logout-btn');
++      const navStatus = document.getElementById('nav-status');
++
++      if (logoutForm && logoutBtn) {
++        logoutForm.addEventListener('submit', async function (event) {
++          event.preventDefault();
++          logoutBtn.disabled = true;
++          const formData = new FormData(logoutForm);
++          const token = String(formData.get('csrf_token') || '');
++
++          try {
++            await fetch(logoutForm.action, {
++              method: 'POST',
++              headers: {
++                'Content-Type': 'application/x-www-form-urlencoded',
++                'X-CSRF-Token': token
++              },
++              body: new URLSearchParams(formData).toString()
++            });
++          } catch (_) {
++            // Allow graceful client state update when offline
++          }
++
++          logoutBtn.textContent = 'Signed Out';
++          if (navStatus) {
++            navStatus.textContent = 'You have been signed out.';
++          }
++        });
++      }
++
++      const orderForm = document.getElementById('order-form');
++      if (!orderForm) return;
++
++      // Enable custom accessible validation UI while keeping native HTML fallback if JS fails
++      orderForm.noValidate = true;
++
++      const submitBtn = document.getElementById('submit-order');
++      const totalDisplay = document.getElementById('order-total-display');
++      const errorSummary = document.getElementById('form-error-summary');
++      const liveFeedback = document.getElementById('field-live-feedback');
++      const orderStatus = document.getElementById('order-status');
++      const editedFields = new Set();
++      let isSubmitted = false;
++
++      // Price calculation for button label and order summary
++      function calculateTotal() {
++        const selectedDrink = orderForm.querySelector('input[name="drink"]:checked');
++        const selectedSize = orderForm.querySelector('input[name="size"]:checked');
++        const selectedAddons = orderForm.querySelectorAll('input[name="addons"]:checked');
++        const quantitySelect = document.getElementById('quantity');
++
++        const basePrice = selectedDrink ? parseFloat(selectedDrink.dataset.price || '0') : 0;
++        const sizeUpcharge = selectedSize ? parseFloat(selectedSize.dataset.upcharge || '0') : 0;
++        let addonsTotal = 0;
++        selectedAddons.forEach(function (box) {
++          addonsTotal += parseFloat(box.dataset.price || '0');
++        });
++        const quantity = quantitySelect ? Math.max(1, parseInt(quantitySelect.value, 10) || 1) : 1;
++
++        return (basePrice + sizeUpcharge + addonsTotal) * quantity;
++      }
++
++      function formatCurrency(amount) {
++        return '$' + amount.toFixed(2);
++      }
++
++      function updateOrderTotalUI() {
++        const formatted = formatCurrency(calculateTotal());
++        if (totalDisplay) {
++          totalDisplay.textContent = formatted;
++        }
++        if (submitBtn && !isSubmitted) {
++          submitBtn.textContent = 'Place Order — ' + formatted;
++        }
++      }
++
++      const errorElementMap = {
++        drink: 'drink-error',
++        size: 'size-error',
++        full_name: 'full-name-error',
++        email: 'email-error',
++        phone: 'phone-error',
++        address: 'address-error',
++        postal_code: 'postal-code-error'
++      };
++
++      function getGroupControls(fieldName) {
++        return Array.from(orderForm.querySelectorAll('[name="' + fieldName + '"]'));
++      }
++
++      // Evaluate ValidityState and apply clear, actionable custom error messages
++      function evaluateControlValidity(control) {
++        const group = getGroupControls(control.name);
++        group.forEach(function (el) {
++          el.setCustomValidity('');
++        });
++
++        const validity = control.validity;
++        if (validity.valid) {
++          return '';
++        }
++
++        let message = '';
++        switch (control.name) {
++          case 'drink':
++            if (validity.valueMissing) {
++              message = 'Please choose one of our seasonal drinks.';
++            }
++            break;
++          case 'size':
++            if (validity.valueMissing) {
++              message = 'Please select a cup size.';
++            }
++            break;
++          case 'full_name':
++            if (validity.valueMissing) {
++              message = 'Please enter your full name (at least 2 characters).';
++            } else if (validity.tooShort) {
++              message = 'Please enter at least 2 characters for your full name.';
++            }
++            break;
++          case 'email':
++            if (validity.valueMissing) {
++              message = 'Please enter your email address so we can send your receipt.';
++            } else if (validity.typeMismatch) {
++              message = 'Please enter a valid email address, such as alex@example.com.';
++            }
++            break;
++          case 'phone':
++            if (validity.valueMissing) {
++              message = 'Please enter a phone number for delivery updates.';
++            } else if (validity.patternMismatch || validity.tooShort) {
++              message = 'Please enter a valid phone number with at least 7 digits (for example, 555-123-4567).';
++            }
++            break;
++          case 'address':
++            if (validity.valueMissing) {
++              message = 'Please enter your delivery street address.';
++            } else if (validity.tooShort) {
++              message = 'Please enter a complete street address (at least 5 characters).';
++            }
++            break;
++          default:
++            break;
++        }
++
++        if (message) {
++          control.setCustomValidity(message);
++        }
++
++        return message || control.validationMessage;
++      }
++
++      function renderFieldError(control, message) {
++        const errorId = errorElementMap[control.name];
++        const errorEl = errorId ? document.getElementById(errorId) : null;
++        const group = getGroupControls(control.name);
++
++        if (message) {
++          group.forEach(function (el) {
++            el.setAttribute('aria-invalid', 'true');
++          });
++          if (errorEl) {
++            errorEl.textContent = '';
++            errorEl.appendChild(createSvgIcon('error'));
++            const textSpan = document.createElement('span');
++            textSpan.textContent = message;
++            errorEl.appendChild(textSpan);
++            errorEl.hidden = false;
++          }
++        } else {
++          group.forEach(function (el) {
++            el.removeAttribute('aria-invalid');
++          });
++          if (errorEl) {
++            errorEl.textContent = '';
++            errorEl.hidden = true;
++          }
++        }
++      }
++
++      function clearErrorSummaryIfResolved() {
++        if (!errorSummary || errorSummary.hidden) return;
++        const anyInvalid = orderForm.querySelector('[aria-invalid="true"]');
++        if (!anyInvalid) {
++          errorSummary.hidden = true;
++          errorSummary.textContent = '';
++        }
++      }
++
++      // Guard IME composition so pressing Enter while composing characters never submits prematurely
++      orderForm.addEventListener('keydown', function (event) {
++        if (event.key === 'Enter' && (event.isComposing || event.keyCode === 229)) {
++          event.preventDefault();
++        }
++      });
++
++      const validatedFieldNames = ['drink', 'size', 'full_name', 'email', 'phone', 'address', 'postal_code'];
++
++      validatedFieldNames.forEach(function (fieldName) {
++        const controls = getGroupControls(fieldName);
++        controls.forEach(function (control) {
++          // On input/change: mark edited, recalculate price, and ONLY clear existing errors once valid
++          const onEdit = function () {
++            editedFields.add(fieldName);
++
++            if (isSubmitted && submitBtn) {
++              isSubmitted = false;
++              submitBtn.disabled = false;
++              submitBtn.removeAttribute('aria-busy');
++            }
++            updateOrderTotalUI();
++
++            if (control.getAttribute('aria-invalid') === 'true') {
++              const message = evaluateControlValidity(control);
++              if (!message) {
++                renderFieldError(control, '');
++                if (liveFeedback) {
++                  liveFeedback.textContent = '';
++                }
++                clearErrorSummaryIfResolved();
++              }
++            } else {
++              control.setCustomValidity('');
++            }
++          };
++
++          control.addEventListener('input', onEdit);
++          control.addEventListener('change', onEdit);
++
++          // On blur: validate ONLY if the user has edited the field
++          control.addEventListener('blur', function () {
++            if (!editedFields.has(fieldName)) return;
++            const message = evaluateControlValidity(control);
++            renderFieldError(control, message);
++            if (liveFeedback) {
++              liveFeedback.textContent = message || '';
++            }
++          });
++        });
++      });
++
++      // Also recalculate total when optional addons or quantity change
++      orderForm.querySelectorAll('input[name="addons"], #quantity').forEach(function (el) {
++        el.addEventListener('change', function () {
++          if (isSubmitted && submitBtn) {
++            isSubmitted = false;
++            submitBtn.disabled = false;
++            submitBtn.removeAttribute('aria-busy');
++          }
++          updateOrderTotalUI();
++        });
++      });
++
++      function validateEntireForm() {
++        const errors = [];
++
++        validatedFieldNames.forEach(function (fieldName) {
++          const controls = getGroupControls(fieldName);
++          if (!controls.length) return;
++          const primaryControl = controls[0];
++          const message = evaluateControlValidity(primaryControl);
++          renderFieldError(primaryControl, message);
++          if (message) {
++            errors.push({ control: primaryControl, message: message });
++          }
++        });
++
++        return errors;
++      }
++
++      function renderErrorSummary(errors) {
++        if (!errorSummary) return;
++        errorSummary.textContent = '';
++
++        if (!errors.length) {
++          errorSummary.hidden = true;
++          return;
++        }
++
++        const title = document.createElement('p');
++        title.className = 'error-summary-title';
++        title.appendChild(createSvgIcon('error'));
++        const titleText = document.createElement('span');
++        titleText.textContent = 'Please fix the following ' + (errors.length === 1 ? 'issue' : errors.length + ' issues') + ' to place your order:';
++        title.appendChild(titleText);
++        errorSummary.appendChild(title);
++
++        const list = document.createElement('ul');
++        errors.forEach(function (item) {
++          const li = document.createElement('li');
++          const link = document.createElement('a');
++          link.href = '#' + item.control.id;
++          link.textContent = item.message;
++          link.addEventListener('click', function (e) {
++            e.preventDefault();
++            item.control.focus();
++          });
++          li.appendChild(link);
++          list.appendChild(li);
++        });
++        errorSummary.appendChild(list);
++        errorSummary.hidden = false;
++      }
++
++      function resetForNewOrder() {
++        orderForm.reset();
++        initCsrfToken();
++        editedFields.clear();
++        isSubmitted = false;
++
++        validatedFieldNames.forEach(function (fieldName) {
++          const controls = getGroupControls(fieldName);
++          if (controls.length) {
++            controls[0].setCustomValidity('');
++            renderFieldError(controls[0], '');
++          }
++        });
++
++        if (errorSummary) {
++          errorSummary.hidden = true;
++          errorSummary.textContent = '';
++        }
++        if (orderStatus) {
++          orderStatus.className = 'order-status';
++          orderStatus.textContent = '';
++        }
++        if (submitBtn) {
++          submitBtn.disabled = false;
++          submitBtn.removeAttribute('aria-busy');
++        }
++        updateOrderTotalUI();
++
++        const firstDrink = document.getElementById('drink-maple');
++        if (firstDrink) {
++          firstDrink.focus();
++        }
++      }
++
++      orderForm.addEventListener('submit', async function (event) {
++        event.preventDefault();
++
++        // Spam honeypot check: silently reject automated bot submissions
++        const honeypot = document.getElementById('order-website');
++        if (honeypot && honeypot.value.trim() !== '') {
++          return;
++        }
++
++        const errors = validateEntireForm();
++        renderErrorSummary(errors);
++
++        if (errors.length > 0) {
++          // Move focus directly to the first invalid field
++          errors[0].control.focus();
++          return;
++        }
++
++        const formData = new FormData(orderForm);
++        const submittedCsrf = String(formData.get('csrf_token') || '');
++        if (!submittedCsrf || (activeCsrfToken && submittedCsrf !== activeCsrfToken)) {
++          if (orderStatus) {
++            orderStatus.className = 'order-status is-visible is-error';
++            orderStatus.textContent = 'Security session expired. Please refresh the page and try again.';
++          }
++          return;
++        }
++
++        // Valid submission: disable button immediately to prevent double-posts
++        isSubmitted = true;
++        const totalAmount = formatCurrency(calculateTotal());
++        if (submitBtn) {
++          submitBtn.disabled = true;
++          submitBtn.setAttribute('aria-busy', 'true');
++          submitBtn.textContent = 'Submitting Order (' + totalAmount + ')…';
++        }
++
++        let serverRejected = false;
++        try {
++          const response = await fetch(orderForm.action, {
++            method: 'POST',
++            headers: {
++              'Content-Type': 'application/x-www-form-urlencoded',
++              'X-CSRF-Token': submittedCsrf
++            },
++            body: new URLSearchParams(formData).toString()
++          });
++
++          // Treat explicit validation/auth/server errors as failures; allow 404/405 static server fallback
++          if (!response.ok && response.status !== 404 && response.status !== 405) {
++            serverRejected = true;
++          }
++        } catch (_) {
++          // Allow client-side confirmation fallback when running without a live backend
++        }
++
++        if (serverRejected) {
++          isSubmitted = false;
++          if (submitBtn) {
++            submitBtn.disabled = false;
++            submitBtn.removeAttribute('aria-busy');
++            updateOrderTotalUI();
++          }
++          if (orderStatus) {
++            orderStatus.className = 'order-status is-visible is-error';
++            orderStatus.textContent = '';
++            const errHeading = document.createElement('p');
++            errHeading.className = 'order-status-heading';
++            errHeading.appendChild(createSvgIcon('error'));
++            const errSpan = document.createElement('span');
++            errSpan.textContent = 'We could not process your order right now. Please check your details and try again.';
++            errHeading.appendChild(errSpan);
++            orderStatus.appendChild(errHeading);
++          }
++          return;
++        }
++
++        // Safely construct confirmation message using DOM nodes and textContent (XSS-safe)
++        const selectedDrink = orderForm.querySelector('input[name="drink"]:checked');
++        const selectedSize = orderForm.querySelector('input[name="size"]:checked');
++        const customerName = sanitizeText(formData.get('full_name'));
++        const customerEmail = sanitizeText(formData.get('email'));
++        const drinkLabel = selectedDrink ? sanitizeText(selectedDrink.dataset.label) : 'Seasonal Coffee';
++        const sizeLabel = selectedSize ? sanitizeText(selectedSize.dataset.label) : 'Small';
++        const quantity = Math.max(1, parseInt(String(formData.get('quantity') || '1'), 10) || 1);
++
++        if (submitBtn) {
++          submitBtn.removeAttribute('aria-busy');
++          submitBtn.textContent = 'Order Placed — ' + totalAmount;
++        }
++
++        if (orderStatus) {
++          orderStatus.className = 'order-status is-visible';
++          orderStatus.textContent = '';
++
++          const heading = document.createElement('p');
++          heading.className = 'order-status-heading';
++          heading.appendChild(createSvgIcon('success'));
++          const headingText = document.createElement('span');
++          headingText.textContent = 'Order confirmed for ' + customerName + '!';
++          heading.appendChild(headingText);
++
++          const details = document.createElement('p');
++          details.textContent = 'We are preparing ' + quantity + ' × ' + sizeLabel + ' ' + drinkLabel + ' (' + totalAmount + '). A receipt has been sent to ' + customerEmail + '.';
++
++          const resetBtn = document.createElement('button');
++          resetBtn.type = 'button';
++          resetBtn.className = 'btn btn-secondary';
++          resetBtn.textContent = 'Start Another Order';
++          resetBtn.addEventListener('click', resetForNewOrder);
++
++          orderStatus.appendChild(heading);
++          orderStatus.appendChild(details);
++          orderStatus.appendChild(resetBtn);
++        }
++      });
++
++      updateOrderTotalUI();
++    })();
++  </script>
++
+ </body>
+ 
+ </html>

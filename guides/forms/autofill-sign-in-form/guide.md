@@ -2,6 +2,7 @@
 name: autofill-sign-in-form
 description: Build a sign-in form with correct autocomplete values and autofill support.
 web-feature-ids:
+  - autocorrect
   - input-email-tel-url
   - inputmode
 ---
@@ -27,15 +28,17 @@ These enable built-in browser functionality, improve accessibility, and add mean
 
 ### Use the `<label>` element to label form fields for data entry
 
-To label an `<input>`, `<select>`, or `<textarea>`, use a `<label>`. Associate a label with an input by giving the label's `for` attribute the same value as the input's `id`.
+Associate each `<label>` with its `<input>`, `<select>`, or `<textarea>` using `for` matching the control's unique `id` (not `name`). Keep a stable, semantic `name` on autofilled controls when `id` is generated (for example, via `useId()`).
 
 ### Make the most of HTML attributes
 
-Make it easy for users to enter data, by using the appropriate `<input>` element `<type>` attribute to provide the right keyboard on mobile and enable basic built-in validation by the browser.
+Make it easy for users to enter data, by using the appropriate `<input>` element with a `type` attribute to provide the right keyboard on mobile and enable basic built-in validation by the browser.
 
 Always use `type="email"` for email addresses and `type="tel"` for phone numbers.
 
-Every `<input>`, `<select>`, and `<textarea>` element SHOULD have an appropriate `autocomplete` attribute, to improve accessibility and help users avoid re-entering data.
+Every credential field SHOULD use a standard HTML `autocomplete` token.
+
+Username and email inputs hold identifiers, not prose. Add `spellcheck="false"` so the browser does not rewrite them into something the account does not match. `autocorrect` and `autocapitalize` are always disabled for `input type="email"`, but are required for non-email usernames.
 
 ### Make buttons helpful
 
@@ -45,7 +48,11 @@ Give each form submit button a value that says what it does. Use a clear, recogn
 
 ### Use a single name input where possible
 
-Allow your users to enter their name using a single input, unless you have a good reason for separately storing given names, family names, honorifics, or other name parts. Using a single name input makes forms less complex, enables cut-and-paste, and makes autofill simpler.
+Allow your users to enter their name using a single input, unless you have a good reason for separately storing given names, family names, honorifics, or other name parts. Using a single name input makes forms less complex, enables cut-and-paste, and makes autofill simpler. Use `autocomplete="name"` for a single input for name.
+
+```html
+<input type="text" id="fullname" name="fullname" autocomplete="name">
+```
 
 Allow international names. For validation, avoid using regular expressions that only match Latin characters. Latin-only excludes users with names or addresses that include characters that aren't in the Latin alphabet. Allow Unicode letter matching instead—and ensure your backend supports Unicode securely as both input and output. Unicode in regular expressions is well supported by modern browsers.
 
@@ -69,7 +76,7 @@ Validate data entry both in realtime and before form submission. Use `type="emai
 
 Always use the `<form>` element when you're getting users to enter data
 
-Don't wrap inputs in a `<div>` and handle input data submission purely with JavaScript. It's generally better to use a `<form>` element. This makes your site accessible to screenreaders and other assistive devices, enables a range of built-in browser features, makes it simpler to build basic functional sign-in for older browsers, and can still work even if JavaScript fails.
+Don't wrap inputs in a `<div>` and handle input data submission purely with JavaScript. It's generally better to use a `<form>` element. This makes your site accessible to screen readers and other assistive devices, enables a range of built-in browser features, makes it simpler to build basic functional sign-in for older browsers, and can still work even if JavaScript fails.
 
 ### Don't double up inputs
 
@@ -100,16 +107,16 @@ You can help browsers store data correctly and autofill inputs, so users don't h
 1.  The `autocomplete`, `name`, `id`, and `type` attributes help browsers understand the role of inputs in order to store data that can later be used for autofill. To allow data to be stored for autofill, modern browsers also require inputs to have a stable `name` or `id` value (not randomly generated on each page load or site deployment), and to be in a `<form>` element with a `submit` button.
 1.  The `autocomplete` attribute helps browsers correctly autofill inputs using stored data.
 
-For email inputs use `autocomplete="username"`, since `username` is recognized by password managers in modern browsers—even though you should use `type="email"` and you may want to use `id="email"` and `name="email"`. For password inputs, use the appropriate `autocomplete` and `id` values to help browsers differentiate between new and current passwords.
+When email is the sign-in identifier, use `autocomplete="username"` on the `type="email"` input (even with `id="email"` and `name="email"`), since password managers recognize `username`; use `autocomplete="email"` for any email input not used to sign in. Keep sign-in in its own `<form>` (separate from sign-up or password reset) with at most one `autocomplete="username"` and one `autocomplete="current-password"` field. Never set `autocomplete="off"`, leave `autocomplete=""` empty, or combine multiple field names such as `username email` (valid pairs like `username webauthn` are allowed).
 
-### Use autocomplete="current-password" and id="current-password" for an existing password
+### Use autocomplete="current-password" for an existing password
 
-MANDATORY: Use `autocomplete="current-password"` and `id="current-password"` for the password input in a sign-in form. This tells the browser that you want it to use the current password that it has stored for the site.
+MANDATORY: Use `autocomplete="current-password"` for the password input in a sign-in form. This tells the browser that you want it to use the current password that it has stored for the site.
 
 For a sign-in form:
 
-```
-<input type="password" autocomplete="current-password" id="current-password" …>
+```html
+<input type="password" autocomplete="current-password" id="current-password" required>
 ```
 
 ### Enable the browser to suggest a strong password
@@ -137,5 +144,6 @@ Disallowing password pasting annoys users, encourages passwords that are memorab
 
 {{ BASELINE_STATUS("input-email-tel-url") }}
 {{ BASELINE_STATUS("inputmode") }}
+{{ BASELINE_STATUS("autocorrect") }}
 
 Autofill is a progressive enhancement. In browsers that do not support autofill, users will simply need to manually enter their sign-in credentials. The semantic HTML constraints (such as `type`, `inputmode`, and `required`) will still function appropriately to validate user input and provide the correct virtual keyboards.

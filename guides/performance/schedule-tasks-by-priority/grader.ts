@@ -7,14 +7,51 @@ if (!targetFile) {
   throw new Error('TARGET_FILE environment variable is not defined.');
 }
 
-const targetUrl = `file://${path.resolve(targetFile)}`;
+const filePath = path.resolve(targetFile);
+const targetDir = path.dirname(filePath);
+const targetFileName = path.basename(filePath);
+const targetUrl = `http://localhost/${targetFileName}`;
 
 function getScriptContent(): string {
-  const filePath = path.resolve(targetFile!);
-  if (fs.existsSync(filePath)) {
-    return fs.readFileSync(filePath, 'utf8');
+  const isDemoTarget = targetFileName === 'demo.html' || targetFileName === 'negative-demo.html';
+  const html = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : '';
+  const files: string[] = [filePath];
+  if (isDemoTarget) {
+    const srcMatches = html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi);
+    for (const match of srcMatches) {
+      const src = match[1];
+      if (!/^https?:\/\//i.test(src) && !src.startsWith('//')) {
+        const resolved = path.resolve(targetDir, src.replace(/^\/+/, ''));
+        if (resolved.startsWith(targetDir + path.sep) && fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
+          files.push(resolved);
+        }
+      }
+    }
+  } else {
+    const excludedDirs = new Set(['node_modules', 'vendor', 'test', 'tests', 'grade-report', 'test-results', 'dist', '.git']);
+    const walk = (dir: string) => {
+      try {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            if (!excludedDirs.has(entry.name)) walk(fullPath);
+          } else if (
+            entry.isFile() &&
+            (entry.name.endsWith('.js') || entry.name.endsWith('.mjs')) &&
+            !entry.name.includes('.test.') &&
+            !entry.name.includes('.spec.') &&
+            !entry.name.includes('.config.') &&
+            entry.name !== 'grade.mjs' &&
+            entry.name !== 'run.mjs'
+          ) {
+            files.push(fullPath);
+          }
+        }
+      } catch {}
+    };
+    walk(targetDir);
   }
-  return '';
+  return [...new Set(files)].filter(f => fs.existsSync(f)).map(f => fs.readFileSync(f, 'utf8')).join('\n');
 }
 
 async function injectSpy(page: any) {
@@ -45,6 +82,16 @@ async function injectSpy(page: any) {
 test.describe('Prioritized Task Scheduling API Grader', () => {
 
   test.beforeEach(async ({ page }) => {
+    await page.route('http://localhost/**', async (route) => {
+      const requestPath = decodeURIComponent(new URL(route.request().url()).pathname);
+      const relPath = requestPath === '/' ? targetFileName : requestPath.replace(/^\/+/, '');
+      const localFilePath = path.resolve(targetDir, relPath);
+      if (localFilePath.startsWith(targetDir + path.sep) && fs.existsSync(localFilePath) && fs.statSync(localFilePath).isFile()) {
+        await route.fulfill({ path: localFilePath });
+      } else {
+        await route.continue();
+      }
+    });
     await page.route(url => url.href.includes('scheduler-polyfill'), async (route) => {
       await route.fulfill({
         contentType: 'application/javascript',
@@ -66,18 +113,16 @@ test.describe('Prioritized Task Scheduling API Grader', () => {
     await injectSpy(page);
     await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
 
-    const buttons = await page.locator('button').all();
-    for (const btn of buttons) {
-      await btn.click().catch(() => {});
-    }
-    await page.waitForTimeout(500);
+    await page.evaluate(() => {
+      document.querySelectorAll('button').forEach(b => b.click());
+    });
 
     const calls = await page.evaluate(() => (window as any).__postTaskCalls || []);
+    const code = getScriptContent();
     if (calls.length > 0) {
       expect(calls.length).toBeGreaterThan(0);
       return;
     }
-    const code = getScriptContent();
     expect(code.includes('postTask') || code.includes('scheduler.postTask')).toBe(true);
   });
 
@@ -85,24 +130,14 @@ test.describe('Prioritized Task Scheduling API Grader', () => {
     await injectSpy(page);
     await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
 
-    const buttons = await page.locator('button').all();
-    for (const btn of buttons) {
-      await btn.click().catch(() => {});
-    }
-    await page.waitForTimeout(500);
+    await page.evaluate(() => {
+      document.querySelectorAll('button').forEach(b => b.click());
+    });
 
     const calls = await page.evaluate(() => (window as any).__postTaskCalls || []);
-    const priorities = calls.map((c: any) => c.priority);
-    const hasMultiple = ['user-blocking', 'user-visible', 'background'].some(p => priorities.includes(p)) || priorities.length >= 2;
-
-    if (hasMultiple) {
-      expect(hasMultiple).toBe(true);
-      return;
-    }
-
-    const code = getScriptContent();
-    const hasCodePriorities = code.includes('user-blocking') || code.includes('user-visible') || code.includes('background');
-    expect(hasCodePriorities).toBe(true);
+    // At least two distinct priorities must actually be passed to scheduler.postTask()
+    const priorities = new Set(calls.map((c: any) => c.priority));
+    expect(priorities.size).toBeGreaterThanOrEqual(2);
   });
 
   test('The application uses a polyfill to support task prioritization in browsers that do not support the Scheduler API natively', async () => {
@@ -120,8 +155,8 @@ test.describe('Prioritized Task Scheduling API Grader', () => {
     });
 
     await injectSpy(page);
-    await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(300);
+    await page.goto(targetUrl, { waitUntil: 'load' });
+    await page.waitForLoadState('networkidle');
 
     expect(polyfillRequested).toBe(false);
   });
@@ -130,19 +165,30 @@ test.describe('Prioritized Task Scheduling API Grader', () => {
     await injectSpy(page);
     await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
 
-    const buttons = await page.locator('button').all();
-    for (const btn of buttons) {
-      await btn.click().catch(() => {});
-    }
-    await page.waitForTimeout(500);
+    const clicked = await page.evaluate(() => {
+      const w = window as any;
+      w.__postTaskCalls.length = 0;
+      w.__executionOrder.length = 0;
+      const batch = Array.from(document.querySelectorAll('button')).find((b) => /batch|mixed/i.test(b.textContent || ''));
+      if (batch) {
+        batch.click();
+        return true;
+      }
+      return false;
+    });
+    expect(clicked).toBe(true);
 
-    const order = await page.evaluate(() => (window as any).__executionOrder || []);
-    if (order.length >= 2) {
-      expect(order.length).toBeGreaterThanOrEqual(2);
-      return;
-    }
-    const code = getScriptContent();
-    expect(code.includes('postTask') || code.includes('scheduler.postTask')).toBe(true);
+    await expect
+      .poll(() => page.evaluate(() => new Set((window as any).__executionOrder).size), { timeout: 3000 })
+      .toBeGreaterThanOrEqual(2);
+
+    await page.waitForTimeout(200);
+
+    const order: string[] = await page.evaluate(() => (window as any).__executionOrder);
+    const rank: Record<string, number> = { 'user-blocking': 0, 'user-visible': 1, background: 2 };
+    // Tasks queued together must run highest priority first, whatever order they were queued in
+    const ran = order.map((p) => rank[p]);
+    expect(ran).toEqual([...ran].sort((a, b) => a - b));
   });
 
 });

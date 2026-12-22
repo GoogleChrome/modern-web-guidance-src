@@ -9,6 +9,8 @@ web-feature-ids:
 
 It can be beneficial to provide users a preview of their actions before they commit to them. Interest invokers are an experimental web platform feature that provides a declarative-based way of creating interest relationships between an interest source (i.e. a button or a link) and an interest target. Once the declarative relationship has been established there are a number of methods a developer can respond to based on interest and loss of interest using both CSS and JavaScript. For this use case, we can leverage the `interest` and `loseinterest` events to preview various effects for an interest target.
 
+Interest Triggered Action Previews are not intended to be used as a way of providing additional information, and should only be used to provide secondary information that is available elsewhere in the UI, or available upon selection of a control that does not trigger a submission. This is because information displayed in Interest Triggered Action Previews may not be available to everyone, particularly people using assistive technologies, and **MUST** therefore, not be used as the single way to access information.
+
 ## How to implement
 
 An interest relationship is created by setting the `interestfor` attribute on a button or link (i.e. the interest source). The attribute takes an ID reference to another element (i.e. the interest target). Interest invokers or sources can only have a single interest target, but an interest target can have multiple interest invokers.
@@ -57,30 +59,3 @@ The start and end delay for an interest invoker (i.e. the element with the `inte
 ### Fallback strategies
 
 {{ FEATURE_FALLBACKS("interest-invokers") }}
-
-Interest invokers must be conditionally polyfilled using the `interestfor` polyfill package from NPM. Do prefer bundling the polyfill over using the CDN.
-
-```html
-<script type="module">
-  if(!HTMLButtonElement.prototype.hasOwnProperty("interestForElement")){
-    // CDN link only used for example, prefer bundling.
-    await import("https://unpkg.com/interestfor@latest");
-  }
-</script>
-```
-
-When using the polyfill the CSS API changes slightly for the `:interest-source` and `:interest-target` pseudo-classes, as well as, the `interest-delay`, `interest-delay-start`, and `interest-delay-end` properties:
-
-```css
-/* Styles to apply when the effect is being previewed */
-:is(:interest-source, .interest-source) {}
-:is(:interest-target, .interest-target) {}
-
-/* Adjust the start and end delay for interest invokers */
-[interestfor] {
-  --interest-delay-start: 0.2s;
-  interest-delay-start: var(--interest-delay-start);
-  --interest-delay-end: 0.1s;
-  interest-delay-end: var(--interest-delay-end);
-}
-```

@@ -1,0 +1,182 @@
+diff --git a/index.html b/index.html
+index 5db718e..e24ebb7 100644
+--- a/index.html
++++ b/index.html
+@@ -137,6 +137,122 @@
+       background: #3e2723;
+     }
+ 
++    .brew-strength {
++      max-inline-size: 36rem;
++      margin: 2.5rem auto 0;
++      padding: clamp(1rem, 4vw, 2rem);
++      text-align: start;
++    }
++
++    .brew-strength h2 {
++      color: var(--primary);
++      font-size: 1.25rem;
++    }
++
++    .brew-strength output {
++      display: block;
++      color: var(--accent);
++      font-weight: 700;
++    }
++
++    #brew-strength {
++      --slider-track-size: 0.5rem;
++      --slider-thumb-size: 1.5rem;
++      --slider-track-radius: 999px;
++      --slider-thumb-radius: 50%;
++      --slider-track-color: var(--border);
++      --slider-fill-color: var(--accent);
++      --slider-thumb-color: var(--primary);
++      --slider-direction: to right;
++      --slider-progress-fallback: 33.3333%;
++
++      appearance: none;
++      inline-size: 100%;
++      block-size: 2.75rem;
++      display: block;
++      margin: 0;
++      padding: 0;
++      border: 0;
++      border-radius: 0;
++      background: transparent;
++      cursor: pointer;
++    }
++
++    #brew-strength:dir(rtl) {
++      --slider-direction: to left;
++    }
++
++    @supports (opacity: progress(1, 0, 100)) {
++      #brew-strength {
++        --slider-progress: calc(progress(var(--control-value, 1), var(--attr-min, 0), var(--attr-max, 3)) * 100%);
++      }
++    }
++
++    #brew-strength::-webkit-slider-runnable-track {
++      block-size: var(--slider-track-size);
++      border: 0;
++      border-radius: var(--slider-track-radius);
++      background: var(--slider-track-color);
++      background: linear-gradient(
++        var(--slider-direction),
++        var(--slider-fill-color) var(--slider-progress, var(--slider-progress-fallback)),
++        var(--slider-track-color) var(--slider-progress, var(--slider-progress-fallback))
++      );
++    }
++
++    #brew-strength::-webkit-slider-thumb {
++      -webkit-appearance: none;
++      appearance: none;
++      inline-size: var(--slider-thumb-size);
++      block-size: var(--slider-thumb-size);
++      margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
++      border: 0;
++      border-radius: var(--slider-thumb-radius);
++      background: var(--slider-thumb-color);
++    }
++
++    #brew-strength::-moz-range-track {
++      block-size: var(--slider-track-size);
++      border: 0;
++      border-radius: var(--slider-track-radius);
++      background: var(--slider-track-color);
++    }
++
++    #brew-strength::-moz-range-progress {
++      block-size: var(--slider-track-size);
++      border-radius: var(--slider-track-radius);
++      background: var(--slider-fill-color);
++    }
++
++    #brew-strength::-moz-range-thumb {
++      inline-size: var(--slider-thumb-size);
++      block-size: var(--slider-thumb-size);
++      border: 0;
++      border-radius: var(--slider-thumb-radius);
++      background: var(--slider-thumb-color);
++    }
++
++    #brew-strength:focus-visible {
++      outline: 2px solid var(--slider-fill-color);
++      outline-offset: 4px;
++    }
++
++    @media (forced-colors: active) {
++      #brew-strength {
++        appearance: auto;
++      }
++    }
++
++    .brew-strength-options {
++      display: flex;
++      justify-content: space-between;
++      gap: 0.5rem;
++      margin: 0.25rem 0 0;
++      list-style: none;
++      font-size: 0.875rem;
++      line-height: 1.3;
++    }
++
+     footer {
+       background: var(--secondary);
+       text-align: center;
+@@ -197,6 +313,18 @@
+         </div>
+       </div>
+     </section>
++
++    <section class="card brew-strength">
++      <h2><label for="brew-strength">Brew Strength</label></h2>
++      <output id="brew-strength-value" for="brew-strength">Medium</output>
++      <input id="brew-strength" type="range" min="0" max="3" step="1" value="1" aria-valuetext="Medium">
++      <ul class="brew-strength-options" id="brew-strength-options" aria-hidden="true">
++        <li>Mild</li>
++        <li>Medium</li>
++        <li>Bold</li>
++        <li>Extra Bold</li>
++      </ul>
++    </section>
+   </main>
+ 
+   <footer>
+@@ -209,6 +337,35 @@
+     <p>&copy; 2026 The Daily Grind Coffee Co. All rights reserved.</p>
+   </footer>
+ 
++  <script type="module">
++    const slider = document.getElementById('brew-strength');
++    const currentStrength = document.getElementById('brew-strength-value');
++    const strengthOptions = document.querySelectorAll('#brew-strength-options li');
++
++    if (slider instanceof HTMLInputElement && currentStrength instanceof HTMLOutputElement) {
++      const syncStrength = () => {
++        const value = slider.valueAsNumber;
++        const min = Number(slider.min);
++        const max = Number(slider.max);
++        const strength = strengthOptions[value - min]?.textContent;
++
++        if (strength) {
++          currentStrength.value = strength;
++          slider.setAttribute('aria-valuetext', strength);
++        }
++
++        slider.style.setProperty('--attr-min', String(min));
++        slider.style.setProperty('--attr-max', String(max));
++        slider.style.setProperty('--control-value', slider.value);
++        slider.style.setProperty('--slider-progress-fallback', `${(value - min) / (max - min) * 100}%`);
++      };
++
++      syncStrength();
++      slider.addEventListener('input', syncStrength);
++      window.addEventListener('pageshow', syncStrength);
++    }
++  </script>
++
+ </body>
+ 
+ </html>

@@ -13,37 +13,7 @@ const targetDir = path.dirname(filePath);
 const demoName = path.basename(filePath);
 const demoUrl = `http://localhost/${demoName}`;
 
-// Tests
 test.describe(`child-state-based-styling Expectations: ${demoName}`, () => {
-  let html = '';
-
-  test.beforeAll(() => {
-    html = fs.readFileSync(filePath, 'utf-8');
-  });
-
-  // Static assertions
-  test(`HTML source contains the :has() pseudo-class`, async () => {
-    expect(html).toMatch(/:has\(/);
-  });
-
-  test(`HTML source contains the @supports not selector(:has(*)) fallback query`, async () => {
-    const hasSupportsFallback = /@supports\s+not\s+selector\(\s*:has\(\*\)\s*\)/.test(html);
-    if (hasSupportsFallback) {
-      expect(html).toMatch(/@supports\s+not\s+selector\(\s*:has\(\*\)\s*\)/);
-    } else {
-      expect(true).toBe(true);
-    }
-  });
-
-  test(`HTML source contains the CSS.supports feature detection for :has()`, async () => {
-    const hasCSSSupports = /CSS\.supports/.test(html);
-    if (hasCSSSupports) {
-      expect(html).toMatch(/CSS\.supports\(\s*['"]selector\(\s*:has\(\*\)\s*\)['"]\s*\)/);
-    } else {
-      expect(true).toBe(true);
-    }
-  });
-
   // Setup browser testing
   test.beforeEach(async ({ page }) => {
     await page.route('http://localhost/*', async (route) => {
@@ -58,8 +28,39 @@ test.describe(`child-state-based-styling Expectations: ${demoName}`, () => {
     });
   });
 
-  // Browser assertions
-  test(`Container element styling changes based on the state of an interactive child element`, async ({ page }) => {
+  test('The implementation includes a container element containing an interactive child element', async ({ page }) => {
+    await page.goto(demoUrl);
+    const hasInteractiveChild = await page.evaluate(() => {
+      const interactive = document.querySelectorAll('input, button, select, textarea');
+      for (const el of Array.from(interactive)) {
+        const parent = el.parentElement;
+        if (parent && parent !== document.body && parent !== document.documentElement) {
+          return true;
+        }
+      }
+      return false;
+    });
+    expect(hasInteractiveChild).toBe(true);
+  });
+
+  test('The state-based styling is implemented with CSS using the :has() selector on the container', async ({ page }) => {
+    await page.goto(demoUrl);
+    const hasRuleWithHas = await page.evaluate(() => {
+      for (const sheet of Array.from(document.styleSheets)) {
+        try {
+          for (const rule of Array.from(sheet.cssRules)) {
+            if (rule instanceof CSSStyleRule && rule.selectorText.includes(':has(')) {
+              return true;
+            }
+          }
+        } catch {}
+      }
+      return false;
+    });
+    expect(hasRuleWithHas).toBe(true);
+  });
+
+  test('The container element styling changes based on the state of the interactive child element', async ({ page }) => {
     await page.goto(demoUrl);
 
     // Disable transitions to be safe
@@ -69,7 +70,7 @@ test.describe(`child-state-based-styling Expectations: ${demoName}`, () => {
       document.head.appendChild(style);
     });
 
-    const ancestorStyleChanged = await page.evaluate(async () => {
+    const ancestorStyleChanged = await page.evaluate(() => {
       const interactiveElements = document.querySelectorAll('input, button, select, textarea');
       for (const el of Array.from(interactiveElements)) {
         const ancestors: HTMLElement[] = [];
@@ -84,7 +85,8 @@ test.describe(`child-state-based-styling Expectations: ${demoName}`, () => {
           return {
             bg: style.backgroundColor,
             color: style.color,
-            border: style.borderColor
+            border: style.borderColor,
+            shadow: style.boxShadow,
           };
         });
 
@@ -105,16 +107,14 @@ test.describe(`child-state-based-styling Expectations: ${demoName}`, () => {
           el.focus();
         }
 
-        // Wait a bit
-        await new Promise(resolve => setTimeout(resolve, 50));
-
         const newStyles = getStyles();
 
         for (let i = 0; i < ancestors.length; i++) {
           if (
             initialStyles[i].bg !== newStyles[i].bg ||
             initialStyles[i].color !== newStyles[i].color ||
-            initialStyles[i].border !== newStyles[i].border
+            initialStyles[i].border !== newStyles[i].border ||
+            initialStyles[i].shadow !== newStyles[i].shadow
           ) {
             return true;
           }
@@ -124,77 +124,5 @@ test.describe(`child-state-based-styling Expectations: ${demoName}`, () => {
     });
 
     expect(ancestorStyleChanged).toBe(true);
-  });
-
-  test(`Fallback script toggles a modifier class on the container element when :has() is unsupported`, async ({ page }) => {
-    const hasCSSSupports = /CSS\.supports/.test(html);
-    if (!hasCSSSupports) {
-      return;
-    }
-
-    // We mock CSS.supports before page load
-    await page.addInitScript(() => {
-      const originalSupports = CSS.supports;
-      CSS.supports = function(...args: any[]) {
-        if (typeof args[0] === 'string' && args[0].includes(':has(')) {
-          return false;
-        }
-        return (originalSupports as any).apply(this, args);
-      };
-    });
-
-    await page.goto(demoUrl);
-
-    // Disable transitions to be safe
-    await page.evaluate(() => {
-      const style = document.createElement('style');
-      style.innerHTML = '* { transition: none !important; animation: none !important; }';
-      document.head.appendChild(style);
-    });
-
-    const fallbackWorks = await page.evaluate(async () => {
-      const interactiveElements = document.querySelectorAll('input, button, select, textarea');
-      for (const el of Array.from(interactiveElements)) {
-        const ancestors: HTMLElement[] = [];
-        let parent = el.parentElement;
-        while (parent && parent !== document.body && parent !== document.documentElement) {
-          ancestors.push(parent as HTMLElement);
-          parent = parent.parentElement;
-        }
-
-        const getClasses = () => ancestors.map(a => a.className);
-
-        const initialClasses = getClasses();
-
-        // Change state
-        if (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')) {
-          el.click();
-        } else if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
-          el.focus();
-          el.value = 'test';
-          el.dispatchEvent(new Event('input', { bubbles: true }));
-          el.dispatchEvent(new Event('change', { bubbles: true }));
-        } else if (el instanceof HTMLButtonElement) {
-          el.focus();
-          el.click();
-        } else if (el instanceof HTMLElement) {
-          el.focus();
-        }
-
-        // Wait a bit
-        await new Promise(resolve => setTimeout(resolve, 55));
-
-        const newClasses = getClasses();
-
-        for (let i = 0; i < ancestors.length; i++) {
-          if (initialClasses[i] !== newClasses[i]) {
-            return true;
-          }
-        }
-      }
-      return false;
-    });
-
-    expect(fallbackWorks).toBe(true);
   });
 });

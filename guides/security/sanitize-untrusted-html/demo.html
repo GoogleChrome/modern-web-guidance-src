@@ -83,8 +83,8 @@
     <h1>Sanitizer API Demo</h1>
 
     <section>
-      <h2>Untrusted Input</h2>
-      <textarea id="untrusted-input">
+      <h2 id="untrusted-input-heading">Untrusted Input</h2>
+      <textarea id="untrusted-input" aria-labelledby="untrusted-input-heading">
 <p class="blue-text">Safe text with <b>bold</b>.</p>
 <script>console.log('XSS Triggered!')</script>
 <img src="x" onerror="console.log('Event Triggered!')">
@@ -150,11 +150,16 @@
           outCustom.setHTML(rawHTML, { sanitizer: customConfig });
         } else {
           const DOMPurify = await loadDOMPurify();
-          outSet.innerHTML = DOMPurify.sanitize(rawHTML);
+          outSet.innerHTML = DOMPurify.sanitize(rawHTML, {
+            ALLOW_ARIA_ATTR: false,
+            ALLOW_DATA_ATTR: false,
+          });
           outCustom.innerHTML = DOMPurify.sanitize(rawHTML, {
             ALLOWED_TAGS: [...customConfig.elements, "#text"],
             ALLOWED_ATTR: customConfig.attributes,
-            // Match the native Sanitizer: remove disallowed elements with their content
+            // Match the native Sanitizer: strip aria-*/data-* and disallowed element content
+            ALLOW_ARIA_ATTR: false,
+            ALLOW_DATA_ATTR: false,
             KEEP_CONTENT: false,
           });
         }
@@ -165,7 +170,13 @@
           outParsed.replaceChildren(...doc.body.childNodes);
         } else {
           const DOMPurify = await loadDOMPurify();
-          outParsed.replaceChildren(DOMPurify.sanitize(rawHTML, { RETURN_DOM_FRAGMENT: true }));
+          outParsed.replaceChildren(
+            DOMPurify.sanitize(rawHTML, {
+              ALLOW_ARIA_ATTR: false,
+              ALLOW_DATA_ATTR: false,
+              RETURN_DOM_FRAGMENT: true,
+            })
+          );
         }
       });
     </script>
