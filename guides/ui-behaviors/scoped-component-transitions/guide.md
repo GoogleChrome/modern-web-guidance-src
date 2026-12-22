@@ -194,6 +194,34 @@ Alternatively, you can allow the outer transition to capture the children. In or
 }
 ```
 
+## Transitioning Elements Inside Shadow DOM
+
+`view-transition-name`, `view-transition-class`, and `view-transition-group` are tree-scoped. By default, `element.startViewTransition()` only discovers participating elements whose `view-transition-name` is declared in the same node tree as the scope element, so elements styled inside a Web Component's Shadow DOM are ignored.
+
+To opt specific descendant shadow trees into participant discovery without breaking encapsulation, pass them in the `shadowRoots` option of `startViewTransition()`:
+
+```javascript
+// Inside a custom element with a shadow root
+class TaskCard extends HTMLElement {
+  reorderItems(updateDOM) {
+    // Pass the shadow root explicitly so shadow-scoped view-transition-name declarations participate
+    const transition = this.startViewTransition({
+      update: () => {
+        updateDOM();
+      },
+      shadowRoots: [this.shadowRoot],
+    });
+
+    transition.ready.catch(() => {});
+  }
+}
+```
+
+- **Explicit opt-in only**: Only flat-tree descendants of the scope element whose `view-transition-*` properties are declared in the scope element's tree or in a listed `ShadowRoot` are captured. Unlisted child components and UA shadow roots stay encapsulated.
+- **Shared flat namespace**: All participating tree roots in a single transition share one flat namespace of transition names. Elements can pair and morph across shadow boundaries by sharing a `view-transition-name`, but two elements with the same name in the same state across listed roots will collide and skip the transition.
+- **Pseudo-element placement**: The `::view-transition` pseudo-element tree still originates on the scope element (the shadow host), not inside the shadow root. Style the transition pseudo-elements from inside the shadow stylesheet using `:host::view-transition-group(...)` (or from the outer tree using `task-card::view-transition-group(...)`).
+- **DO NOT** call `shadowRoot.startViewTransition()` (the method exists on `Document` and `Element`, not `ShadowRoot`), and avoid exposing internal elements through `::part()` solely to declare `view-transition-name` outside the shadow tree.
+
 ## Constraints & Accessibility
 
 - **MANDATORY**: Call `startViewTransition()` on the component root element rather than `document` so external `position: fixed` elements and `[popover]` overlays remain layered on top and the rest of the page stays interactive.
@@ -203,6 +231,7 @@ Alternatively, you can allow the outer transition to capture the children. In or
 - **DO**: Use Nested View Transition Groups (`view-transition-group: contain` and `overflow: clip` on `::view-transition-group-children()`) when a captured element inside the scope clips its own overflow and contains nested captured elements.
 - **DO**: Attach `transition.ready.catch(() => {})` when rapid interactions can re-trigger `element.startViewTransition()` on the same scope element.
 - **DO**: Wrap an inner scope element in a separate named wrapper element if an outer transition needs to animate the component's position while an inner transition is running.
+- **DO**: Pass `{ update, shadowRoots: [shadowRoot] }` to `startViewTransition()` when transitioning elements whose `view-transition-name` is declared inside a Shadow DOM tree, ensuring names remain unique across all participating tree roots in the same state.
 - **DO NOT**: Set `view-transition-name: none` on a scope element that clips its overflow (`overflow: hidden`, `scroll`, or `clip`) or changes its own geometry, as opting out of self-participation disables automatic overflow clipping.
 
 ## Fallback strategies
@@ -232,3 +261,5 @@ function runWithTransition(scopeEl, updateDOM) {
 ```
 
 If you really need to have a fallback using `document.startViewTransition()`, you’ll need to make sure that clipping effects of containers are preserved, as detailed in the [Running an outer transition](#running-an-outer-transition) section. Note that this fallback approach breaks the ability to run multiple view transitions concurrently and will obscure `position: fixed` and `[popover]` elements in the top layer.
+
+For the `shadowRoots` option, browsers that support `element.startViewTransition()` without `shadowRoots` ignore the unknown option and degrade gracefully: the DOM update still runs, while shadow-scoped `view-transition-name` declarations are not captured. If animating elements inside a single shadow root is required without `shadowRoots`, call `startViewTransition()` on an inner container element inside the shadow tree rather than on the shadow host.
