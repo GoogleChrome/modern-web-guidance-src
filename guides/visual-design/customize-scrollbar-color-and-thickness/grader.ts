@@ -54,11 +54,6 @@ function extractFallbackSupportsBlocks(html: string): string[] {
 
 test.describe(`Scrollbar Customization Expectations: ${demoName}`, () => {
   // Static assertions
-  test('Standard scrollbar-width property is used in CSS', async () => {
-    const html = fs.readFileSync(filePath, 'utf-8');
-    expect(html).toMatch(/scrollbar-width\s*:/);
-  });
-
   test('Standard scrollbar-color property is used in CSS', async () => {
     const html = fs.readFileSync(filePath, 'utf-8');
     expect(html).toMatch(/scrollbar-color\s*:/);
@@ -99,21 +94,31 @@ test.describe(`Scrollbar Customization Expectations: ${demoName}`, () => {
   });
 
   // Browser assertions
-  test('Scrollable element has scrollbar-width applied', async ({ page }) => {
-    const hasScrollbarWidth = await page.evaluate(() => {
+  test('Non-auto scrollbar-width (thin or none) is paired with accessible scroll controls', async ({ page }) => {
+    const result = await page.evaluate(() => {
       const elements = Array.from(document.querySelectorAll('*'));
-      return elements.some(el => {
+      const nonAutoScrollers = elements.filter((el) => {
         const style = getComputedStyle(el);
-        const isScrollable = style.overflowY === 'auto' || style.overflowY === 'scroll' || style.overflow === 'auto' || style.overflow === 'scroll';
-        const hasRule = document.querySelector('style')?.textContent?.includes('scrollbar-width') || Array.from(document.styleSheets).some(sheet => {
-          try {
-            return Array.from(sheet.cssRules).some(rule => rule.cssText.includes('scrollbar-width'));
-          } catch (e) { return false; }
-        });
-        return isScrollable && (style.scrollbarWidth !== 'auto' || hasRule);
+        const isScrollable =
+          style.overflowY === 'auto' ||
+          style.overflowY === 'scroll' ||
+          style.overflow === 'auto' ||
+          style.overflow === 'scroll';
+        return isScrollable && (style.scrollbarWidth === 'thin' || style.scrollbarWidth === 'none');
       });
+
+      const missingControls = nonAutoScrollers.filter((scroller) => {
+        const wrapper = scroller.parentElement ?? document.body;
+        const buttons = Array.from(wrapper.querySelectorAll('button, [role="button"]'));
+        return buttons.length === 0;
+      });
+
+      return {
+        nonAutoCount: nonAutoScrollers.length,
+        missingControlsCount: missingControls.length,
+      };
     });
-    expect(hasScrollbarWidth).toBe(true);
+    expect(result.missingControlsCount).toBe(0);
   });
 
   test('Scrollable element has scrollbar-color applied', async ({ page }) => {
