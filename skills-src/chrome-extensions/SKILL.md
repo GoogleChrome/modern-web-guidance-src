@@ -397,8 +397,7 @@ Never generate Manifest V2 code.
 ### Automated Testing (CDP / BiDi)
 
 - Branded Google Chrome ignores `--load-extension`. Use **Chrome for Testing** / **Chromium**, or
-  load via CDP `Extensions.loadUnpacked` or BiDi `webExtension.install` (ChromeDriver: add
-  `--enable-unsafe-extension-debugging` to Chrome args). See
+  load via CDP `Extensions.loadUnpacked` or BiDi `webExtension.install`. See
   `references/extensions/automated-testing.md`.
 
 ---

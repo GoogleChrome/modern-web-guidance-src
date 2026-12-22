@@ -19,7 +19,7 @@ supported paths instead:
   `--disable-extensions-except=/path/to/ext`. Both switches work on unbranded builds.
 - **Branded Google Chrome**: Load the unpacked directory via CDP `Extensions.loadUnpacked` on the
   browser target (used by Puppeteer's `enableExtensions: ['/path/to/ext']`), or via WebDriver BiDi
-  `webExtension.install` (ChromeDriver: add `--enable-unsafe-extension-debugging` to Chrome args).
+  `webExtension.install`.
 
 ## 2. Wake stopped MV3 service workers and trigger actions via events or `Extensions.triggerAction`
 
