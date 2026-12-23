@@ -3,6 +3,7 @@ import { pipeline, type FeatureExtractionPipeline } from "@huggingface/transform
 export class Embedder {
   private static instance: Embedder | null = null;
   private pipe: FeatureExtractionPipeline | null = null;
+  private initPromise: Promise<void> | null = null;
   public modelName = "Xenova/all-MiniLM-L6-v2";
 
   private constructor(modelName?: string) {
@@ -24,20 +25,28 @@ export class Embedder {
 
   public async init(): Promise<void> {
     if (this.pipe) return;
-    
-    let repo = this.modelName;
-    let dtype = "q8";
-    
-    if (this.modelName.includes("@")) {
+    if (this.initPromise) return this.initPromise;
+
+    this.initPromise = (async () => {
+      let repo = this.modelName;
+      let dtype = "q8";
+
+      if (this.modelName.includes("@")) {
         const parts = this.modelName.split("@");
         repo = parts[0];
         dtype = parts[1];
-    }
-    
-    this.pipe = (await pipeline("feature-extraction", repo, {
-      dtype: dtype as any,
-      session_options: { intraOpNumThreads: 2, interOpNumThreads: 1 },
-    })) as any as FeatureExtractionPipeline;
+      }
+
+      this.pipe = (await pipeline("feature-extraction", repo, {
+        dtype: dtype as any,
+        session_options: { intraOpNumThreads: 2, interOpNumThreads: 1 },
+      })) as any as FeatureExtractionPipeline;
+    })().catch((err) => {
+      this.initPromise = null;
+      throw err;
+    });
+
+    return this.initPromise;
   }
 
   public async embed(text: string, _isQuery = false): Promise<number[]> {
