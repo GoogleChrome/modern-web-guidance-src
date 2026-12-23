@@ -5,6 +5,20 @@ import path from 'node:path';
 
 const scriptPath = path.resolve(import.meta.dirname, './baseline-status.ts');
 
+const runWithTTY = (args: string[], noColor?: string) => {
+  const env = { ...process.env };
+  if (noColor !== undefined) env.NO_COLOR = noColor;
+  else delete env.NO_COLOR;
+
+  return spawnSync(process.execPath, [
+    '--input-type=module',
+    '--eval',
+    "import { pathToFileURL } from 'node:url'; Object.defineProperty(process.stdout, 'isTTY', { value: true }); await import(pathToFileURL(process.argv[1]).href);",
+    scriptPath,
+    ...args
+  ], { encoding: 'utf8', env });
+};
+
 describe('baseline-status CLI', () => {
   const runCLI = (args: string[]) => {
     const result = spawnSync('node', [scriptPath, ...args], {
@@ -50,6 +64,27 @@ describe('baseline-status CLI', () => {
     const { stdout } = runCLI(['async-clipboard']);
     assert.ok(stdout.includes('Safari'));
     assert.ok(stdout.includes('Safari iOS'));
+  });
+
+  it('colors each Baseline status in a terminal', () => {
+    const result = runWithTTY(['overflow']);
+    assert.strictEqual(result.status, 0, result.stderr);
+    assert.ok(result.stdout.includes('\x1b[34mNewly available\x1b[0m'), result.stdout);
+    assert.ok(result.stdout.includes('\x1b[32mWidely available\x1b[0m'), result.stdout);
+    assert.ok(result.stdout.includes('\x1b[38;5;208mLimited availability\x1b[0m'), result.stdout);
+  });
+
+  it('keeps a terminal plain when NO_COLOR is set', () => {
+    const result = runWithTTY(['overflow'], '1');
+    assert.strictEqual(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Newly available/);
+    assert.ok(!result.stdout.includes('\x1b['), result.stdout);
+  });
+
+  it('colors a terminal when NO_COLOR is empty', () => {
+    const result = runWithTTY(['overflow-anchor'], '');
+    assert.strictEqual(result.status, 0, result.stderr);
+    assert.ok(result.stdout.includes('\x1b[34mNewly available\x1b[0m'), result.stdout);
   });
 });
 
