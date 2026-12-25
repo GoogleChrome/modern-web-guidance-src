@@ -1,0 +1,2753 @@
+{
+  "schemaVersion": 1,
+  "tier": "public",
+  "generatedAt": "2026-11-19T01:25:42.644Z",
+  "guidanceCommit": "209b204d31022ce7e669604e0bf6a1d8d99ec143",
+  "bar": {
+    "postVerifierPrecision": 0.9,
+    "standard": {
+      "minN": 10,
+      "staticMatcherPrecision": 0.8
+    },
+    "rarePattern": {
+      "minN": 5,
+      "staticMatcherPrecision": 0.9
+    }
+  },
+  "headline": {
+    "qualifiedRules": 49,
+    "qualifiedGuides": 37,
+    "shippingRules": 52,
+    "shippingGuides": 38,
+    "shippingClearingBarRules": 49,
+    "shippingBelowBarRules": 3,
+    "candidateRules": 0,
+    "candidateGuides": 0,
+    "candidatePr": null,
+    "experimentalRules": 125,
+    "totalActiveRules": 177,
+    "judgedRules": 127,
+    "clearingBarRules": 50,
+    "totalFeatureGuides": 226,
+    "publishedFeatureGuides": 199
+  },
+  "corpusSummary": {
+    "heldOutRepos": 24310,
+    "heldOutFiles": 31862,
+    "heldOutFindings": 15744
+  },
+  "guides": [
+    "animate-to-intrinsic-sizes",
+    "autofill-address-form",
+    "autofill-payment-form",
+    "autofill-sign-in-form",
+    "autofill-sign-up-form",
+    "calculate-event-differentials",
+    "checkbox",
+    "child-state-based-styling",
+    "complex-shapes",
+    "custom-text-decorations",
+    "customize-scrollbar-color-and-thickness",
+    "dark-mode",
+    "dark-mode-toggle",
+    "declarative-dialog-popover-control",
+    "deliver-optimized-decorative-images",
+    "dialog",
+    "dynamic-sibling-animations",
+    "dynamic-sibling-styling",
+    "equal-width-text-lines",
+    "flicker-free-client-side-ab-testing",
+    "form-fields-automatically-fit-contents",
+    "icons",
+    "ime-safe-enter-submit",
+    "improve-next-page-load-performance",
+    "improve-text-layout-and-legibility",
+    "js",
+    "progress",
+    "sanitize-untrusted-html",
+    "scroll-entry-exit-effects",
+    "scrollspy",
+    "secure-external-subresources",
+    "select-menu-interaction",
+    "slider",
+    "styling-web-components",
+    "switch",
+    "teaser",
+    "tooltip",
+    "validate-input-after-interaction"
+  ],
+  "rules": [
+    {
+      "id": "animate-to-intrinsic-sizes",
+      "guideId": "animate-to-intrinsic-sizes",
+      "guideLink": "../guide.html?guide=animate-to-intrinsic-sizes",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "CSS transition on max-height simulates intrinsic size animation; modernize with interpolate-size: allow-keywords or calc-size().",
+      "verifierRubric": {
+        "keepWhen": [
+          "The CSS rule animates or transitions max-height (or transitions all alongside a max-height declaration) to simulate accordion, dropdown, drawer, or modal expansion/collapse.",
+          "The element uses max-height as a proxy for natural content height because pure height cannot transition to auto without interpolate-size."
+        ],
+        "dropWhen": [
+          "The container is a scrollable panel with overflow: scroll or overflow: auto where max-height defines a legitimate scrolling boundary.",
+          "The stylesheet already specifies interpolate-size: allow-keywords or uses calc-size().",
+          "The transition property is none or explicitly excludes height/max-height.",
+          "The max-height property is none or an unconstrained reset."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 81,
+      "provenance": {
+        "ruleHash": "bc4ebc57c915",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-29",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 34,
+        "legit": 33,
+        "staticMatcher": {
+          "value": 0.9705882352941176,
+          "lower": 0.8508409778365519,
+          "upper": 0.9947892280744034
+        },
+        "kept": 33,
+        "keptLegit": 33,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.8957265699643882,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 1
+      }
+    },
+    {
+      "id": "autofill-address-form",
+      "guideId": "autofill-address-form",
+      "guideLink": "../guide.html?guide=autofill-address-form",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Postal address form fields (<input> or <textarea>) inside a <form> should specify standard autocomplete attributes (e.g. street-address, postal-code).",
+      "verifierRubric": {
+        "keepWhen": [
+          "The input or textarea is part of an address, billing, checkout, or shipping form collecting postal street address or postal code data.",
+          "The field lacks a standard autocomplete attribute or specifies autocomplete=\"off\", preventing browser and password-manager address autofill."
+        ],
+        "dropWhen": [
+          "The input is a search box, filter query, or location search autocomplete input (type=\"search\" or search field).",
+          "The input is disabled, readonly, hidden, or part of a non-form test fixture or XML data schema.",
+          "The component receives its autocomplete attribute dynamically via props, context, or JSX spread."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 26,
+      "provenance": {
+        "ruleHash": "17769a32e180",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-26",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 18,
+        "legit": 18,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.8241154494176252,
+          "upper": 1
+        },
+        "kept": 17,
+        "keptLegit": 17,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.8156763396284354,
+          "upper": 1
+        },
+        "legitDropped": 1,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "autofill-payment-form",
+      "guideId": "autofill-payment-form",
+      "guideLink": "../guide.html?guide=autofill-payment-form",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Payment card input in checkout form should specify standard autocomplete=\"cc-*\" attributes and avoid type=\"password\" or type=\"number\".",
+      "verifierRubric": {
+        "keepWhen": [
+          "The input is part of a payment, checkout, or billing form collecting payment card details (card number, expiration, security code, or cardholder name).",
+          "The payment card input lacks an autocomplete attribute (e.g. autocomplete=\"cc-number\", \"cc-exp\", \"cc-csc\", \"cc-name\") or specifies autocomplete=\"off\", preventing browser payment autofill.",
+          "The card number uses type=\"number\" or card security code uses type=\"password\", contrary to payment form best practices."
+        ],
+        "dropWhen": [
+          "The input already provides a valid payment autocomplete token (such as \"cc-number\", \"cc-exp\", \"cc-csc\", \"cc-name\").",
+          "The input collects non-card numbers such as bank routing numbers, IBAN, gift cards, loyalty cards, or phone numbers.",
+          "The input is disabled, readonly, hidden, or display-only.",
+          "The autocomplete attribute is bound dynamically via framework attributes or JSX spread."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 36,
+      "provenance": {
+        "ruleHash": "1a7a9f0b61f4",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-26",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 15,
+        "legit": 12,
+        "staticMatcher": {
+          "value": 0.8,
+          "lower": 0.5481406466534955,
+          "upper": 0.9295257935638959
+        },
+        "kept": 12,
+        "keptLegit": 12,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.7574992425007574,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 3
+      }
+    },
+    {
+      "id": "autofill-sign-in-form",
+      "guideId": "autofill-sign-in-form",
+      "guideLink": "../guide.html?guide=autofill-sign-in-form",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Password input in sign-in or credential form should specify autocomplete=\"current-password\" or autocomplete=\"new-password\".",
+      "verifierRubric": {
+        "keepWhen": [
+          "The password input is part of a user-facing authentication, current-password verification, or sign-in form.",
+          "The password input lacks an autocomplete attribute or specifies autocomplete=\"off\" on credentials, preventing browser password manager autofill."
+        ],
+        "dropWhen": [
+          "The password input is disabled, readonly, hidden, or a non-interactive display widget.",
+          "The password input already provides a valid credential autocomplete token (such as \"current-password\", \"new-password\", or \"one-time-code\").",
+          "The password input is for creating or confirming a new password (owned by autofill-sign-up-form).",
+          "The password input is for external service, infrastructure, or device configuration (such as database connections, proxy credentials, SMTP settings, webhooks, or API keys/tokens).",
+          "The input is not contained within a form or form-like authentication context.",
+          "The component receives its autocomplete attribute dynamically via props, context, or JSX spread."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 294,
+      "provenance": {
+        "ruleHash": "5b5a739be056",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-13",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 35,
+        "legit": 29,
+        "staticMatcher": {
+          "value": 0.8285714285714286,
+          "lower": 0.6731739236041119,
+          "upper": 0.9189747005514328
+        },
+        "kept": 24,
+        "keptLegit": 24,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.8620194241710247,
+          "upper": 1
+        },
+        "legitDropped": 5,
+        "nonLegitDropped": 6
+      }
+    },
+    {
+      "id": "autofill-sign-up-form",
+      "guideId": "autofill-sign-up-form",
+      "guideLink": "../guide.html?guide=autofill-sign-up-form",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Password inputs in sign-up and account registration forms should specify autocomplete=\"new-password\".",
+      "verifierRubric": {
+        "keepWhen": [
+          "The password input creates or confirms a new account password in a user sign-up, registration, or new-account creation form.",
+          "The password input lacks an autocomplete attribute or specifies autocomplete=\"off\" / autocomplete=\"current-password\" on new account credentials, preventing browser password manager generation and autofill."
+        ],
+        "dropWhen": [
+          "The password input is disabled, readonly, hidden, or a non-interactive display widget.",
+          "The password input already provides autocomplete=\"new-password\".",
+          "The password input is part of a login/sign-in form (owned by autofill-sign-in-form), an authenticated password-change or profile-settings form, a password-reset/recovery form, an admin user-management CRUD form, or a device/encryption passphrase dialog.",
+          "The component receives its autocomplete attribute dynamically via props, context, or JSX spread."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 164,
+      "provenance": {
+        "ruleHash": "40e886fa4cd6",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-28",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 35,
+        "legit": 32,
+        "staticMatcher": {
+          "value": 0.9142857142857143,
+          "lower": 0.7762040092883747,
+          "upper": 0.970418168994703
+        },
+        "kept": 29,
+        "keptLegit": 28,
+        "postVerifier": {
+          "value": 0.9655172413793104,
+          "lower": 0.8282410893529976,
+          "upper": 0.9938869433859677
+        },
+        "legitDropped": 4,
+        "nonLegitDropped": 2
+      }
+    },
+    {
+      "id": "format-human-readable-durations/js-duration-formatter",
+      "guideId": "calculate-event-differentials",
+      "guideLink": "../guide.html?guide=calculate-event-differentials",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Custom duration formatting logic or libraries (humanizeDuration, prettyMs, moment.duration().humanize()) can be modernized with native Temporal.Duration and Intl.DurationFormat.",
+      "verifierRubric": {
+        "keepWhen": [
+          "Using third-party duration formatting packages (such as humanize-duration, pretty-ms, or moment-duration-format) to format time spans.",
+          "Calling duration methods like humanizeDuration(...), prettyMs(...), moment.duration(...).humanize(), or moment.duration(...).format(...).",
+          "Implementing custom time duration formatters that manually divide milliseconds or seconds into hours, minutes, and seconds with unit labels."
+        ],
+        "dropWhen": [
+          "Code already utilizing native Intl.DurationFormat or Temporal.Duration for formatted duration strings.",
+          "Guarded by runtime feature detection for Intl.DurationFormat or globalThis.Temporal.",
+          "Formatting fixed calendar dates or timestamps (such as Intl.DateTimeFormat or moment(date).format(\"YYYY-MM-DD\")) rather than elapsed durations."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 30,
+      "provenance": {
+        "ruleHash": "3ae0e5ef7fb4",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-28",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 25,
+        "legit": 23,
+        "staticMatcher": {
+          "value": 0.92,
+          "lower": 0.7503348787704218,
+          "upper": 0.977780066308908
+        },
+        "kept": 25,
+        "keptLegit": 23,
+        "postVerifier": {
+          "value": 0.92,
+          "lower": 0.7503348787704218,
+          "upper": 0.977780066308908
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "checkbox",
+      "guideId": "checkbox",
+      "guideLink": "../guide.html?guide=checkbox",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Hiding native checkboxes with opacity: 0 or drawing replacement boxes on sibling label/span pseudo-elements should be modernized with native accent-color or appearance: none directly on <input type=\"checkbox\">.",
+      "verifierRubric": {
+        "keepWhen": [
+          "The CSS rule hides or strips a checkbox input (opacity: 0 or appearance: none on input[type=\"checkbox\"], .custom-checkbox, or .custom-control-input) to delegate box rendering to a sibling (+ label, ~ label, + span, ::before, ::after) rather than styling the <input> directly.",
+          "The CSS rule styles custom checkbox checkmark icons on sibling pseudo-elements (:checked + label::before / :checked + span::before) without using accent-color or direct input appearance: none."
+        ],
+        "dropWhen": [
+          "Modern custom checkboxes applying appearance: none directly on input[type=\"checkbox\"] (styling &::before / :indeterminate::before on the input itself with no fake sibling box).",
+          "Bare utility rules setting opacity: 0 or form resets stripping appearance across inputs with no sibling custom-box visual replacement.",
+          "Custom toggle-switch components (role=\"switch\", .switch, .toggle), star ratings, or CSS-only accordion/tab/disclosure hacks using :checked + label.",
+          "The stylesheet already defines standard accent-color property declarations or guards the rule inside @supports (accent-color: ...).",
+          "The selector is an accessible screen-reader utility class (.sr-only or .visually-hidden) that preserves keyboard accessibility and element geometry."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 284,
+      "provenance": {
+        "ruleHash": "681ffa7bca22",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-26",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 35,
+        "legit": 30,
+        "staticMatcher": {
+          "value": 0.8571428571428571,
+          "lower": 0.7062411969132573,
+          "upper": 0.9373986119514649
+        },
+        "kept": 32,
+        "keptLegit": 30,
+        "postVerifier": {
+          "value": 0.9375,
+          "lower": 0.7985253275199642,
+          "upper": 0.9826897968048427
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 3
+      }
+    },
+    {
+      "id": "child-state-based-styling/js-parent-class",
+      "guideId": "child-state-based-styling",
+      "guideLink": "../guide.html?guide=child-state-based-styling",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "JavaScript form control event listeners toggle classes on parent/closest containers to simulate container state styling; replace with CSS container :has() selectors.",
+      "verifierRubric": {
+        "keepWhen": [
+          "A JavaScript or jQuery event listener on a form control (focus, blur, focusin, focusout, change, or input) toggles state classes (focus, focused, active, checked, valid, invalid, empty, filled, has-value) on parentElement, parentNode, closest(...), $(this).parent(...), or $(this).parents(...) to visually style the parent container.",
+          "The parent state synchronization can be replaced by the native CSS :has() selector on the container (e.g. .field:has(:focus) or .field:has(:invalid))."
+        ],
+        "dropWhen": [
+          "The listener also triggers imperative JavaScript animations, non-styling application state changes, form wizard navigation, or analytics.",
+          "The listener manages modal dialog or dropdown overlay opening/closing rather than form input container state styling.",
+          "The code is guarded by a feature query checking support for CSS :has()."
+        ]
+      },
+      "barApplied": "rare-pattern",
+      "smallSample": true,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 15,
+      "provenance": {
+        "ruleHash": "ecae9dc7a0df",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-29",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 8,
+        "legit": 8,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.6755843804891231,
+          "upper": 1
+        },
+        "kept": 8,
+        "keptLegit": 8,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.6755843804891231,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "complex-shapes",
+      "guideId": "complex-shapes",
+      "guideLink": "../guide.html?guide=complex-shapes",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "CSS masking using -webkit-mask properties without standard mask/mask-image should be modernized with standard CSS Masking Module Level 1.",
+      "verifierRubric": {
+        "keepWhen": [
+          "A CSS rule declares -webkit-mask, -webkit-mask-image, -webkit-mask-size, or other -webkit-mask-* properties without declaring the corresponding standard unprefixed mask or mask-image property.",
+          "An element is clipped to an image, gradient, or SVG mask using only legacy WebKit mask properties."
+        ],
+        "dropWhen": [
+          "The rule already declares standard mask or mask-image alongside -webkit-mask for progressive enhancement.",
+          "The declaration is the legacy Safari border-radius and overflow: hidden compositing bug workaround using -webkit-mask-image: -webkit-radial-gradient(white, black) or radial-gradient(circle, white 100%, black 100%).",
+          "The styling uses CSS clip-path or inline SVG <mask id=\"...\"> definitions rather than CSS mask properties."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 585,
+      "provenance": {
+        "ruleHash": "70630fdf694f",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-29",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": "Code changed, findings identical across 32,050 held-out files (+0 added, -0 removed in commit 064adc1e4)."
+      },
+      "judged": {
+        "n": 33,
+        "legit": 28,
+        "staticMatcher": {
+          "value": 0.8484848484848485,
+          "lower": 0.6907978686153953,
+          "upper": 0.9334964074203904
+        },
+        "kept": 29,
+        "keptLegit": 28,
+        "postVerifier": {
+          "value": 0.9655172413793104,
+          "lower": 0.8282410893529976,
+          "upper": 0.9938869433859677
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 4
+      }
+    },
+    {
+      "id": "custom-text-decorations",
+      "guideId": "custom-text-decorations",
+      "guideLink": "../guide.html?guide=custom-text-decorations",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Use native CSS text-decoration shorthand, text-decoration-thickness, and text-underline-offset instead of border-bottom and padding-bottom underline hacks.",
+      "verifierRubric": {
+        "keepWhen": [
+          "CSS border-bottom and padding-bottom underline simulation on inline text or link selectors paired with text-decoration: none",
+          "CSS linear-gradient underline background hacks on inline text or link elements paired with text-decoration: none"
+        ],
+        "dropWhen": [
+          "Block-level container borders (cards, tables, panels, modals, headers, footers)",
+          "Tab navigation component active state indicators (.tab, [role=\"tab\"])",
+          "Rule declaring display: block, flex, or grid",
+          "Rule already declaring text-underline-offset or text-decoration-thickness"
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 69,
+      "provenance": {
+        "ruleHash": "977f649ec0ac",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-26",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 28,
+        "legit": 27,
+        "staticMatcher": {
+          "value": 0.9642857142857143,
+          "lower": 0.8228742388150135,
+          "upper": 0.9936676435024582
+        },
+        "kept": 26,
+        "keptLegit": 26,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.8712669561953784,
+          "upper": 1
+        },
+        "legitDropped": 1,
+        "nonLegitDropped": 1
+      }
+    },
+    {
+      "id": "customize-scrollbar-color-and-thickness",
+      "guideId": "customize-scrollbar-color-and-thickness",
+      "guideLink": "../guide.html?guide=customize-scrollbar-color-and-thickness",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Vendor ::-webkit-scrollbar pseudo-elements customize or hide scrollbars; use standard scrollbar-color and scrollbar-width (including scrollbar-width: none) instead.",
+      "verifierRubric": {
+        "keepWhen": [
+          "The CSS rule uses vendor pseudo-elements (::-webkit-scrollbar or ::-webkit-scrollbar-thumb) to customize scrollbar dimensions/thumb colors or to hide scrollbars (display: none, width: 0, height: 0).",
+          "The custom or hidden scrollbar styling is implemented without declaring standard scrollbar-color or scrollbar-width (such as scrollbar-width: none) CSS properties."
+        ],
+        "dropWhen": [
+          "The stylesheet already defines standard scrollbar-width or scrollbar-color properties.",
+          "The rule only resets scrollbar properties using CSS cascade keywords (auto, inherit, initial, unset, revert) or sets transparent thumb backgrounds without hiding ::-webkit-scrollbar.",
+          "The rule sets a CSS gradient (linear-gradient, radial-gradient, -webkit-gradient), image, or box-shadow (-webkit-box-shadow) on ::-webkit-scrollbar-thumb or ::-webkit-scrollbar-track, styles visible ::-webkit-scrollbar-button arrows, or styles ::-webkit-scrollbar thickness when the accompanying ::-webkit-scrollbar-thumb uses gradients, images, box-shadow, backdrop-filter, or transparent backgrounds.",
+          "The rule targets ::-webkit-scrollbar for non-zero sizing without custom thumb styling, or only sets border-radius without color, thickness, or hiding.",
+          "The rule is inside a CSS reset stylesheet.",
+          "The rule is inside an @supports not (scrollbar-width: ...) / @supports not (scrollbar-color: ...) fallback block."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": false,
+      "barDisposition": "fails-bar",
+      "heldOutYield": 1011,
+      "provenance": {
+        "ruleHash": "f6e7a747f6c8",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-13",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 35,
+        "legit": 27,
+        "staticMatcher": {
+          "value": 0.7714285714285715,
+          "lower": 0.6098236221989801,
+          "upper": 0.879342632538209
+        },
+        "kept": 29,
+        "keptLegit": 27,
+        "postVerifier": {
+          "value": 0.9310344827586207,
+          "lower": 0.7803505240414808,
+          "upper": 0.9808791359020055
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 6
+      }
+    },
+    {
+      "id": "dark-mode",
+      "guideId": "dark-mode",
+      "guideLink": "../guide.html?guide=dark-mode",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Stylesheets overriding colors in @media (prefers-color-scheme: dark) without color-scheme should use color-scheme: light dark and light-dark().",
+      "verifierRubric": {
+        "keepWhen": [
+          "CSS rules duplicate theme properties inside @media (prefers-color-scheme: dark) without declaring color-scheme: light dark or using light-dark() CSS color tokens.",
+          "Component styles override foreground, background, or border colors within prefers-color-scheme media blocks without root color-scheme enablement."
+        ],
+        "dropWhen": [
+          "The stylesheet already declares color-scheme: light dark on :root, html, or container elements.",
+          "The stylesheet utilizes light-dark() color functions for automatic color switching.",
+          "The media query is inside an external print stylesheet or handles high-contrast forced-colors mode overrides."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 148,
+      "provenance": {
+        "ruleHash": "b014c082530c",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-28",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 34,
+        "legit": 32,
+        "staticMatcher": {
+          "value": 0.9411764705882353,
+          "lower": 0.8090606311053629,
+          "upper": 0.9837176869361576
+        },
+        "kept": 34,
+        "keptLegit": 32,
+        "postVerifier": {
+          "value": 0.9411764705882353,
+          "lower": 0.8090606311053629,
+          "upper": 0.9837176869361576
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "dark-mode-toggle",
+      "guideId": "dark-mode-toggle",
+      "guideLink": "../guide.html?guide=dark-mode-toggle",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Dark mode toggles that persist theme overrides in localStorage and toggle root .dark classes or data-theme attributes should update <meta name=\"color-scheme\"> (\"light dark\", \"light\", \"dark\") paired with CSS color-scheme and light-dark().",
+      "verifierRubric": {
+        "keepWhen": [
+          "JavaScript implements a user-facing dark/light theme override stored in localStorage and applies it by toggling a .dark/.dark-theme class or data-theme attribute on documentElement/body without updating <meta name=\"color-scheme\">."
+        ],
+        "dropWhen": [
+          "The code already updates <meta name=\"color-scheme\"> content (\"light dark\", \"light\", \"dark\").",
+          "The code only reads matchMedia(\"(prefers-color-scheme: dark)\") without a user toggle or localStorage override (covered by dark-mode).",
+          "The code switches multi-brand or syntax-editor color palettes (e.g. Monaco/Ace editor themes) rather than light/dark page color scheme."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 85,
+      "provenance": {
+        "ruleHash": "6f8aa3a0b813",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-28",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 19,
+        "legit": 18,
+        "staticMatcher": {
+          "value": 0.9473684210526315,
+          "lower": 0.7536078466345479,
+          "upper": 0.99064824750947
+        },
+        "kept": 19,
+        "keptLegit": 18,
+        "postVerifier": {
+          "value": 0.9473684210526315,
+          "lower": 0.7536078466345479,
+          "upper": 0.99064824750947
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "declarative-dialog-popover-control/click-listener",
+      "guideId": "declarative-dialog-popover-control",
+      "guideLink": "../guide.html?guide=declarative-dialog-popover-control",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Detect pure JS click event listeners that only call showModal(), close(), showPopover(), hidePopover(), or togglePopover().",
+      "verifierRubric": {
+        "keepWhen": [
+          "A click event listener is attached to a button solely to call 0-argument `.showModal()`, `.close()`, `.showPopover()`, `.hidePopover()`, or `.togglePopover()` on a static `<dialog>` or `[popover]` element without other side effects."
+        ],
+        "dropWhen": [
+          "The click listener performs additional logic (validation, network requests, analytics, classList or state updates) beyond opening/closing the dialog or popover.",
+          "The click listener is attached to the dialog root, backdrop, overlay, or a non-button menu item rather than a `<button>` element, or uses `stopImmediatePropagation()` to suppress parent event delegation on a custom element.",
+          "The listener passes a `returnValue` argument to `.close(arg)`.",
+          "The listener calls a third-party library method like Bootstrap or jQuery `.modal(\"show\")` or `.popover(\"toggle\")`."
+        ]
+      },
+      "barApplied": "rare-pattern",
+      "smallSample": true,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 12,
+      "provenance": {
+        "ruleHash": "1f249650020b",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-29",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 8,
+        "legit": 8,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.6755843804891231,
+          "upper": 1
+        },
+        "kept": 7,
+        "keptLegit": 7,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.6456611570247934,
+          "upper": 1
+        },
+        "legitDropped": 1,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "deliver-optimized-decorative-images",
+      "guideId": "deliver-optimized-decorative-images",
+      "guideLink": "../guide.html?guide=deliver-optimized-decorative-images",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "CSS background or mask images using -webkit-image-set() without standard image-set() should be modernized with CSS image-set() format and resolution negotiation.",
+      "verifierRubric": {
+        "keepWhen": [
+          "A CSS rule uses vendor-prefixed -webkit-image-set() on background, background-image, content, or mask properties without providing standard image-set().",
+          "A CSS declaration delivers resolution-dependent background or mask images solely through -webkit-image-set(...)."
+        ],
+        "dropWhen": [
+          "The rule or stylesheet already provides standard image-set() alongside or following -webkit-image-set().",
+          "The image is responsive content markup using HTML <img> srcset/sizes or <picture> elements rather than CSS background image-set().",
+          "The declaration is a standard single-url background-image: url(...) without resolution or format negotiation."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 423,
+      "provenance": {
+        "ruleHash": "c86c0e7f6e1f",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-28",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 35,
+        "legit": 35,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.9010957324106112,
+          "upper": 1
+        },
+        "kept": 35,
+        "keptLegit": 35,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.9010957324106112,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "dialog",
+      "guideId": "dialog",
+      "guideLink": "../guide.html?guide=dialog",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Manual backdrop click listeners dismissing <dialog> should be modernized with declarative <dialog closedby=\"any\">.",
+      "verifierRubric": {
+        "keepWhen": [
+          "A click event listener attached to a <dialog> or modal checks event.target === dialog, event.target === event.currentTarget, or bounding box coordinates to dismiss the dialog via .close().",
+          "A script implements manual light-dismiss for an HTML <dialog> element when clicking outside the content area on the backdrop."
+        ],
+        "dropWhen": [
+          "The listener is guarded by \"closedBy\" in HTMLDialogElement.prototype for progressive enhancement.",
+          "The click handler is attached to a dedicated close button (.btn-close, [data-dismiss]) rather than the dialog backdrop.",
+          "The dialog is opened as a non-modal dialog with .show() rather than .showModal().",
+          "The listener handles custom menu or popover light dismiss covered by popover attribute."
+        ]
+      },
+      "barApplied": "rare-pattern",
+      "smallSample": true,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 6,
+      "provenance": {
+        "ruleHash": "9b0b222435c7",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-28",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 5,
+        "legit": 5,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.5655085052479191,
+          "upper": 1
+        },
+        "kept": 5,
+        "keptLegit": 5,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.5655085052479191,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "dynamic-sibling-animations",
+      "guideId": "dynamic-sibling-animations",
+      "guideLink": "../guide.html?guide=dynamic-sibling-animations",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Replace repetitive :nth-child(N) CSS rules that only set staggered animation-delay or transition-delay values with CSS sibling-index().",
+      "verifierRubric": {
+        "keepWhen": [
+          "A stylesheet defines 3 or more sequential :nth-child(1), :nth-child(2), :nth-child(3) rules on the same selector that only set staggered animation-delay or transition-delay values.",
+          "The repetitive :nth-child delay rules can be collapsed into a single rule using calc(sibling-index() * <step>)."
+        ],
+        "dropWhen": [
+          "The :nth-child rules set distinct per-child colors, positions, transforms, or custom properties (--i, --index) in addition to animation-delay.",
+          "The stylesheet already uses sibling-index() or wraps the rules in an @supports fallback."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 54,
+      "provenance": {
+        "ruleHash": "b17ce6810b06",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-28",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 11,
+        "legit": 11,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.7411599827511859,
+          "upper": 1
+        },
+        "kept": 11,
+        "keptLegit": 11,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.7411599827511859,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "dynamic-sibling-styling/css",
+      "guideId": "dynamic-sibling-styling",
+      "guideLink": "../guide.html?guide=dynamic-sibling-styling",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Replace repetitive :nth-child(N) / :nth-of-type(N) CSS rules that assign sequential positional values (--i/--index custom properties, z-index, transform offsets/angles, or order) with CSS sibling-index() and sibling-count().",
+      "verifierRubric": {
+        "keepWhen": [
+          "A stylesheet defines 3 or more sequential :nth-child(1), :nth-child(2), :nth-child(3) (or :nth-of-type) rules on the same base selector that set an arithmetic progression on a custom property (--i, --index, --sibling-index, --delay, etc.).",
+          "A stylesheet defines 4 or more sequential :nth-child(N) / :nth-of-type(N) rules on the same base selector that set an arithmetic progression on z-index (increasing or decreasing), transform (e.g. sequential rotate() angles), order, or background-position.",
+          "The repetitive :nth-child blocks can be replaced by CSS sibling-index() and sibling-count()."
+        ],
+        "dropWhen": [
+          "The :nth-child rules assign non-sequential, duplicate, or data-specific tokens (such as distinct brand colors) rather than a positional arithmetic progression.",
+          "The :nth-child rules use sibling or descendant combinators (e.g. :nth-child(1):checked ~ .slider or li:nth-child(1) span) rather than styling the indexed sibling element directly.",
+          "The stylesheet already uses sibling-index() or wraps the rules in an @supports fallback."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 14,
+      "provenance": {
+        "ruleHash": "e774cd0808cd",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-05",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 14,
+        "legit": 14,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.7846829880728186,
+          "upper": 1
+        },
+        "kept": 14,
+        "keptLegit": 14,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.7846829880728186,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "equal-width-text-lines/js-fittext",
+      "guideId": "equal-width-text-lines",
+      "guideLink": "../guide.html?guide=equal-width-text-lines",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Imperative text-fitting script calls (fitty, fitText, $.fitText) should be modernized with native CSS text-fit: grow per-line-all.",
+      "verifierRubric": {
+        "keepWhen": [
+          "Imperative JavaScript invokes fitty(), fitText(), or jQuery .fitText() to scale text or heading elements to fit their container width (including calls passing compressor numbers or minFontSize/maxFontSize bounds) without a CSS.supports(\"text-fit\", ...) guard.",
+          "A script dynamically computes font-size scaling factors across text or heading elements using clientWidth or offsetWidth measurements."
+        ],
+        "dropWhen": [
+          "The call is guarded by CSS.supports(\"text-fit\", ...) or a progressive enhancement fallback check.",
+          "The call explicitly sets single-line mode (multiLine: false, singleLine: true, maxLines: 1, white-space: nowrap) or targets a Reveal.js .r-fit-text slide element.",
+          "The script curves text along a circular path (CircleType) or measures canvas, chart, or video dimensions rather than DOM typography.",
+          "The sizing uses pure CSS fluid viewport units (clamp, vw, cqi) without imperative JS text-fitting calls."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 39,
+      "provenance": {
+        "ruleHash": "e74f03ca5f22",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-13",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 30,
+        "legit": 25,
+        "staticMatcher": {
+          "value": 0.8333333333333334,
+          "lower": 0.6643529481431982,
+          "upper": 0.9266356575964831
+        },
+        "kept": 27,
+        "keptLegit": 25,
+        "postVerifier": {
+          "value": 0.9259259259259259,
+          "lower": 0.7663002270926937,
+          "upper": 0.9794457783026165
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 3
+      }
+    },
+    {
+      "id": "flicker-free-client-side-ab-testing",
+      "guideId": "flicker-free-client-side-ab-testing",
+      "guideLink": "../guide.html?guide=flicker-free-client-side-ab-testing",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Replace legacy .async-hide { opacity: 0 !important } anti-flicker snippets with <script async blocking=\"render\"> in <head>.",
+      "verifierRubric": {
+        "keepWhen": [
+          "A stylesheet or inline <style> defines a page-hiding anti-flicker rule (.async-hide { opacity: 0 !important } or .ab-loading { opacity: 0 }) without using blocking=\"render\"."
+        ],
+        "dropWhen": [
+          "The anti-flicker class is guarded as a fallback behind !Object.hasOwn(HTMLScriptElement.prototype, \"blocking\") alongside <script blocking=\"render\">.",
+          "Standard CSS opacity transitions, animations, or component-level loading states unrelated to full-page A/B test anti-flicker snippets."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 36,
+      "provenance": {
+        "ruleHash": "9195b88e19ec",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-29",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 11,
+        "legit": 11,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.7411599827511859,
+          "upper": 1
+        },
+        "kept": 11,
+        "keptLegit": 11,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.7411599827511859,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "form-fields-automatically-fit-contents",
+      "guideId": "form-fields-automatically-fit-contents",
+      "guideLink": "../guide.html?guide=form-fields-automatically-fit-contents",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Imperative JavaScript auto-resizing of textareas and inputs using scrollHeight or autosize() should be replaced with CSS field-sizing: content.",
+      "verifierRubric": {
+        "keepWhen": [
+          "A keyup, input, change, or keydown event listener dynamically recalculates a textarea or text input height/width using scrollHeight or scrollWidth to auto-expand the field as the user types.",
+          "A helper function resets .style.height to \"auto\", \"0px\", or \"1px\" and sets it to scrollHeight to fit contents.",
+          "The application invokes the autosize() library on a textarea or input collection."
+        ],
+        "dropWhen": [
+          "The code is guarded by a feature query checking CSS.supports(\"field-sizing\", \"content\") or field-sizing support.",
+          "The scrollHeight measurement calculates scrollbar thumb sizes, virtual scroll windowing, or scroll progress in a long document/dialog.",
+          "The element being resized is a canvas, iframe, or modal container rather than a form input or textarea."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 49,
+      "provenance": {
+        "ruleHash": "238158be9787",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-26",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 26,
+        "legit": 25,
+        "staticMatcher": {
+          "value": 0.9615384615384616,
+          "lower": 0.811068230080416,
+          "upper": 0.9931781910230102
+        },
+        "kept": 25,
+        "keptLegit": 25,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.8668035060468213,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 1
+      }
+    },
+    {
+      "id": "icons",
+      "guideId": "icons",
+      "guideLink": "../guide.html?guide=icons",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "CSS rules chaining invert(), sepia(), saturate(), and hue-rotate() filters to recolor icons should be modernized with CSS mask icons (mask: url(...) and background-color: currentColor) or inline SVG fill=\"currentColor\".",
+      "verifierRubric": {
+        "keepWhen": [
+          "A CSS rule chains filter: invert(...) sepia(...) saturate(...) hue-rotate(...) to approximate a specific color on an icon, button graphic, UI indicator, or SVG <img>."
+        ],
+        "dropWhen": [
+          "The filter is applied to photographs, video elements, avatars, or whole-page dark-mode inversion rather than recoloring a single-color UI icon or graphic.",
+          "The stylesheet is a third-party userstyle (e.g. using @-moz-document) where the author does not control the underlying icon DOM or image URL.",
+          "The rule already uses CSS mask / mask-image for icon coloring."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 30,
+      "provenance": {
+        "ruleHash": "4176625818c9",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-13",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 26,
+        "legit": 23,
+        "staticMatcher": {
+          "value": 0.8846153846153846,
+          "lower": 0.7102370691310166,
+          "upper": 0.959968281788505
+        },
+        "kept": 24,
+        "keptLegit": 23,
+        "postVerifier": {
+          "value": 0.9583333333333334,
+          "lower": 0.7975777375115778,
+          "upper": 0.992606734645195
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 2
+      }
+    },
+    {
+      "id": "ime-safe-enter-submit",
+      "guideId": "ime-safe-enter-submit",
+      "guideLink": "../guide.html?guide=ime-safe-enter-submit",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Flag keydown event listeners on inputs or textareas intercepting Enter (event.key or event.code \"Enter\") to submit forms, send messages, or trigger actions without checking event.isComposing or event.keyCode === 229, breaking IME input in CJK languages.",
+      "verifierRubric": {
+        "keepWhen": [
+          "Keydown event listeners on inputs or textareas checking event.key === \"Enter\" or event.code === \"Enter\" to trigger submission, search, or message sending without checking event.isComposing or event.keyCode === 229.",
+          "Custom enter-to-submit implementations intercepting Enter to call form.submit(), form.requestSubmit(), or trigger a click on a submit button without IME composition gating."
+        ],
+        "dropWhen": [
+          "Keyup or keypress event listeners (composition has already ended by keyup).",
+          "Handlers that check event.isComposing or event.keyCode === 229.",
+          "Handlers that detect Enter only through event.keyCode === 13 or event.which === 13 (the keydown that confirms an IME composition reports keyCode 229, so these never fire mid-composition).",
+          "Handlers strictly requiring modifier keys (Ctrl+Enter or Cmd+Enter) where IME character selection is not triggered.",
+          "Native form submit events or standard inputs inside a form with no custom Enter keydown listener (native Enter submission handles IME automatically).",
+          "Global document-level hotkeys, non-text UI widgets (buttons, menus, tabs, treeviews, dropdowns, modals, media players), or rich-text/code editor newline/indentation handlers rather than text-input submission."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 42,
+      "provenance": {
+        "ruleHash": "709466acda0b",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-13",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 35,
+        "legit": 32,
+        "staticMatcher": {
+          "value": 0.9142857142857143,
+          "lower": 0.7762040092883747,
+          "upper": 0.970418168994703
+        },
+        "kept": 32,
+        "keptLegit": 32,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.8928172849426366,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 3
+      }
+    },
+    {
+      "id": "improve-next-page-load-performance/js-quicklink",
+      "guideId": "improve-next-page-load-performance",
+      "guideLink": "../guide.html?guide=improve-next-page-load-performance",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "JavaScript calls to quicklink.listen() or quicklink.prefetch() should be modernized with the declarative Speculation Rules API (<script type=\"speculationrules\">).",
+      "verifierRubric": {
+        "keepWhen": [
+          "JavaScript calls quicklink.listen() or quicklink.prefetch() to speculatively prefetch navigation URLs without an HTMLScriptElement.supports?.(\"speculationrules\") guard."
+        ],
+        "dropWhen": [
+          "The quicklink call is guarded by HTMLScriptElement.supports?.(\"speculationrules\") as a fallback for browsers without Speculation Rules support.",
+          "The prefetching targets non-navigation subresources (such as images, fonts, or JSON API payloads) rather than next-page HTML documents."
+        ]
+      },
+      "barApplied": "rare-pattern",
+      "smallSample": true,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 5,
+      "provenance": {
+        "ruleHash": "58356d69c55c",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-29",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 5,
+        "legit": 5,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.5655085052479191,
+          "upper": 1
+        },
+        "kept": 4,
+        "keptLegit": 4,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.5100999795960008,
+          "upper": 1
+        },
+        "legitDropped": 1,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "improve-next-page-load-performance/package-prefetch",
+      "guideId": "improve-next-page-load-performance",
+      "guideLink": "../guide.html?guide=improve-next-page-load-performance",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Legacy link-prefetching packages (instant.page, quicklink, flying-pages) can be modernized with the declarative Speculation Rules API (<script type=\"speculationrules\">).",
+      "verifierRubric": {
+        "keepWhen": [
+          "A multi-page web application declares instant.page, quicklink, or flying-pages in package.json dependencies to prefetch next-page navigation links on hover or viewport entry."
+        ],
+        "dropWhen": [
+          "The library is used only as a fallback when HTMLScriptElement.supports?.(\"speculationrules\") returns false.",
+          "The application is a client-side Single Page Application (SPA) router prefetching JSON/JS route chunks rather than full-document navigations."
+        ]
+      },
+      "barApplied": "rare-pattern",
+      "smallSample": true,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 9,
+      "provenance": {
+        "ruleHash": "368d85f790de",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-29",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 9,
+        "legit": 9,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.7008472464490407,
+          "upper": 1
+        },
+        "kept": 8,
+        "keptLegit": 8,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.6755843804891231,
+          "upper": 1
+        },
+        "legitDropped": 1,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "improve-text-layout-and-legibility/js-text-balance",
+      "guideId": "improve-text-layout-and-legibility",
+      "guideLink": "../guide.html?guide=improve-text-layout-and-legibility",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "JavaScript balanceText() calls and <Balancer> components should be modernized with native CSS text-wrap: balance and text-wrap: pretty.",
+      "verifierRubric": {
+        "keepWhen": [
+          "JavaScript calls balanceText(...) or renders <Balancer> from react-wrap-balancer to balance heading or text line breaks in the browser."
+        ],
+        "dropWhen": [
+          "The balanceText() call is guarded by a CSS.supports(\"text-wrap\", \"balance\") fallback check.",
+          "The code uses native CSS text-wrap: balance / pretty or performs server-side typographic preprocessing."
+        ]
+      },
+      "barApplied": "rare-pattern",
+      "smallSample": true,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 9,
+      "provenance": {
+        "ruleHash": "d43a7b83a511",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-29",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 6,
+        "legit": 6,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.6096569663469354,
+          "upper": 0.9999999999999999
+        },
+        "kept": 6,
+        "keptLegit": 6,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.6096569663469354,
+          "upper": 0.9999999999999999
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "improve-text-layout-and-legibility/package-text-balance",
+      "guideId": "improve-text-layout-and-legibility",
+      "guideLink": "../guide.html?guide=improve-text-layout-and-legibility",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Client-side text-balancing packages (react-wrap-balancer, balance-text) should be modernized with CSS text-wrap: balance and text-wrap: pretty.",
+      "verifierRubric": {
+        "keepWhen": [
+          "A project declares react-wrap-balancer, balance-text, or vue-wrap-balancer in package.json dependencies to balance heading or paragraph line lengths."
+        ],
+        "dropWhen": [
+          "The project already uses native CSS text-wrap: balance or text-wrap: pretty.",
+          "The code performs server-side typographic preprocessing rather than client-side DOM line balancing."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 75,
+      "provenance": {
+        "ruleHash": "689f9827edfa",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-28",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 32,
+        "legit": 32,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.8928172849426366,
+          "upper": 1
+        },
+        "kept": 32,
+        "keptLegit": 32,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.8928172849426366,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "tooltip/js-tooltip",
+      "guideId": "tooltip",
+      "guideLink": "../guide.html?guide=tooltip",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "JavaScript tippy() hover tooltip calls should be modernized with declarative HTML interestfor, popover=\"hint\", and CSS Anchor Positioning.",
+      "verifierRubric": {
+        "keepWhen": [
+          "JavaScript calls tippy(target, options) to attach hover/focus tooltips without interactive click menus.",
+          "Custom mouseenter hover delay timeouts position tooltip div elements."
+        ],
+        "dropWhen": [
+          "The tippy() instance configures interactive: true or trigger: \"click\" for interactive menus or forms.",
+          "The code uses native HTML title attributes, static pure-CSS [data-tooltip]::after tooltips, or is guarded by an interestfor / interesttarget check."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 85,
+      "provenance": {
+        "ruleHash": "e5dc393c656b",
+        "commit": "b6e4c16b9ada0fad4792a4305dbcad78ac893823",
+        "date": "2026-10-26",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 13,
+        "legit": 12,
+        "staticMatcher": {
+          "value": 0.9230769230769231,
+          "lower": 0.6668546607175265,
+          "upper": 0.9862899336203037
+        },
+        "kept": 13,
+        "keptLegit": 12,
+        "postVerifier": {
+          "value": 0.9230769230769231,
+          "lower": 0.6668546607175265,
+          "upper": 0.9862899336203037
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "js/abort-signal-timeout",
+      "guideId": "js",
+      "guideLink": "../guide.html?guide=js",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Replace manual AbortController + setTimeout timeout scaffolding with AbortSignal.timeout(ms).",
+      "verifierRubric": {
+        "keepWhen": [
+          "An AbortController is created solely with a single zero-argument callback setTimeout(() => controller.abort(), ms) timer (without custom abort reasons, callback side effects, external .abort() calls, AbortSignal.timeout feature guards, or AbortError-only catch handlers) and can be replaced directly with AbortSignal.timeout(ms)."
+        ],
+        "dropWhen": [
+          "The AbortController is also aborted manually or externally (e.g. a cancel button, cleanup hook, event listener, or second controller.abort() call), or combined with another AbortSignal where AbortSignal.any() would be needed.",
+          "The setTimeout callback performs additional work besides controller.abort() (such as updating timeout state, logging, rejecting a custom promise, or invoking a callback) or passes a custom abort reason to controller.abort(reason).",
+          "Local or caller error handling checks err.name === \"AbortError\" (or DOMException.ABORT_ERR) without also handling \"TimeoutError\", since AbortSignal.timeout(ms) rejects with a TimeoutError DOMException instead of AbortError.",
+          "Project configuration or environment targets runtimes or toolchains lacking AbortSignal.timeout() (e.g. Node < 17.3 / < 18, Chrome < 103, Firefox < 100, Safari < 16, or TypeScript < 4.7 DOM/node lib defs), or the code sits inside a feature guard or polyfill."
+        ]
+      },
+      "barApplied": "rare-pattern",
+      "smallSample": true,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 6,
+      "provenance": {
+        "ruleHash": "7b5e1154e176",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-04",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 5,
+        "legit": 5,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.5655085052479191,
+          "upper": 1
+        },
+        "kept": 4,
+        "keptLegit": 4,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.5100999795960008,
+          "upper": 1
+        },
+        "legitDropped": 1,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "js/copying-array-methods",
+      "guideId": "js",
+      "guideLink": "../guide.html?guide=js",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Replace shallow-copy array sorting, reversing, and reverse search with toSorted(), toReversed(), findLast(), and findLastIndex().",
+      "verifierRubric": {
+        "keepWhen": [
+          "Array (or TypedArray via .slice()) copied via [...arr], arr.slice(), arr.slice(0), or arr.concat()."
+        ],
+        "dropWhen": [
+          "Spread [...x] on non-Array iterable (Set, Map, NodeList, HTMLCollection, DOMTokenList, FileList, arguments, string).",
+          "Sparse holes (slice preserves holes; toSorted fills undefined), callback index/array args for findLast/findLastIndex (does not apply to toReversed() or toSorted()), or un-inverted findIndex.",
+          "Visible project configuration in snippet targets pre-ES2023 (explicit engines.node < 20 or tsconfig lib/target older than ES2023; do not drop code merely because it uses var, ES5 syntax, or sits in a library/vendor file) or feature guards/polyfills."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 180,
+      "provenance": {
+        "ruleHash": "050ad3f876a0",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-04",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 33,
+        "legit": 30,
+        "staticMatcher": {
+          "value": 0.9090909090909091,
+          "lower": 0.7642705646564897,
+          "upper": 0.968596628950737
+        },
+        "kept": 33,
+        "keptLegit": 30,
+        "postVerifier": {
+          "value": 0.9090909090909091,
+          "lower": 0.7642705646564897,
+          "upper": 0.968596628950737
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "js/create-event",
+      "guideId": "js",
+      "guideLink": "../guide.html?guide=js",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Replace legacy document.createEvent() + init*Event() sequences with standard Event constructors.",
+      "verifierRubric": {
+        "keepWhen": [
+          "Legacy DOM document.createEvent(...) constructs a synthetic DOM event followed by .initEvent(), .initCustomEvent(), .initMouseEvent(), .initKeyboardEvent(), .initUIEvent(), or .initMessageEvent() where standard Event constructors preserve behavior."
+        ],
+        "dropWhen": [
+          "TouchEvent probes in try/catch blocks, removed MutationEvent / Gecko KeyEvents interfaces, or uninitialized capability/prototype probes (.timeStamp, .__proto__, .code checks, wrapper calls).",
+          "Feature-guarded fallback branches (if/else, ternaries, try/catch around Event constructors) or Event/CustomEvent constructor polyfills.",
+          "Non-DOM .createEvent(...) APIs (calendar, emitter, log helpers) rather than a DOM document or paired .init*Event() sequence.",
+          "Code assigning read-only Event properties in strict mode (event.srcElement = ..., event.target = ...), passing non-EventTarget values as relatedTarget in MouseEventInit, or requiring legacy keyCode/charCode semantics."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 230,
+      "provenance": {
+        "ruleHash": "0fe12cb00a48",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-04",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 34,
+        "legit": 29,
+        "staticMatcher": {
+          "value": 0.8529411764705882,
+          "lower": 0.6987161182594804,
+          "upper": 0.9355065361737359
+        },
+        "kept": 28,
+        "keptLegit": 27,
+        "postVerifier": {
+          "value": 0.9642857142857143,
+          "lower": 0.8228742388150135,
+          "upper": 0.9936676435024582
+        },
+        "legitDropped": 2,
+        "nonLegitDropped": 4
+      }
+    },
+    {
+      "id": "js/error-cause",
+      "guideId": "js",
+      "guideLink": "../guide.html?guide=js",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Pass `{ cause: err }` as the second argument to `new Error(...)` instead of attaching `.cause` manually or concatenating the cause only into the message string.",
+      "verifierRubric": {
+        "keepWhen": [
+          "A built-in Error constructor (Error, TypeError, RangeError, SyntaxError, URIError, ReferenceError, or EvalError) wraps a caught error by assigning .cause after construction (e.cause = err or Object.assign(new Error(...), { cause: err })) or by combining an outer message with err, err.toString(), or err.message without passing { cause: err }.",
+          "When err.message, err.toString(), or ${err} is concatenated into the outer error message (new Error('Failed: ' + err.message) or new Error(`Failed: ${err}`)), keep the outer .message intact and pass { cause: err } as the second argument unless callers clearly do not assert on the combined .message."
+        ],
+        "dropWhen": [
+          "The catch block sits at an RPC, IPC, HTTP response, worker, or security trust boundary that intentionally strips internal error objects or stack traces before exposing an error across the boundary.",
+          "Visible project configuration in the snippet explicitly targets pre-ES2022 runtimes (engines.node < 16.9.0 or tsconfig.json lib/target older than ES2022); do not drop code merely because it uses var, ES5 syntax, or sits in a library/shim/vendor file.",
+          "The constructor is a custom Error subclass or shadowed wrapper (HttpError, AppError, imported Error) taking positional arguments or not forwarding options to super(message, options), or a second argument is already supplied.",
+          "The catch block attaches custom properties (e.code, e.status, e.originalError) that callers inspect instead of .cause, without setting e.cause.",
+          "Downstream callers or tests assert strict deep equality or exact own property keys on the thrown Error instance where adding an own cause property fails assertions."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 60,
+      "provenance": {
+        "ruleHash": "430409bf42f7",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-04",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 33,
+        "legit": 29,
+        "staticMatcher": {
+          "value": 0.8787878787878788,
+          "lower": 0.7267415674973484,
+          "upper": 0.9518391673241576
+        },
+        "kept": 32,
+        "keptLegit": 29,
+        "postVerifier": {
+          "value": 0.90625,
+          "lower": 0.7578150066422116,
+          "upper": 0.9675990373736805
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 1
+      }
+    },
+    {
+      "id": "js/object-group-by",
+      "guideId": "js",
+      "guideLink": "../guide.html?guide=js",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Replace manual object-accumulator grouping loops and .reduce() calls with Object.groupBy().",
+      "verifierRubric": {
+        "keepWhen": [
+          "Synchronous grouping of an iterable into a fresh object mapping keys to unmodified element arrays."
+        ],
+        "dropWhen": [
+          "Downstream code calls Object.prototype methods (.hasOwnProperty(), .toString(), .valueOf()) or instanceof.",
+          "Keys need Map.groupBy() semantics (object identity, NaN equality, or distinct number vs string keys).",
+          "Accumulates into a pre-seeded object, spans nested/multiple loops, or filters, deduplicates, or maps items.",
+          "Explicit pre-ES2024 config (engines.node < 21, TS < 5.4, target/lib < ES2024, or polyfill); keep if unstated."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 17,
+      "provenance": {
+        "ruleHash": "56b0599f96dd",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-04",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 14,
+        "legit": 14,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.7846829880728186,
+          "upper": 1
+        },
+        "kept": 13,
+        "keptLegit": 13,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.7718981569447083,
+          "upper": 1
+        },
+        "legitDropped": 1,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "js/promise-with-resolvers",
+      "guideId": "js",
+      "guideLink": "../guide.html?guide=js",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Replace deferred new Promise() executors that assign resolve/reject externally with Promise.withResolvers().",
+      "verifierRubric": {
+        "keepWhen": [
+          "new Promise((resolve[, reject]) => { ... }) is used to expose resolve and/or reject outside the promise constructor (to outer let/var bindings, object properties, class fields, or callback holders) so Promise.withResolvers() removes the boilerplate declarations and executor closure without changing runtime or TypeScript semantics."
+        ],
+        "dropWhen": [
+          "Visible project configuration in the snippet targets an environment before ES2024 (explicit engines.node < 22 or tsconfig lib/target without ES2024; do not infer pre-ES2024 merely from var or library filenames).",
+          "There is visible evidence in the snippet that the LHS receiver inside the executor can be nullish or has a throwing setter that relies on new Promise catching synchronous executor throws (never drop ordinary this.resolve, deferred.resolve, or outer variable assignments, even inside an outer try/catch block).",
+          "The new Promise constructor resolves to a custom Promise subclass, library Promise implementation (such as Bluebird or RSVP), or shadowed Promise binding, or sits inside a Promise.withResolvers polyfill/feature-guard."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 74,
+      "provenance": {
+        "ruleHash": "8c52e0522df5",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-04",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 35,
+        "legit": 32,
+        "staticMatcher": {
+          "value": 0.9142857142857143,
+          "lower": 0.7762040092883747,
+          "upper": 0.970418168994703
+        },
+        "kept": 31,
+        "keptLegit": 29,
+        "postVerifier": {
+          "value": 0.9354838709677419,
+          "lower": 0.7928101168125354,
+          "upper": 0.9821255922249368
+        },
+        "legitDropped": 3,
+        "nonLegitDropped": 1
+      }
+    },
+    {
+      "id": "js/replace-children",
+      "guideId": "js",
+      "guideLink": "../guide.html?guide=js",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Replace loops that remove all child nodes one by one (including forward live-collection loops that skip every other child) with el.replaceChildren().",
+      "verifierRubric": {
+        "keepWhen": [
+          "The loop unconditionally removes all direct children of a DOM ParentNode (Element, Document, or DocumentFragment) without moving/reparenting nodes or running per-node teardown, and replacement with el.replaceChildren() preserves behavior.",
+          "The loop iterates forward over a live DOM collection (such as el.children[i], el.childNodes[i], for...of over el.children/el.childNodes, or childNodes.forEach) and removes items during iteration, which skips every other child."
+        ],
+        "dropWhen": [
+          "The receiver is a non-DOM object, custom tree or scene-graph wrapper, mock, or plain JavaScript object implementing its own childNodes/children/removeChild/remove API rather than a native DOM ParentNode.",
+          "The receiver is a <template> element itself rather than template.content (since template.replaceChildren() does not clear template.content), or a leaf node such as Text or Comment.",
+          "The loop removes only Element nodes on a mixed-content container where inline Text or Comment nodes must remain intact, or only removes a partial subset of children (bounded count or sentinel stop).",
+          "The loop body consumes removeChild() return values to move or collect nodes, performs per-node teardown or disposal, or targets a Custom Element whose disconnectedCallback() relies on sequential per-node removal.",
+          "The code sits inside an obsolete legacy-browser workaround (such as clearing children immediately before assigning innerHTML or setting textContent = \"\"), a genuine legacy-browser DOM polyfill/shim, or an explicit replaceChildren() guard."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": false,
+      "barDisposition": "fails-bar",
+      "heldOutYield": 385,
+      "provenance": {
+        "ruleHash": "816c223b88cf",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-04",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 34,
+        "legit": 27,
+        "staticMatcher": {
+          "value": 0.7941176470588235,
+          "lower": 0.6320128389178601,
+          "upper": 0.8965060397764868
+        },
+        "kept": 28,
+        "keptLegit": 27,
+        "postVerifier": {
+          "value": 0.9642857142857143,
+          "lower": 0.8228742388150135,
+          "upper": 0.9936676435024582
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 6
+      }
+    },
+    {
+      "id": "js/replace-children-innerhtml",
+      "guideId": "js",
+      "guideLink": "../guide.html?guide=js",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Replace standalone empty innerHTML assignments (el.innerHTML = \"\") with el.replaceChildren() to avoid HTML parsing and Trusted Types CSP failures.",
+      "verifierRubric": {
+        "keepWhen": [
+          "A standalone statement clears a DOM Element, ShadowRoot, or SVGElement via .innerHTML = \"\" or .innerHTML = null (including when followed by appendChild/append calls to insert new nodes), where el.replaceChildren() avoids HTML parsing and Trusted Types CSP failures."
+        ],
+        "dropWhen": [
+          "The receiver is a <template> element (where template.innerHTML = \"\" clears template.content, whereas template.replaceChildren() leaves template.content untouched) or a DocumentFragment / template.content (DocumentFragment has no innerHTML setter, so .innerHTML = \"\" is a no-op whereas replaceChildren() removes children).",
+          "The receiver is bare document or a non-DOM mock, serializer, virtual DOM node, or plain JavaScript object that happens to define an innerHTML property.",
+          "The empty innerHTML assignment is redundantly followed by another innerHTML assignment (= or +=) on the same receiver in the same block without intervening control flow, await/yield, or reads of its HTML/text content.",
+          "The assignment is part of a chained assignment or expression context whose empty-string result is consumed.",
+          "The assignment sits inside a genuine legacy-browser DOM polyfill/shim or explicit replaceChildren() feature-detection guard."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 1355,
+      "provenance": {
+        "ruleHash": "ff7c7cea8420",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-13",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 35,
+        "legit": 31,
+        "staticMatcher": {
+          "value": 0.8857142857142857,
+          "lower": 0.7404820521187976,
+          "upper": 0.9546489414551025
+        },
+        "kept": 29,
+        "keptLegit": 28,
+        "postVerifier": {
+          "value": 0.9655172413793104,
+          "lower": 0.8282410893529976,
+          "upper": 0.9938869433859677
+        },
+        "legitDropped": 3,
+        "nonLegitDropped": 3
+      }
+    },
+    {
+      "id": "js/structured-clone",
+      "guideId": "js",
+      "guideLink": "../guide.html?guide=js",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Replace JSON.parse(JSON.stringify(x)) deep-copy workarounds with structuredClone(x).",
+      "verifierRubric": {
+        "keepWhen": [
+          "JSON.parse(JSON.stringify(x)) is used to create an independent deep copy of plain objects, arrays, or plain data records so mutating or detaching the clone does not affect the original value, when the snippet shows no evidence of reactive Proxy wrappers, .toJSON() hooks, replacer/reviver arguments, non-cloneable values, or intentional JSON normalization."
+        ],
+        "dropWhen": [
+          "The snippet shows direct evidence that the cloned value is a Proxy wrapper or framework reactive state (such as new Proxy(...), Vue reactive(), ref().value, defineProps(), Vuex/Pinia $store/$state, MobX observable, or a local visibly assigned from component state) passed without unwrapping (for example toRaw()), where structuredClone() throws DataCloneError. Do not drop plain local objects, array copies, or function parameters solely because the file is a .vue component.",
+          "The input defines an own enumerable .toJSON() method (which makes structuredClone() throw DataCloneError) or an inherited/non-enumerable .toJSON() hook (which JSON.stringify invokes but structuredClone() silently ignores), or the call uses custom JSON.stringify replacer / JSON.parse reviver arguments.",
+          "The code explicitly relies on JSON serialization normalization rather than deep copying: serializing Date instances to ISO strings (date.toISOString()), explicitly stripping undefined keys or array slots, coercing NaN, ±Infinity, -0, or sparse array holes to null/0, or breaking shared internal object references into separate object identities.",
+          "The clone mirrors a payload that is immediately serialized with JSON.stringify for a wire protocol and relies on dropping undefined keys, or is passed directly to postMessage(JSON.parse(JSON.stringify(x))) where postMessage already performs structured cloning.",
+          "Surrounding code or types show the cloned value contains functions/callbacks, Symbol values, Promise, WeakMap, WeakSet, DOM Node instances, non-serializable platform objects/DOM properties (Storage/localStorage, element.dataset, element.style, element.children, element.attributes, Location, URLSearchParams, FormData, Headers, Event, AbortSignal/AbortController), streams (ReadableStream, WritableStream, TransformStream), DOM observers (MutationObserver, ResizeObserver, IntersectionObserver), or messaging ports and channels (MessagePort, MessageChannel, BroadcastChannel), where structuredClone() throws DataCloneError.",
+          "The cloned value is an imported library object or singleton that may carry own enumerable methods (which JSON.stringify strips into plain data whereas structuredClone() throws DataCloneError).",
+          "The code runs inside an isolated VM sandbox or test runner (such as a node:vm createContext realm or sandboxed plugin context) whose global object exposes only ECMAScript intrinsics, or visible project configuration declares engines.node < 17, a TypeScript lib without DOM or @types/node, or ESLint no-undef globals that omit structuredClone.",
+          "The expression appears inside a test assertion or mock expectation verifying JSON-serialized shapes."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 177,
+      "provenance": {
+        "ruleHash": "94a1ebb808e1",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-13",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 35,
+        "legit": 29,
+        "staticMatcher": {
+          "value": 0.8285714285714286,
+          "lower": 0.6731739236041119,
+          "upper": 0.9189747005514328
+        },
+        "kept": 25,
+        "keptLegit": 25,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.8668035060468213,
+          "upper": 1
+        },
+        "legitDropped": 4,
+        "nonLegitDropped": 6
+      }
+    },
+    {
+      "id": "js/text-decoder",
+      "guideId": "js",
+      "guideLink": "../guide.html?guide=js",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Replace legacy decodeURIComponent(escape(...)), manual UTF-8 byte loops, and String.fromCharCode byte buffer decoding with TextDecoder.",
+      "verifierRubric": {
+        "keepWhen": [
+          "decodeURIComponent(escape(str)), decodeURIComponent(escape(atob(b64))), manual multi-byte UTF-8 bit-shift loops (<< 12 / << 6 with & 0x3F), or String.fromCharCode.apply(null, uint8Bytes) / String.fromCharCode(...uint8Bytes) decodes UTF-8 bytes into a standard JavaScript string.",
+          "When value-returning / result-using try/catch wraps decodeURIComponent(escape(...)) (not a discarded/void validity-check statement) and catches malformed UTF-8 errors, replacement uses new TextDecoder(\"utf-8\", { fatal: true })."
+        ],
+        "dropWhen": [
+          "String.fromCharCode builds a binary Latin1 string fed to btoa(...) / Base64 encoding, cryptographic binary hashing, or non-UTF-8 raw 8-bit binary protocols (where TextDecoder replaces bytes >= 0x80 with U+FFFD and causes btoa() to throw InvalidCharacterError).",
+          "The code requires lossless 1:1 Latin1/binary byte-to-code-unit (0x00–0xFF) mapping rather than UTF-8 text decoding (never substitute new TextDecoder(\"latin1\"), which aliases windows-1252 and remaps 0x80–0x9F such as U+20AC).",
+          "String.fromCharCode receives Uint16Array/Int32Array/Float32Array views, Unicode code points > 0xFF, TextEncoder.encode() output, or is a try/catch capability probe on an empty/single-byte array.",
+          "The loop encodes code points to UTF-8 bytes, decodes UTF-16LE/BE code units without UTF-8 byte continuation masks, translates through a custom non-Unicode lookup table, updates interleaved parser cursor state up to a NUL terminator that cannot be .subarray()-sliced, or the matched function/branch already guards typeof TextDecoder."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 104,
+      "provenance": {
+        "ruleHash": "057f373cf839",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-04",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 35,
+        "legit": 30,
+        "staticMatcher": {
+          "value": 0.8571428571428571,
+          "lower": 0.7062411969132573,
+          "upper": 0.9373986119514649
+        },
+        "kept": 30,
+        "keptLegit": 29,
+        "postVerifier": {
+          "value": 0.9666666666666667,
+          "lower": 0.8332924860304112,
+          "upper": 0.9940915620051425
+        },
+        "legitDropped": 1,
+        "nonLegitDropped": 4
+      }
+    },
+    {
+      "id": "js/url-search-params",
+      "guideId": "js",
+      "guideLink": "../guide.html?guide=js",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Replace hand-rolled query-string parsing on location.search or location.href with URLSearchParams.",
+      "verifierRubric": {
+        "keepWhen": [
+          "The code manually extracts query parameter values from location.search, location.href, or a url parameter defaulting to location via .split(\"&\") paired with \"=\" pair splitting or slicing, .split(\"=\"), .split(\"key=\")[1], or value-extracting regex calls (.exec, .match, callback .replace).",
+          "Standard & and = query semantics apply so new URLSearchParams(location.search), new URL(url, location.href).searchParams, or Object.fromEntries(new URLSearchParams(location.search)) (for plain single-value object maps where last value wins) preserves caller behavior."
+        ],
+        "dropWhen": [
+          "The code only strips, forwards, or checks emptiness of location.search, performs boolean presence checks (.includes, .indexOf, .search, regex.test, valueless flag .match), or extracts origin, pathname, or hash from location.href without parsing parameter values (e.g. location.href.split(\"?\")[0] or url + location.search).",
+          "The input is a full URL string passed directly into new URLSearchParams(str) rather than new URL(str, location.href).searchParams, or parses location.hash (#a=1), hash routes (#/path?a=1), conditional fallbacks to location.hash (location.search || location.hash), or multiple leading question marks (??a=1).",
+          "The input consists of unkeyed search payloads (?en, ?DNR:...), unkeyed .split(\"&\") token membership checks without \"=\" pair parsing, or uses a custom delimiter such as semicolon (\";\").",
+          "The code is inside an explicit URLSearchParams feature guard (such as typeof URLSearchParams or \"URLSearchParams\" in window) or a legacy browser-version / user-agent conditional fallback branch (such as isIE or navigator.userAgent / MSIE checks), defines or loads a URLSearchParams polyfill, or wraps decodeURIComponent in try/catch to reject malformed percent-encoding.",
+          "Callers rely on semantics where URLSearchParams differs: preserving unencoded literal \"+\" characters (email subaddresses, timezone offsets, Base64 strings) rather than decoding \"+\" to space, distinguishing valueless flags (?flag -> undefined) from empty values (?flag= -> \"\"), single-key lookups requiring last-value-wins on repeated keys (unlike plain object map loops which use Object.fromEntries), or bracket/hybrid array-and-map structures (?tag[]=a, ?user[name]=alice, getUrlVars arrays)."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 141,
+      "provenance": {
+        "ruleHash": "05181605feb3",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-04",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 35,
+        "legit": 32,
+        "staticMatcher": {
+          "value": 0.9142857142857143,
+          "lower": 0.7762040092883747,
+          "upper": 0.970418168994703
+        },
+        "kept": 33,
+        "keptLegit": 32,
+        "postVerifier": {
+          "value": 0.9696969696969697,
+          "lower": 0.8468093832683193,
+          "upper": 0.9946307279103482
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 2
+      }
+    },
+    {
+      "id": "progress",
+      "guideId": "progress",
+      "guideLink": "../guide.html?guide=progress",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Custom determinate <div role=\"progressbar\" aria-valuenow=\"...\"> elements can be replaced with native HTML <progress> styled with CSS accent-color or progress pseudo-elements.",
+      "verifierRubric": {
+        "keepWhen": [
+          "HTML or component markup defines a non-semantic container (such as <div> or <span>) with role=\"progressbar\" and aria-valuenow to render a linear determinate progress bar."
+        ],
+        "dropWhen": [
+          "The element is already a native <progress> element.",
+          "The element is a circular SVG progress ring using <svg>/<circle> and stroke-dasharray/stroke-dashoffset (covered by progress-ring).",
+          "The element is an indeterminate loading spinner without aria-valuenow (covered by spinner).",
+          "The progress bar is a multi-segment stacked bar chart with multiple distinct colored series inside a single track."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 381,
+      "provenance": {
+        "ruleHash": "419df21a3e4f",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-28",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 26,
+        "legit": 22,
+        "staticMatcher": {
+          "value": 0.8461538461538461,
+          "lower": 0.6646841558168644,
+          "upper": 0.9385006600107053
+        },
+        "kept": 24,
+        "keptLegit": 22,
+        "postVerifier": {
+          "value": 0.9166666666666666,
+          "lower": 0.741507847985494,
+          "upper": 0.9768416721570266
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 2
+      }
+    },
+    {
+      "id": "sanitize-untrusted-html/js-dompurify-innerhtml",
+      "guideId": "sanitize-untrusted-html",
+      "guideLink": "../guide.html?guide=sanitize-untrusted-html",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Sanitized untrusted markup assigned to DOM insertion sinks (.innerHTML = DOMPurify.sanitize(...)) can be modernized with native setHTML().",
+      "verifierRubric": {
+        "keepWhen": [
+          "Assigning sanitized untrusted markup to DOM insertion sinks via element.innerHTML = DOMPurify.sanitize(...) or insertAdjacentHTML."
+        ],
+        "dropWhen": [
+          "Code already utilizing native Element.prototype.setHTML() or Document.parseHTML() with Sanitizer configurations.",
+          "Guarded by feature detection checks verifying \"setHTML\" in Element.prototype or typeof Sanitizer !== \"undefined\".",
+          "React or JSX components using dangerouslySetInnerHTML={{ __html: ... }}, where React virtual DOM does not support native setHTML() without ref-based DOM manipulation.",
+          "Server-side HTML sanitization pipelines in Node.js, CLI scripts, backend build tools, or SSR middleware where browser DOM Sanitizer API is not available."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 16,
+      "provenance": {
+        "ruleHash": "2d4d18f81030",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-28",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 10,
+        "legit": 9,
+        "staticMatcher": {
+          "value": 0.9,
+          "lower": 0.5958436145024278,
+          "upper": 0.9821242504842788
+        },
+        "kept": 10,
+        "keptLegit": 9,
+        "postVerifier": {
+          "value": 0.9,
+          "lower": 0.5958436145024278,
+          "upper": 0.9821242504842788
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "scroll-entry-exit-effects/js-scroll-reveal",
+      "guideId": "scroll-entry-exit-effects",
+      "guideLink": "../guide.html?guide=scroll-entry-exit-effects",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "JavaScript scroll-reveal calls (AOS.init, ScrollReveal().reveal, new WOW().init) should be modernized with CSS Scroll-Driven Animations (animation-timeline: view() and animation-range: entry, exit).",
+      "verifierRubric": {
+        "keepWhen": [
+          "JavaScript initializes AOS.init(), calls ScrollReveal().reveal(), or invokes new WOW().init() to trigger element entry/exit animations on scroll without a CSS.supports(\"animation-timeline\", \"view()\") fallback guard.",
+          "Scroll listeners or IntersectionObserver callbacks toggle reveal classes solely to fade or slide elements entering or leaving the viewport."
+        ],
+        "dropWhen": [
+          "The JavaScript scroll-reveal logic is inside a !CSS.supports(\"animation-timeline\", \"view()\") or !CSS.supports(\"(animation-timeline: view()) and (animation-range: entry)\") fallback guard.",
+          "The observer or listener performs lazy data fetching, infinite scrolling, or analytics impression tracking rather than visual entry/exit animations."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 215,
+      "provenance": {
+        "ruleHash": "cd08a52b972f",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-26",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 25,
+        "legit": 24,
+        "staticMatcher": {
+          "value": 0.96,
+          "lower": 0.8045552759497747,
+          "upper": 0.9929039496133008
+        },
+        "kept": 25,
+        "keptLegit": 24,
+        "postVerifier": {
+          "value": 0.96,
+          "lower": 0.8045552759497747,
+          "upper": 0.9929039496133008
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "scroll-entry-exit-effects/package-scroll-reveal",
+      "guideId": "scroll-entry-exit-effects",
+      "guideLink": "../guide.html?guide=scroll-entry-exit-effects",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Legacy scroll-reveal packages (aos, scrollreveal, sal.js, wowjs) should be modernized with CSS Scroll-Driven Animations (animation-timeline: view() and animation-range: entry, exit).",
+      "verifierRubric": {
+        "keepWhen": [
+          "A project declares aos, scrollreveal, sal.js, or wowjs in package.json dependencies to animate elements as they enter or exit the viewport during scrolling."
+        ],
+        "dropWhen": [
+          "The animation is guarded by @supports ((animation-timeline: view()) and (animation-range: entry)) or CSS.supports(\"animation-timeline\", \"view()\") as a progressive enhancement fallback.",
+          "The code implements non-scroll hover, focus, or initial page-load entrance animations unrelated to scrollport entry and exit."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 58,
+      "provenance": {
+        "ruleHash": "03753dcca9bf",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-26",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 10,
+        "legit": 10,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.7224598312333834,
+          "upper": 1
+        },
+        "kept": 10,
+        "keptLegit": 10,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.7224598312333834,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "scrollspy",
+      "guideId": "scrollspy",
+      "guideLink": "../guide.html?guide=scrollspy",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Legacy Bootstrap data-spy=\"scroll\" or data-bs-spy=\"scroll\" attributes should be modernized with CSS scroll-target-group: auto and :target-current.",
+      "verifierRubric": {
+        "keepWhen": [
+          "DOM element specifies legacy Bootstrap data-spy=\"scroll\" or data-bs-spy=\"scroll\" attribute (or scrollspy classes with data-target/data-bs-target) to highlight active navigation links based on scroll position.",
+          "JavaScript initializes a scrollspy plugin via $(...).scrollspy(...) or new bootstrap.ScrollSpy(...).",
+          "JavaScript scroll event listener measures section positions (offsetTop, getBoundingClientRect().top, scrollY, pageYOffset) to compute the active section and toggle \"active\" class or aria-current on navigation links.",
+          "IntersectionObserver callback tracks section visibility to toggle active or aria-current states on navigation or TOC links."
+        ],
+        "dropWhen": [
+          "The navigation container or stylesheet already implements CSS scroll-target-group: auto and :target-current.",
+          "The scroll event listener handles unrelated scroll behaviors such as infinite scroll loading, scroll-to-top floating button visibility, parallax canvas animations, or reading progress bars.",
+          "IntersectionObserver is used for lazy loading images, infinite scrolling, or animation entry triggers without managing active navigation link state.",
+          "Complex multi-container scroll coordinators or custom interactive graph navigators with non-linear section hierarchies that cannot map to fragment links."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 149,
+      "provenance": {
+        "ruleHash": "852e8b020988",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-26",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 35,
+        "legit": 34,
+        "staticMatcher": {
+          "value": 0.9714285714285714,
+          "lower": 0.8546659090672868,
+          "upper": 0.9949386386341466
+        },
+        "kept": 34,
+        "keptLegit": 34,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.8984820937803899,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 1
+      }
+    },
+    {
+      "id": "scrollspy/js",
+      "guideId": "scrollspy",
+      "guideLink": "../guide.html?guide=scrollspy",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Imperative scrollspy plugin calls, IntersectionObserver section watchers, and manual position scroll listeners should be modernized with CSS scroll-target-group: auto and :target-current.",
+      "verifierRubric": {
+        "keepWhen": [
+          "DOM element specifies legacy Bootstrap data-spy=\"scroll\" or data-bs-spy=\"scroll\" attribute (or scrollspy classes with data-target/data-bs-target) to highlight active navigation links based on scroll position.",
+          "JavaScript initializes a scrollspy plugin via $(...).scrollspy(...) or new bootstrap.ScrollSpy(...).",
+          "JavaScript scroll event listener measures section positions (offsetTop, getBoundingClientRect().top, scrollY, pageYOffset) to compute the active section and toggle \"active\" class or aria-current on navigation links.",
+          "IntersectionObserver callback tracks section visibility to toggle active or aria-current states on navigation or TOC links."
+        ],
+        "dropWhen": [
+          "The navigation container or stylesheet already implements CSS scroll-target-group: auto and :target-current.",
+          "The scroll event listener handles unrelated scroll behaviors such as infinite scroll loading, scroll-to-top floating button visibility, parallax canvas animations, or reading progress bars.",
+          "IntersectionObserver is used for lazy loading images, infinite scrolling, or animation entry triggers without managing active navigation link state.",
+          "Third-party or bundled ScrollSpy plugin definitions (e.g. $.fn.scrollspy = ..., ScrollSpy.prototype, or ScrollSpy._jQueryInterface) rather than application usage.",
+          "ScrollSpy setups that hook activate.bs.scrollspy or section-activation events to imperatively scroll a TOC container (e.g. setting scrollTop or calling scrollIntoView/scrollTo).",
+          "Complex multi-container scroll coordinators or custom interactive graph navigators with non-linear section hierarchies that cannot map to fragment links."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": false,
+      "barDisposition": "fails-bar",
+      "heldOutYield": 57,
+      "provenance": {
+        "ruleHash": "7241e3a94859",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-13",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 35,
+        "legit": 28,
+        "staticMatcher": {
+          "value": 0.8,
+          "lower": 0.6410806339053748,
+          "upper": 0.899576805540992
+        },
+        "kept": 32,
+        "keptLegit": 28,
+        "postVerifier": {
+          "value": 0.875,
+          "lower": 0.7193135021517204,
+          "upper": 0.950299461555257
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 3
+      }
+    },
+    {
+      "id": "secure-external-subresources",
+      "guideId": "secure-external-subresources",
+      "guideLink": "../guide.html?guide=secure-external-subresources",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Add Subresource Integrity (integrity=\"sha384-...\"), crossorigin=\"anonymous\", and referrerpolicy=\"no-referrer\" to versioned third-party CDN <script> and <link rel=\"stylesheet\"> elements.",
+      "verifierRubric": {
+        "keepWhen": [
+          "An HTML or JSX <script src=\"https://...\"> or <link rel=\"stylesheet\" href=\"https://...\"> loads an immutable, version-pinned asset from a public third-party CDN (cdnjs.cloudflare.com, cdn.jsdelivr.net, unpkg.com, code.jquery.com, maxcdn.bootstrapcdn.com, stackpath.bootstrapcdn.com, ajax.googleapis.com) without an integrity attribute.",
+          "An external cross-origin <script src=\"https://...\"> or <link rel=\"stylesheet\" href=\"https://...\"> specifies integrity=\"sha...\" but omits the required crossorigin=\"anonymous\" attribute."
+        ],
+        "dropWhen": [
+          "The <script> or <link> element already includes both an integrity=\"sha256-... | sha384-... | sha512-...\" attribute and a crossorigin attribute.",
+          "The URL points to a mutable/unversioned endpoint (such as analytics tags, live widgets, or Google Fonts CSS) or a first-party same-origin asset."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 594,
+      "provenance": {
+        "ruleHash": "11c9c4f22a83",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-28",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 35,
+        "legit": 34,
+        "staticMatcher": {
+          "value": 0.9714285714285714,
+          "lower": 0.8546659090672868,
+          "upper": 0.9949386386341466
+        },
+        "kept": 34,
+        "keptLegit": 34,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.8984820937803899,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 1
+      }
+    },
+    {
+      "id": "select-menu-interaction/css-select-invalid",
+      "guideId": "select-menu-interaction",
+      "guideLink": "../guide.html?guide=select-menu-interaction",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "CSS select:invalid selectors without :user-invalid should be modernized with select:user-invalid so required dropdowns only show error styles after interaction.",
+      "verifierRubric": {
+        "keepWhen": [
+          "A CSS rule uses select:invalid (standalone or grouped with input:invalid / textarea:invalid without :required) without :user-invalid to apply validation error styling (border, border-color, background, background-color, error text color, or non-none outline/box-shadow).",
+          "A CSS rule uses select:invalid with an adjacent or general sibling combinator (+ or ~) to reveal or style a validation error message element before user interaction."
+        ],
+        "dropWhen": [
+          "The stylesheet already uses :user-invalid or guards select:invalid inside @supports not selector(:user-invalid).",
+          "The rule declarations solely reset browser default :invalid styles (only setting box-shadow: none or outline: none with no border, background, or error color styling) or only dim unselected placeholder text color/opacity to muted gray tones.",
+          "Every select:invalid selector in the rule is already gated by a post-interaction or submitted state class (.was-validated, .touched, .dirty, .submitted) or targets a custom select widget library (.select2, .chosen-container, .choices, .ts-wrapper).",
+          "The selector explicitly combines :required:invalid or [required]:invalid across both input/textarea and select (owned by required-field-feedback)."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 48,
+      "provenance": {
+        "ruleHash": "2ce48ce2f2aa",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-28",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 29,
+        "legit": 29,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.8830264055344442,
+          "upper": 1
+        },
+        "kept": 29,
+        "keptLegit": 29,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.8830264055344442,
+          "upper": 1
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "slider/js-slider",
+      "guideId": "slider",
+      "guideLink": "../guide.html?guide=slider",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Single-handle noUiSlider.create() calls should be modernized with native HTML <input type=\"range\"> and CSS accent-color.",
+      "verifierRubric": {
+        "keepWhen": [
+          "JavaScript calls noUiSlider.create() with a single numeric start value (e.g., start: 50 or start: [50]) and a linear min/max range to build a basic horizontal single-thumb range slider.",
+          "Custom drag handle divs calculate percentage left offsets on mousemove for a single numeric value."
+        ],
+        "dropWhen": [
+          "The slider configures multiple handles or thumbs (e.g., start: [20, 80]) for min/max interval selection.",
+          "The control is a multi-thumb timeline video scrubbing bar or already uses native <input type=\"range\">."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 84,
+      "provenance": {
+        "ruleHash": "175cfd329cec",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-13",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 35,
+        "legit": 32,
+        "staticMatcher": {
+          "value": 0.9142857142857143,
+          "lower": 0.7762040092883747,
+          "upper": 0.970418168994703
+        },
+        "kept": 34,
+        "keptLegit": 32,
+        "postVerifier": {
+          "value": 0.9411764705882353,
+          "lower": 0.8090606311053629,
+          "upper": 0.9837176869361576
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 1
+      }
+    },
+    {
+      "id": "teaser",
+      "guideId": "teaser",
+      "guideLink": "../guide.html?guide=teaser",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "CSS rules with -webkit-mask-image: linear-gradient(...) without standard mask-image should include unprefixed mask-image: linear-gradient(...).",
+      "verifierRubric": {
+        "keepWhen": [
+          "A CSS rule declares -webkit-mask-image or -webkit-mask with linear-gradient(...) or -webkit-gradient(linear, ...) transitioning to transparent (or alpha 0) without declaring standard unprefixed mask-image or mask.",
+          "Absolute positioned overlay divs with linear-gradient backgrounds and pointer-events: none fade out scroll container edges."
+        ],
+        "dropWhen": [
+          "The CSS rule already declares standard mask-image: linear-gradient(...) or mask alongside -webkit-mask-image.",
+          "The gradient has uniform non-zero opacity stops (e.g. from(rgba(0,0,0,0.7)), to(rgba(0,0,0,0.7))) used for flat dark-mode image dimming rather than edge fading.",
+          "The rule uses SVG clipping paths (clip-path) or canvas blend modes rather than gradient edge fading."
+        ]
+      },
+      "barApplied": "rare-pattern",
+      "smallSample": true,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 26,
+      "provenance": {
+        "ruleHash": "ba87c44e01d8",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-29",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 6,
+        "legit": 6,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.6096569663469354,
+          "upper": 0.9999999999999999
+        },
+        "kept": 6,
+        "keptLegit": 6,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.6096569663469354,
+          "upper": 0.9999999999999999
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "styling-web-components",
+      "guideId": "styling-web-components",
+      "guideLink": "../guide.html?guide=styling-web-components",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "Avoid non-standard :host-context() pseudo-classes in web component styles; modernize theming using inherited CSS custom properties or container style queries.",
+      "verifierRubric": {
+        "keepWhen": [
+          "The component stylesheet uses non-standard :host-context(...) to style based on ancestor Light DOM state instead of standard inherited CSS custom properties or ::part().",
+          "The stylesheet attempts ancestor-based theme matching via :host-context([theme=\"dark\"]) or :host-context([dir=\"rtl\"]) inside shadow DOM stylesheets."
+        ],
+        "dropWhen": [
+          "The selector uses standard Shadow DOM encapsulation selectors like :host, :host(...), ::part(...), ::slotted(...), or :state(...).",
+          "The rule is inside third-party vendor code or polyfills designed specifically to emulate :host-context.",
+          "The stylesheet uses modern container queries or CSS custom properties for cross-boundary theming."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 154,
+      "provenance": {
+        "ruleHash": "d64a07f90548",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-26",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 19,
+        "legit": 19,
+        "staticMatcher": {
+          "value": 1,
+          "lower": 0.8318156346315496,
+          "upper": 1
+        },
+        "kept": 14,
+        "keptLegit": 14,
+        "postVerifier": {
+          "value": 1,
+          "lower": 0.7846829880728186,
+          "upper": 1
+        },
+        "legitDropped": 5,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "switch",
+      "guideId": "switch",
+      "guideLink": "../guide.html?guide=switch",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "<input type=\"checkbox\" role=\"switch\"> elements should use the native HTML switch attribute (<input type=\"checkbox\" switch>).",
+      "verifierRubric": {
+        "keepWhen": [
+          "An HTML or JSX <input type=\"checkbox\" role=\"switch\"> element implements a binary toggle switch without the native switch attribute."
+        ],
+        "dropWhen": [
+          "The <input type=\"checkbox\"> already has the native switch attribute.",
+          "Standard checkbox controls without role=\"switch\" or three-state toggle buttons.",
+          "CSS checkbox-hack disclosure toggles that expand or collapse navigation trees, accordions, or sibling <ul> menus rather than rendering a switch control.",
+          "Bespoke multi-layer SVG art demos driving sibling <svg> filters, gradients, or stroke-dasharray animations via :checked ~ sibling selectors."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 17,
+      "provenance": {
+        "ruleHash": "b7be95c09655",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-11-05",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 11,
+        "legit": 10,
+        "staticMatcher": {
+          "value": 0.9090909090909091,
+          "lower": 0.6226353745137962,
+          "upper": 0.9837682477371741
+        },
+        "kept": 11,
+        "keptLegit": 10,
+        "postVerifier": {
+          "value": 0.9090909090909091,
+          "lower": 0.6226353745137962,
+          "upper": 0.9837682477371741
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    },
+    {
+      "id": "validate-input-after-interaction",
+      "guideId": "validate-input-after-interaction",
+      "guideLink": "../guide.html?guide=validate-input-after-interaction",
+      "publicStatus": "qualified",
+      "isShippingOnMain": true,
+      "isCandidate": false,
+      "candidatePr": null,
+      "summary": "CSS input:invalid and textarea:invalid error-styling rules (including :not(:focus):invalid and :not(:placeholder-shown):invalid workarounds) without :user-invalid should be modernized with :user-invalid so error feedback appears only after user interaction.",
+      "verifierRubric": {
+        "keepWhen": [
+          "A CSS rule uses input:invalid or textarea:invalid (or :not(:focus):invalid / :not(:placeholder-shown):invalid) without :user-invalid to apply error styling (border, border-color, background-color, error text color, or non-none outline/box-shadow) or to reveal an adjacent/sibling error message element."
+        ],
+        "dropWhen": [
+          "The stylesheet already uses :user-invalid or guards :invalid inside @supports not selector(:user-invalid).",
+          "The rule only resets browser default :invalid styles (such as box-shadow: none or outline: none with no error border, background, or color).",
+          "The selector is already gated by a post-interaction class (.was-validated, .touched, .dirty, .submitted), combines :required:invalid (owned by required-field-feedback), or targets select:invalid (owned by select-menu-interaction)."
+        ]
+      },
+      "barApplied": "standard",
+      "smallSample": false,
+      "clearsQualificationBar": true,
+      "barDisposition": "clears",
+      "heldOutYield": 40,
+      "provenance": {
+        "ruleHash": "ec23dcf250da",
+        "commit": "002b87127aefbdfef28bb93497b62577313a0fa1",
+        "date": "2026-10-29",
+        "matchesMainOrPr": true,
+        "changedSinceMeasuredNote": null
+      },
+      "judged": {
+        "n": 25,
+        "legit": 24,
+        "staticMatcher": {
+          "value": 0.96,
+          "lower": 0.8045552759497747,
+          "upper": 0.9929039496133008
+        },
+        "kept": 25,
+        "keptLegit": 24,
+        "postVerifier": {
+          "value": 0.96,
+          "lower": 0.8045552759497747,
+          "upper": 0.9929039496133008
+        },
+        "legitDropped": 0,
+        "nonLegitDropped": 0
+      }
+    }
+  ]
+}
