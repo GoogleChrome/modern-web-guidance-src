@@ -213,7 +213,7 @@ description: Action-oriented guidelines for modern HTML architecture, semantics,
 ### Guidelines
 
 See {{ GUIDE_REF("dialog") }} for accessible dialog behavior, {{ GUIDE_REF("light-dismiss-a-dialog") }} for backdrop dismissal, and {{ GUIDE_REF("declarative-dialog-popover-control") }} for declarative controls and their fallback.
-- **DO** use `<dialog>` for modal overlays, opened with `command="show-modal"` or `.showModal()`, to contain focus, provide a backdrop, and support dismissing via `Esc`. For backdrop light-dismiss, use `closedby="any"`. If your Baseline target does not support `closedby` and light-dismiss is required, check `!('closedBy' in HTMLDialogElement.prototype)` and close only when both `pointerdown` and `pointerup` occur outside the dialog's bounding rectangle.
+- **DO** use `<dialog>` for modal overlays, opened with `command="show-modal"` or `.showModal()`, to automatically trap focus, provide a backdrop, and support dismissing via `Esc`. For backdrop light-dismiss, use `closedby="any"`.
 - **DO** provide a visible control for closing modal overlays, so that people using voice control software can easily determine how to dismiss the modal dialog.
 - **DO** utilize the Popover API (`popover` attribute) for non-modal UI (menus, tooltips) that do not require focus traps.
 - **DO** use `::backdrop` to style modal backgrounds.
