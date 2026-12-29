@@ -77,6 +77,11 @@ interface ParsedFile {
 
 const fileCache = new Map<string, ParsedFile>();
 
+/** Reuse parsed sections within a build, never across rebuilds. */
+export function clearIncludeCache(): void {
+  fileCache.clear();
+}
+
 function loadFile(absolutePath: string): ParsedFile {
   let file = fileCache.get(absolutePath);
   if (file) return file;

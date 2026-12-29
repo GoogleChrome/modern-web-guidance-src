@@ -318,6 +318,27 @@ describe('processDevsiteGuide', () => {
 });
 
 describe('computePipelineHash', () => {
+  it('invalidates unchanged guides when shared feature content changes or moves', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pipeline-features-'));
+    try {
+      const hash = () => computePipelineHash([], 'skills-cli', false, undefined, undefined, dir);
+      const file = path.join(dir, 'user-pseudos.md');
+      const empty = await hash();
+      fs.writeFileSync(file, 'Original fallback');
+      const initial = await hash();
+      assert.notStrictEqual(initial, empty);
+      assert.strictEqual(await hash(), initial);
+
+      fs.writeFileSync(file, 'Updated fallback');
+      const edited = await hash();
+      assert.notStrictEqual(edited, initial);
+      fs.renameSync(file, path.join(dir, 'other.md'));
+      assert.notStrictEqual(await hash(), edited);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('incorporates custom chunkCacheDir contents', async () => {
     const { saveChunkCache, STATIC_DIMS } = await import('../rag/guide-chunk-cache.ts');
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pipeline-hash-cache-'));

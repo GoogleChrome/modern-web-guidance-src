@@ -4,6 +4,7 @@ import zlib from "node:zlib";
 import { parseArgs } from "node:util";
 import { type BuildTarget } from "../core/macros.ts";
 import { gitExec } from "../core/git-utils.ts";
+import { clearIncludeCache } from "../core/include.ts";
 import {
   scanAllGuides,
   type GuideInventory,
@@ -100,7 +101,8 @@ export async function computePipelineHash(
   target: string,
   noChunking: boolean,
   modelName?: string,
-  chunkCacheDir?: string
+  chunkCacheDir?: string,
+  featuresDir = path.join(rootDir, "features")
 ): Promise<string> {
   const crypto = await import("node:crypto");
   const hash = crypto.createHash("sha256");
@@ -130,6 +132,12 @@ export async function computePipelineHash(
     if (fs.existsSync(dep)) {
       hash.update(fs.readFileSync(dep));
     }
+  }
+
+  // FEATURE, FEATURE_FALLBACKS and FEATURE_ISSUES expand shared Markdown.
+  // Renaming a file can break an include even if its content is unchanged.
+  for (const name of fs.readdirSync(featuresDir).filter(name => name.endsWith(".md")).sort()) {
+    hash.update(JSON.stringify([name, fs.readFileSync(path.join(featuresDir, name), "utf8")]));
   }
 
   hash.update(target);
@@ -420,6 +428,7 @@ export async function processGuides(opts: BuildOptions): Promise<boolean> {
 
   // 4. Execution Pipeline (Miss)
   prepareCleanCacheDir(cachePaths);
+  clearIncludeCache();
 
   const useCases: UseCase[] = [];
   const storeUseCases: StoreUseCase[] = [];
