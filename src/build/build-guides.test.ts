@@ -362,6 +362,26 @@ describe('computePipelineHash', () => {
 });
 
 describe('processGuides', () => {
+  it('rereads shared sections on a rebuild in the same process', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rebuild-includes-'));
+    try {
+      const guide = path.join(dir, 'js', 'sample');
+      fs.mkdirSync(guide, { recursive: true });
+      fs.writeFileSync(path.join(guide, 'guide.md'),
+        '---\ndescription: Test includes\n---\n# Sample\n\n{{ INCLUDE("./shared.md") }}\n');
+      const outputDir = path.join(dir, 'out');
+      const options = { targetGuidePath: guide, guides: [], outputDir, pipelineCacheDir: outputDir };
+      for (const text of ['First version', 'Second version']) {
+        fs.writeFileSync(path.join(guide, 'shared.md'), text);
+        await processGuides(options);
+        const built = fs.readFileSync(path.join(outputDir, 'guides/js/sample.md'), 'utf8');
+        assert.ok(built.includes(text));
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('forwards chunkCacheDir, rejects incomplete caches under failOnMissingVectors, and shares complete caches across flags', async () => {
     const { extractGuideChunks } = await import('../core/guide-chunks.ts');
     const { saveChunkCache, STATIC_DIMS } = await import('../rag/guide-chunk-cache.ts');
