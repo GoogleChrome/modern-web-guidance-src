@@ -602,11 +602,12 @@ export async function processDevsiteGuide(
   const featureIds = rawFeatureIds.filter((fid: string) => !isTmpFeature(fid));
 
   // Compute refresh_date: max date of guide file and any included files
-  const relGuidePath = path.relative(WORKSPACE_ROOT, filePath);
+  // Git's --name-only output uses forward slashes on every platform.
+  const gitPath = (file: string) => path.relative(WORKSPACE_ROOT, file).split(path.sep).join('/');
+  const relGuidePath = gitPath(filePath);
   let refreshDate = gitInfo?.fileDates.get(relGuidePath);
   for (const inc of includedFiles) {
-    const relInc = path.relative(WORKSPACE_ROOT, inc);
-    const incDate = gitInfo?.fileDates.get(relInc);
+    const incDate = gitInfo?.fileDates.get(gitPath(inc));
     if (incDate && (!refreshDate || incDate > refreshDate)) {
       refreshDate = incDate;
     }

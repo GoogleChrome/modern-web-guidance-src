@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { rootDir } from '../core/paths.ts';
 import {
   computePipelineHash,
   generateGuidesIndex,
@@ -222,6 +223,26 @@ describe('processSkillsCliGuide cache miss regression', () => {
 });
 
 describe('processDevsiteGuide', () => {
+  it('uses Git paths for both the guide and its latest included file (#3887)', async () => {
+    const dir = fs.mkdtempSync(path.join(rootDir, 'devsite-dates-'));
+    try {
+      const filePath = path.join(dir, 'guide.md');
+      fs.writeFileSync(filePath, '---\ndescription: Test dates\n---\n# Dates\n\n{{ INCLUDE("./shared.md") }}\n');
+      fs.writeFileSync(path.join(dir, 'shared.md'), 'Shared content.');
+      const prefix = path.basename(dir);
+      const fileDates = new Map([[`${prefix}/guide.md`, '2025-01-02']]);
+      const gitInfo = { sourceCommit: 'test', fileDates };
+      const devsiteGuides: DevsiteGuideMetadata[] = [];
+      const options = { filePath, category: 'css', id: 'dates', gitInfo, devsiteGuides };
+      await processDevsiteGuide(options);
+      fileDates.set(`${prefix}/shared.md`, '2025-02-03');
+      await processDevsiteGuide(options);
+      assert.deepStrictEqual(devsiteGuides.map(g => g.refreshDate), ['2025-01-02', '2025-02-03']);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('extracts metadata and omits caution notices for standard guides', async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'devsite-guide-test-'));
     try {
