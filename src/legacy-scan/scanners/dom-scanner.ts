@@ -1,3 +1,4 @@
+import { decodeHTMLAttribute } from 'entities';
 import { parseHTML } from 'linkedom';
 import { Node, type JsxOpeningElement, type JsxSelfClosingElement, type SourceFile } from 'ts-morph';
 import type { ScanMatch, DomElementView, DomMatcherContext, DomRuleMatcher } from '../schema.ts';
@@ -196,26 +197,6 @@ function getLinkedomAttributes(el: LinkedomElementNode): Record<string, string> 
   return attrs;
 }
 
-function decodeCodePoint(full: string, raw: string, radix: number): string {
-  const cp = Number.parseInt(raw, radix);
-  return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : full;
-}
-
-function decodeBasicEntities(val: string): string {
-  if (!val.includes('&')) {
-    return val;
-  }
-  return val
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
-    .replace(/&nbsp;/gi, '\u00a0')
-    .replace(/&#x([0-9a-f]+);/gi, (full, hex: string) => decodeCodePoint(full, hex, 16))
-    .replace(/&#(\d+);/g, (full, dec: string) => decodeCodePoint(full, dec, 10));
-}
-
 /**
  * Finds the corresponding token for an element from the sequential token list,
  * requiring bidirectional attribute matching so earlier bare/subset tags do not collide.
@@ -241,7 +222,8 @@ function findMatchingToken(
         return false;
       }
       const actual = elAttrs[k];
-      const decoded = decodeBasicEntities(v);
+      // Match linkedom's HTML parser, including named references and single-pass decoding.
+      const decoded = v.includes('&') ? decodeHTMLAttribute(v) : v;
       return (
         actual === v ||
         actual === decoded ||

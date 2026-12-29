@@ -525,6 +525,15 @@ describe('FORMAT_REGISTRY scanFiles contract tests', () => {
       assert.equal(findings[0]?.line, 3);
     });
 
+    test('named references in attributes preserve repeated DOM matches and lines (#3883)', () => {
+      const html = ['Saving &hellip;', 'Saving …', 'A &copy; B', 'A &amp;copy; B']
+        .map((title) => CONTRACT_DOM_SNIPPET.replace('>', ` title="${title}">`))
+        .join('\n');
+
+      const findings = scanFiles(new Map([['index.html', html]]), [testDomRule]);
+      assert.deepEqual(findings.map((f) => f.line), [1, 2, 3, 4]);
+    });
+
     test('Lit css tagged template with whitespace before backtick is extracted (#3540)', () => {
       const ts = [
         "import { css } from 'lit';",
