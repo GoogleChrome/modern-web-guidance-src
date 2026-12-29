@@ -591,6 +591,20 @@ describe('file-filter and repository scanning: agent dot-dirs, .gitignore, and w
     });
   });
 
+  it('respects ignored files when a visible directory has no Git candidates (#3885)', async () => {
+    await withTempDir('git-empty-list-', async (repo) => {
+      await initGitRepo(repo);
+      await writeFile(join(repo, '.gitignore'), 'assets/*.js\n');
+      const assets = join(repo, 'assets');
+      await mkdir(assets);
+      await writeFile(join(assets, 'generated.js'), 'scanMe();');
+
+      assert.deepEqual(await scanRepoFiles(assets, [scanMeRule]), []);
+      await writeFile(join(assets, 'notes.txt'), 'notes');
+      assert.deepEqual(await scanRepoFiles(assets, [scanMeRule]), []);
+    });
+  });
+
   it('falls back to directory walker when target directory is inside a gitignored folder of enclosing git repo', async () => {
     await withTempDir('git-enclosing-repo-', async (enclosingRepo) => {
       await initGitRepo(enclosingRepo);

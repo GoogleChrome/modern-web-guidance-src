@@ -216,7 +216,18 @@ async function tryEnumerateGitFiles(realRepoRoot: string): Promise<string[] | nu
   }
 
   if (!stdout) {
-    return null;
+    // Walk an explicitly requested ignored sub-app, but respect an empty
+    // listing when only the files inside a visible directory are ignored.
+    try {
+      await execFileAsync('git', ['check-ignore', '--quiet', '--', '.'], {
+        cwd: realRepoRoot,
+        timeout: 10_000,
+      });
+      return null;
+    } catch (error) {
+      // git check-ignore exits 1 for a visible path. Keep the fallback on Git errors.
+      return error instanceof Error && 'code' in error && error.code === 1 ? [] : null;
+    }
   }
 
   const paths = new Set<string>();
