@@ -20,14 +20,6 @@ const NON_JS_SCRIPT_TYPES: ReadonlySet<string> = new Set([
 
 const SCRIPT_TAG_REGEX = /<script(?=[\s/>])([^>]*)>([\s\S]*?)<\/script\s*>/gi;
 const STYLE_TAG_REGEX = /<style(?=[\s/>])([^>]*)>([\s\S]*?)<\/style\s*>/gi;
-// Vue permits <style src="..." />. Consume it as a complete, bodyless block
-// so it cannot pair with a later inline stylesheet across the template.
-const VUE_STYLE_TAG_REGEX = /<style(?=[\s/>])([^>]*?)(?:\/>|>([\s\S]*?)<\/style\s*>)/gi;
-
-function styleTagRegex(relPath: string): RegExp {
-  return relPath.toLowerCase().endsWith('.vue') ? VUE_STYLE_TAG_REGEX : STYLE_TAG_REGEX;
-}
-
 const ASTRO_FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---/;
 const TAG_ATTR_REGEX = /([a-zA-Z0-9_:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
 const GLIMMER_COMMENT_REGEX = /\{\{~?!--[\s\S]*?--~?\}\}|\{\{~?![\s\S]*?\}\}/g;
@@ -190,6 +182,15 @@ export function stripRanges(content: string, ranges: readonly StrippedRange[]): 
   return result;
 }
 
+// Vue allows <style src="..." />. Mask it before scanning for raw text
+// and comments so it cannot capture a later </style> across the template.
+function maskSelfClosingVueStyles(relPath: string, content: string): string {
+  if (!relPath.toLowerCase().endsWith('.vue')) return content;
+  return content.replace(/<style(?=[\s/])(?:"[^"]*"|'[^']*'|[^'">])*\/>/gi, (tag) =>
+    tag.replace(/[^\r\n]/g, ' '),
+  );
+}
+
 // Script and style bodies match first, so `<!--` inside them is never treated as a comment.
 const HTML_COMMENT_OR_RAW_TAG_REGEX =
   /(^---\r?\n[\s\S]*?\r?\n---)|<script(?=[\s/>])[\s\S]*?<\/script\s*>|<style(?=[\s/>])[\s\S]*?<\/style\s*>|<!--[\s\S]*?(?:-->|$)/gi;
@@ -309,7 +310,7 @@ export function extractScriptBlocks(
     }
   }
 
-  const markup = stripHtmlComments(content);
+  const markup = stripHtmlComments(maskSelfClosingVueStyles(relPath, content));
   for (const match of markup.matchAll(SCRIPT_TAG_REGEX)) {
     const attrStr = match[1] ?? '';
     const body = match[2] ?? '';
@@ -543,9 +544,10 @@ export function extractStyleBlocks(relPath: string, content: string): readonly s
       : [];
   }
 
-  const markup = stripHtmlComments(isGlimmerPath(relPath) ? glimmerTemplateMarkup(content) : content);
+  const source = isGlimmerPath(relPath) ? glimmerTemplateMarkup(content) : maskSelfClosingVueStyles(relPath, content);
+  const markup = stripHtmlComments(source);
   const blocks: string[] = [];
-  for (const match of markup.matchAll(styleTagRegex(relPath))) {
+  for (const match of markup.matchAll(STYLE_TAG_REGEX)) {
     const attrStr = match[1] ?? '';
     const body = match[2] ?? '';
     if (body.trim().length > 0 && match.index !== undefined) {
@@ -595,10 +597,11 @@ export function prepareHtmlForDomScan(relPath: string, content: string): string 
   }
 
   // Blocks are found outside comments, but the comments stay: linkedom skips them itself.
-  const uncommented = stripHtmlComments(content);
+  const source = maskSelfClosingVueStyles(relPath, content);
+  const uncommented = stripHtmlComments(source);
   const rangesToStrip: StrippedRange[] = [
     ...findTagRanges(uncommented, SCRIPT_TAG_REGEX),
-    ...findTagRanges(uncommented, styleTagRegex(relPath)),
+    ...findTagRanges(uncommented, STYLE_TAG_REGEX),
   ];
 
   if (lowerPath.endsWith('.vue')) {
@@ -610,5 +613,5 @@ export function prepareHtmlForDomScan(relPath: string, content: string): string 
     }
   }
 
-  return stripRanges(content, rangesToStrip);
+  return stripRanges(source, rangesToStrip);
 }

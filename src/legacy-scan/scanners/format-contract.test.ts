@@ -510,6 +510,7 @@ describe('FORMAT_REGISTRY scanFiles contract tests', () => {
     test('self-closing Vue styles leave the template and the next stylesheet intact (#3882)', () => {
       const vue = [
         '<style src="./base.css" />',
+        `<!-- <style>${CONTRACT_CSS_SNIPPET}</style> -->`,
         '<template>',
         CONTRACT_DOM_SNIPPET,
         '</template>',
@@ -519,7 +520,7 @@ describe('FORMAT_REGISTRY scanFiles contract tests', () => {
       ].join('\r\n');
 
       const findings = scanFiles(new Map([['Card.vue', vue]]), [testDomRule, testCssRule]);
-      assert.deepEqual(findings.map((f) => f.line).sort(), [3, 6]);
+      assert.deepEqual(findings.map((f) => f.line).sort(), [4, 7]);
     });
 
     test('custom element starting with style- or script- is not treated as style/script block (#3526)', () => {
