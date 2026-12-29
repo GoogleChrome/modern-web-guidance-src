@@ -58,7 +58,7 @@ const VALUE_END_TOKENS: ReadonlySet<SyntaxKind> = new Set([
 ]);
 
 /**
- * Finds the `<template>…</template>` blocks of a .gts/.gjs file. The TypeScript scanner
+ * Finds the `<template>â€¦</template>` blocks of a .gts/.gjs file. The TypeScript scanner
  * skips strings, comments, template literals and regex literals. Like content-tag, a block
  * opens on exactly `<template>` and ends at the first `</template>`.
  */
@@ -101,7 +101,7 @@ function findGlimmerTemplateRanges(content: string): readonly GlimmerTemplateRan
 }
 
 /**
- * Replaces each Glimmer template with a same-length `[`…`]`, as ember-template-imports v3 did.
+ * Replaces each Glimmer template with a same-length `[`â€¦`]`, as ember-template-imports v3 did.
  * The brackets are valid both as a class member (a computed key) and as an expression
  * (an array literal), so the code around the template still parses.
  */
@@ -138,7 +138,7 @@ function glimmerTemplateMarkup(content: string): string {
 /** Template markup of a .gts/.gjs file with `<script>`/`<style>` blocks stripped, for linkedom. */
 function prepareGlimmerForDomScan(content: string): string {
   const markup = glimmerTemplateMarkup(content);
-  const uncommented = stripHtmlComments(markup);
+  const uncommented = maskMarkup(markup);
   return stripRanges(markup, [
     ...findTagRanges(uncommented, SCRIPT_TAG_REGEX),
     ...findTagRanges(uncommented, STYLE_TAG_REGEX),
@@ -187,15 +187,17 @@ const HTML_COMMENT_OR_RAW_TAG_REGEX =
   /(^---\r?\n[\s\S]*?\r?\n---)|<script(?=[\s/>])[\s\S]*?<\/script\s*>|<style(?=[\s/>])[\s\S]*?<\/style\s*>|<!--[\s\S]*?(?:-->|$)/gi;
 
 /**
- * Markup with its HTML comments stripped (offsets and newlines preserved), so that
- * commented-out `<script>`/`<style>` blocks are not extracted.
+ * Mask comments and, for CSS extraction, script data in the same pass. This keeps
+ * literal tags inside raw text from pairing with real tags later in the file.
  */
-function stripHtmlComments(content: string): string {
-  if (!content.includes('<!--')) {
+function maskMarkup(content: string, maskScripts = false): string {
+  if (!content.includes('<!--') && !(maskScripts && /<script/i.test(content))) {
     return content;
   }
   return content.replace(HTML_COMMENT_OR_RAW_TAG_REGEX, (match) =>
-    match.startsWith('<!--') ? match.replace(/[^\r\n]/g, ' ') : match,
+    match.startsWith('<!--') || (maskScripts && /^<script/i.test(match))
+      ? match.replace(/[^\r\n]/g, ' ')
+      : match,
   );
 }
 
@@ -301,7 +303,7 @@ export function extractScriptBlocks(
     }
   }
 
-  const markup = stripHtmlComments(content);
+  const markup = maskMarkup(content);
   for (const match of markup.matchAll(SCRIPT_TAG_REGEX)) {
     const attrStr = match[1] ?? '';
     const body = match[2] ?? '';
@@ -535,7 +537,7 @@ export function extractStyleBlocks(relPath: string, content: string): readonly s
       : [];
   }
 
-  const markup = stripHtmlComments(isGlimmerPath(relPath) ? glimmerTemplateMarkup(content) : content);
+  const markup = maskMarkup(isGlimmerPath(relPath) ? glimmerTemplateMarkup(content) : content, true);
   const blocks: string[] = [];
   for (const match of markup.matchAll(STYLE_TAG_REGEX)) {
     const attrStr = match[1] ?? '';
@@ -587,7 +589,7 @@ export function prepareHtmlForDomScan(relPath: string, content: string): string 
   }
 
   // Blocks are found outside comments, but the comments stay: linkedom skips them itself.
-  const uncommented = stripHtmlComments(content);
+  const uncommented = maskMarkup(content);
   const rangesToStrip: StrippedRange[] = [
     ...findTagRanges(uncommented, SCRIPT_TAG_REGEX),
     ...findTagRanges(uncommented, STYLE_TAG_REGEX),

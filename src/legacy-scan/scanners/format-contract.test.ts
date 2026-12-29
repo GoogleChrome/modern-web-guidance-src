@@ -539,6 +539,18 @@ describe('FORMAT_REGISTRY scanFiles contract tests', () => {
       assert.equal(findings[0]?.line, 3);
     });
 
+    test('style tags in script data cannot create or consume CSS matches (#3884)', () => {
+      const style = `<style>${CONTRACT_CSS_SNIPPET}</style>`;
+      for (const script of [
+        `<script type="application/json">{"example":"${style}"}</script>`,
+        '<script>const start = "<style>";</script>',
+      ]) {
+        const html = `${script}\n${style}`;
+        const findings = scanFiles(new Map([['index.html', html]]), [testCssRule]);
+        assert.deepEqual(findings.map((f) => f.line), [2], script);
+      }
+    });
+
     test('style block inside HTML comment produces zero findings', () => {
       const html = [
         '<!--',
