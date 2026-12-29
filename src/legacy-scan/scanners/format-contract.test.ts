@@ -507,6 +507,21 @@ describe('FORMAT_REGISTRY scanFiles contract tests', () => {
   });
 
   describe('regression fixtures for real bugs (PR #3526, #3540, #3588)', () => {
+    test('self-closing Vue styles leave the template and the next stylesheet intact (#3882)', () => {
+      const vue = [
+        '<style src="./base.css" />',
+        '<template>',
+        CONTRACT_DOM_SNIPPET,
+        '</template>',
+        '<style scoped>',
+        CONTRACT_CSS_SNIPPET,
+        '</style>',
+      ].join('\r\n');
+
+      const findings = scanFiles(new Map([['Card.vue', vue]]), [testDomRule, testCssRule]);
+      assert.deepEqual(findings.map((f) => f.line).sort(), [3, 6]);
+    });
+
     test('custom element starting with style- or script- is not treated as style/script block (#3526)', () => {
       const vue = [
         '<template>',

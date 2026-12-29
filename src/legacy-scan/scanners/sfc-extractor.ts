@@ -20,6 +20,14 @@ const NON_JS_SCRIPT_TYPES: ReadonlySet<string> = new Set([
 
 const SCRIPT_TAG_REGEX = /<script(?=[\s/>])([^>]*)>([\s\S]*?)<\/script\s*>/gi;
 const STYLE_TAG_REGEX = /<style(?=[\s/>])([^>]*)>([\s\S]*?)<\/style\s*>/gi;
+// Vue permits <style src="..." />. Consume it as a complete, bodyless block
+// so it cannot pair with a later inline stylesheet across the template.
+const VUE_STYLE_TAG_REGEX = /<style(?=[\s/>])([^>]*?)(?:\/>|>([\s\S]*?)<\/style\s*>)/gi;
+
+function styleTagRegex(relPath: string): RegExp {
+  return relPath.toLowerCase().endsWith('.vue') ? VUE_STYLE_TAG_REGEX : STYLE_TAG_REGEX;
+}
+
 const ASTRO_FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---/;
 const TAG_ATTR_REGEX = /([a-zA-Z0-9_:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
 const GLIMMER_COMMENT_REGEX = /\{\{~?!--[\s\S]*?--~?\}\}|\{\{~?![\s\S]*?\}\}/g;
@@ -537,7 +545,7 @@ export function extractStyleBlocks(relPath: string, content: string): readonly s
 
   const markup = stripHtmlComments(isGlimmerPath(relPath) ? glimmerTemplateMarkup(content) : content);
   const blocks: string[] = [];
-  for (const match of markup.matchAll(STYLE_TAG_REGEX)) {
+  for (const match of markup.matchAll(styleTagRegex(relPath))) {
     const attrStr = match[1] ?? '';
     const body = match[2] ?? '';
     if (body.trim().length > 0 && match.index !== undefined) {
@@ -590,7 +598,7 @@ export function prepareHtmlForDomScan(relPath: string, content: string): string 
   const uncommented = stripHtmlComments(content);
   const rangesToStrip: StrippedRange[] = [
     ...findTagRanges(uncommented, SCRIPT_TAG_REGEX),
-    ...findTagRanges(uncommented, STYLE_TAG_REGEX),
+    ...findTagRanges(uncommented, styleTagRegex(relPath)),
   ];
 
   if (lowerPath.endsWith('.vue')) {
