@@ -104,7 +104,7 @@ function collectAllRules(ruleList: Iterable<unknown>): unknown[] {
   return out;
 }
 
-  test('The stylesheet includes a :not(:defined) rule scoped to the custom element tag name that fails open via CSS animation', () => {
+  test('The stylesheet includes a :not(:defined) rule scoped to the custom element tag name that hides with visibility: hidden and fails open via CSS animation', () => {
     const stylesheet: CSSStyleSheet = getCssStyleSheet(targetFiles);
     const rules = collectAllRules(stylesheet.cssRules);
 
@@ -135,6 +135,11 @@ function collectAllRules(ruleList: Iterable<unknown>): unknown[] {
       const displayVal = r.style.getPropertyValue('display').trim();
       if (displayVal === 'none') return false;
 
+      // Require visibility: hidden (opacity: 0 alone leaves focusable descendants in tab order,
+      // and non-hiding rules like display: block do not prevent FOUC) plus a fail-open animation.
+      const visibilityVal = r.style.getPropertyValue('visibility').trim();
+      if (visibilityVal !== 'hidden') return false;
+
       const animation = r.style.getPropertyValue('animation').trim();
       const animationName = r.style.getPropertyValue('animation-name').trim();
       const hasAnimation =
@@ -151,28 +156,24 @@ function collectAllRules(ruleList: Iterable<unknown>): unknown[] {
 
       if (!hasAnimation || !hasDelay) return false;
 
-      const visibilityVal = r.style.getPropertyValue('visibility').trim();
-      if (visibilityVal === 'hidden') {
-        const animTokens = `${animation} ${animationName}`
-          .split(/[\s,]+/)
-          .map(t => t.replace(/^["']|["']$/g, '').trim())
-          .filter(Boolean);
-        const matchingKeyframes = keyframesRules.filter(kf => animTokens.includes(kf.name));
-        const revealsVisibility = matchingKeyframes.some(kf =>
-          Array.from(kf.cssRules).some(
-            entry =>
-              entry instanceof CSSKeyframeRule &&
-              entry.style.getPropertyValue('visibility')?.trim() === 'visible',
-          ),
-        );
-        if (!revealsVisibility) return false;
-      }
+      const animTokens = `${animation} ${animationName}`
+        .split(/[\s,]+/)
+        .map(t => t.replace(/^["']|["']$/g, '').trim())
+        .filter(Boolean);
+      const matchingKeyframes = keyframesRules.filter(kf => animTokens.includes(kf.name));
+      const revealsVisibility = matchingKeyframes.some(kf =>
+        Array.from(kf.cssRules).some(
+          entry =>
+            entry instanceof CSSKeyframeRule &&
+            entry.style.getPropertyValue('visibility')?.trim() === 'visible',
+        ),
+      );
+      if (!revealsVisibility) return false;
 
       return true;
     });
 
     expect(validRule).toBeDefined();
-    expect(keyframesRules.length).toBeGreaterThan(0);
   });
 
   test('observedAttributes is a static field or static getter present when customElements.define() runs', () => {
