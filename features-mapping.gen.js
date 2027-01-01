@@ -786,7 +786,9 @@ window.__featuresMapping = {
     "popover",
     "dialog",
     "details",
-    "container-queries"
+    "details-content",
+    "container-queries",
+    "move-before"
   ],
   "same-document-transitions": [
     "view-transitions"

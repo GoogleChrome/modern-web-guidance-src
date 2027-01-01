@@ -2563,6 +2563,26 @@
       ]
     },
     {
+      "id": "responsive-disclosure",
+      "category": "ui-behaviors",
+      "title": "Responsive Disclosure",
+      "description": "Create UIs that adapt between different progressive disclosure patterns (dropdown menus, drawers, dialogs, details elements, etc) or static content and progressive disclosure, based on available space, modality, or other factors.",
+      "features": [
+        "popover",
+        "dialog",
+        "details",
+        "details-content",
+        "container-queries",
+        "move-before"
+      ],
+      "demos": [
+        {
+          "id": "demo",
+          "path": "guides/ui-behaviors/responsive-disclosure/demo.html"
+        }
+      ]
+    },
+    {
       "id": "same-document-transitions",
       "category": "ui-behaviors",
       "title": "Same Document Transitions",
