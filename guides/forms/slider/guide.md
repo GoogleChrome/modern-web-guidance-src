@@ -1,6 +1,6 @@
 ---
 name: slider
-description: Style a native range slider with custom track, thumb, fill, and focus states while preserving native functionality and accessibility.
+description: Style a native range slider with custom track, thumb, fill, and focus states, or configure tick marks, non-linear steps, and vertical orientation.
 web-feature-ids:
   - accent-color
   - input-range
@@ -8,6 +8,8 @@ web-feature-ids:
   - progress-function
   - attr
   - dir-pseudo
+  - datalist
+  - vertical-form-controls
 # later: ::slider-thumb, ::slider-track, ::slider-fill
 guides:
   - slider-tooltip
@@ -41,7 +43,7 @@ input[type="range"] {
 
 ## Style the track and thumb
 
-Reset default OS styling with `appearance: none`, `margin: 0`, and `border: 0`. To normalize cross-browser rendering, declare WebKit and Firefox pseudo-elements in separate rule blocks, and center the WebKit thumb using `margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2)` (Firefox centers the thumb automatically). Keep consumer-facing values as custom properties on the input so themes do not target pseudo-elements directly.
+Reset default OS styling with `appearance: none`, `margin: 0`, and `border: 0`. To normalize cross-browser rendering, declare WebKit and Firefox pseudo-elements in separate rule blocks, and center the WebKit thumb using `margin-block: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2)` (Firefox centers the thumb automatically). Keep consumer-facing values as custom properties on the input so themes do not target pseudo-elements directly.
 
 ```css
 input[type="range"] {
@@ -68,6 +70,8 @@ input[type="range"] {
   );
 
   appearance: none;
+  display: flex;
+  align-items: center;
   inline-size: 100%;
   block-size: 2.5rem; /* Preserve a generous interaction area. */
   margin: 0;
@@ -80,6 +84,7 @@ input[type="range"] {
 
 /* WebKit/Blink. */
 input[type="range"]::-webkit-slider-runnable-track {
+  inline-size: 100%;
   block-size: var(--slider-track-size);
   border: 0;
   border-radius: var(--slider-track-radius);
@@ -95,7 +100,7 @@ input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   inline-size: var(--slider-thumb-size);
   block-size: var(--slider-thumb-size);
-  margin-block-start: calc(
+  margin-block: calc(
     (var(--slider-track-size) - var(--slider-thumb-size)) / 2
   );
   border: 0;
@@ -105,6 +110,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 /* Firefox. */
 input[type="range"]::-moz-range-track {
+  inline-size: 100%;
   block-size: var(--slider-track-size);
   border: 0;
   border-radius: var(--slider-track-radius);
@@ -152,6 +158,95 @@ syncSliderValue();
 slider.addEventListener('input', syncSliderValue);
 ```
 
+## Add native tick marks
+
+Link `<input type="range">` to a `<datalist>` with the `list` attribute when a slider needs tick marks or pointer snap stops at key values. Keep `min`, `max`, and `step` configured on the `<input>`, because `list` adds visual ticks and pointer attraction without restricting keyboard step increments.
+
+```html
+<label for="speed-slider">Playback speed</label>
+<input
+  type="range"
+  id="speed-slider"
+  min="0.5"
+  max="2"
+  step="0.25"
+  value="1"
+  list="speed-ticks"
+/>
+<datalist id="speed-ticks">
+  <option value="0.5" label="0.5x"></option>
+  <option value="1" label="1x"></option>
+  <option value="1.5" label="1.5x"></option>
+  <option value="2" label="2x"></option>
+</datalist>
+```
+
+Setting `appearance: none` suppresses the browser's built-in tick marks, and browsers are not required to render `<option label>` text on range inputs. Retain native rendering (`accent-color` without `appearance: none`) if built-in tick marks are required, or render visible scale labels in ordinary HTML alongside the input (adding `aria-hidden="true"` to purely decorative tick marks).
+
+## Map non-linear ranges
+
+For logarithmic scales (such as audio frequency or zoom) or irregular custom stops, keep the `<input type="range">` linear over integer steps and map `slider.value` in JavaScript. Keeping the input linear preserves native keyboard stepping, pointer dragging, and proportional CSS `--slider-progress` fills without custom pointer handlers.
+
+Update both a visible `<output>` (with `aria-live="off"` so its implicit live region does not double-announce updates while keeping the readout readable in browse mode) and `aria-valuetext` on load and on `input` so assistive technology announces the mapped value and unit rather than the raw index:
+
+```html
+<label for="freq-slider">Cutoff frequency</label>
+<output id="freq-output" for="freq-slider" aria-live="off">632 Hz</output>
+<input
+  type="range"
+  id="freq-slider"
+  min="0"
+  max="100"
+  step="1"
+  value="50"
+  aria-valuetext="632 Hz"
+/>
+```
+
+```js
+const freqSlider = document.querySelector('#freq-slider');
+const freqOutput = document.querySelector('#freq-output');
+// Example frequency bounds; replace with your domain range or a discrete stops array.
+const MIN_HZ = 20;
+const MAX_HZ = 20000;
+
+function syncFrequency() {
+  const min = Number(freqSlider.min || 0);
+  const max = Number(freqSlider.max || 100);
+  const ratio = (Number(freqSlider.value) - min) / (max - min);
+  const hz = Math.round(MIN_HZ * (MAX_HZ / MIN_HZ) ** ratio);
+  const label = `${hz} Hz`;
+
+  freqOutput.value = label;
+  freqSlider.setAttribute('aria-valuetext', label);
+  // Keep custom-track fill aligned with the linear thumb position.
+  freqSlider.style.setProperty('--control-value', freqSlider.value);
+}
+
+syncFrequency();
+freqSlider.addEventListener('input', syncFrequency);
+```
+
+For discrete custom steps (e.g., `[10, 50, 100, 500, 1000]`), set `min="0"`, `max` to `stops.length - 1`, and `step="1"`, then read `stops[Number(slider.value)]`. If submitted in a `<form>`, sync the mapped value to an `<input type="hidden" name="...">` on load and on `input`, and omit `name` from the linear range input.
+
+## Orient a slider vertically
+
+Apply CSS `writing-mode: vertical-lr` with `direction: rtl` so the slider runs bottom (`min`) to top (`max`); under `vertical-lr` with default `ltr` direction, `min` sits at the top. **Do not** use the removed non-standard `appearance: slider-vertical` (`-webkit-appearance: slider-vertical`) or the legacy `orient="vertical"` attribute.
+
+```css
+input[type="range"].vertical {
+  writing-mode: vertical-lr;
+  direction: rtl; /* Reverse flow so min sits at the bottom and max at the top. */
+  inline-size: 12rem; /* Vertical length in vertical writing mode; example value. */
+  block-size: 2.5rem; /* Horizontal touch-target width. */
+  --slider-direction: to top; /* Point custom-track fill upward when appearance: none is used. */
+
+  &:dir(rtl) {
+    --slider-direction: to top;
+  }
+}
+```
+
 ## Limitations
 
 - Do not combine WebKit and Firefox pseudo-selectors into a single comma-separated list (e.g. `::-webkit-slider-thumb, ::-moz-range-thumb`); browsers drop the entire rule if an unrecognized vendor pseudo-element is encountered.
@@ -188,6 +283,20 @@ function syncSliderValue() {
   slider.style.setProperty('--control-value', slider.value);
 }
 ```
+
+### Fallbacks & browser support for `<datalist>` tick marks
+
+{{ BASELINE_STATUS("datalist") }}
+
+`<datalist>` tick marks are progressive enhancement: browsers without support (and sliders using `appearance: none`) still render a functional, accessible `<input type="range">` without visual ticks. When visible scale markers or tick labels are required regardless of support or custom styling, render them in ordinary HTML beside the input.
+
+### Fallbacks & browser support for vertical sliders
+
+{{ BASELINE_STATUS("vertical-form-controls") }}
+
+{# Note: BCD marks `css.properties.direction.vertical_slider_direction` as partial in Firefox (120+) and Safari (16.5+) because they only support `direction` on vertical range sliders, not `<meter>`/`<progress>`; for `<input type="range">` specifically, `writing-mode: vertical-lr; direction: rtl;` works across all four engines. #}
+
+`@supports (writing-mode: vertical-lr)` cannot detect vertical slider support because `writing-mode` existed for text layout before form controls honored it. Browsers without vertical form control support gracefully degrade to a horizontal `<input type="range">`, so avoid layouts that break if the control stays horizontal, and do not fall back to removed `appearance: slider-vertical` or `orient="vertical"`.
 
 {#
 ## Future standard pseudo-elements
