@@ -11,7 +11,7 @@
 
     html {
       /* Accounts for the height of the header */
-     scroll-padding-top: var(--header-height); ; 
+      scroll-padding-top: var(--header-height);
     }
 
     body {
@@ -119,33 +119,36 @@
         if (node == null || node === document.body || node === document.documentElement) {
           return null; // default to viewport
         }
-        if (node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth) {
-          const overflow = getComputedStyle(node).overflow;
-          if (overflow !== 'visible' && overflow !== 'clip') {
-            return node;
-          }
+        const { overflowY } = getComputedStyle(node);
+        if (overflowY !== 'visible' && overflowY !== 'clip') {
+          return node;
         }
-        return getScrollParent(node.parentNode);
+        return getScrollParent(node.parentElement);
       }
 
-      document.querySelectorAll('.sticky-container').forEach(container => {
-        const root = getScrollParent(container);
-        
+      document.querySelectorAll('.sticky-container').forEach((container) => {
+        const root = getScrollParent(container.parentElement);
         const topOffset = parseFloat(getComputedStyle(container).top) || 0;
-        
+
+        const sentinel = document.createElement('div');
+        sentinel.setAttribute('aria-hidden', 'true');
+        sentinel.style.cssText = 'height: 1px; margin-bottom: -1px; pointer-events: none; visibility: hidden;';
+        container.before(sentinel);
+
         const observer = new IntersectionObserver(
           ([e]) => {
-            // Toggle class when element moves above the top edge
-            e.target.classList.toggle('is-stuck', e.intersectionRatio < 1);
+            const rootTop = e.rootBounds ? e.rootBounds.top : topOffset;
+            const isStuck = e.intersectionRatio < 1 && e.boundingClientRect.top < rootTop;
+            container.classList.toggle('is-stuck', isStuck);
           },
-          { 
-            root: root,
+          {
+            root,
             threshold: [1],
-            rootMargin: `-${topOffset + 1}px 0px 0px 0px`
+            rootMargin: `-${topOffset}px 0px 0px 0px`,
           }
         );
-        
-        observer.observe(container);
+
+        observer.observe(sentinel);
       });
     }
   </script>

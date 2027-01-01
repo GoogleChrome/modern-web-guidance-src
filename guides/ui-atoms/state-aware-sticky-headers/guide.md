@@ -115,41 +115,55 @@ If stickiness is not essential, but `position: sticky` without different styling
 ```
 **Tip:** If your "stuck" styling requires a different background color for readability, consider setting your layout up so that the default styling works everywhere (Progressive Enhancement). If you must use a fallback, you can gate the `position: sticky` behaviour itself inside an `@supports (container-type: scroll-state)` query.
 
-If the visual transformation is absolutely critical to the design (e.g., the stuck state introduces a background or compaction without which the content is unreadable), you can implement a robust JavaScript fallback using `IntersectionObserver`. You must duplicate your CSS styles under an `.is-stuck` class. The following generic polyfill checks `getComputedStyle` to traverse up and find the correct scroll container (defaulting to the viewport), matching the behavior of `@container scroll-state(stuck: top)`:
+If the visual transformation is absolutely critical to the design (e.g., the stuck state introduces a background or compaction without which the content is unreadable), you can implement a JavaScript fallback using `IntersectionObserver`. Duplicate your stuck CSS styles under an `.is-stuck` class and gate the script behind `CSS.supports('container-type', 'scroll-state')` so it never runs in browsers with native support.
+
+The fallback below inserts a zero-footprint non-sticky sentinel directly before each `.sticky-container` and observes the sentinel against the scroll container (defaulting to the viewport). Observing a non-sticky sentinel instead of `.sticky-container` itself ensures a `top: 0` header at `scrollY = 0` is not falsely marked `.is-stuck` on initial load, and checking `boundingClientRect.top < rootTop` prevents below-the-fold headers from being marked `.is-stuck`:
 
 ```javascript
-function getScrollParent(node) {
-  if (node == null || node === document.body || node === document.documentElement) {
-    return null; // default to viewport
-  }
-  if (node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth) {
-    const overflow = getComputedStyle(node).overflow;
-    if (overflow !== 'visible' && overflow !== 'clip') {
+// MANDATORY: Only run the fallback when scroll-state queries are unsupported
+if (!CSS.supports('container-type', 'scroll-state')) {
+  function getScrollParent(node) {
+    if (node == null || node === document.body || node === document.documentElement) {
+      return null; // default to viewport
+    }
+    const { overflowY } = getComputedStyle(node);
+    if (overflowY !== 'visible' && overflowY !== 'clip') {
       return node;
     }
+    return getScrollParent(node.parentElement);
   }
-  return getScrollParent(node.parentNode);
-}
 
-document.querySelectorAll('.sticky-container').forEach(container => {
-  const root = getScrollParent(container);
-  
-  const topOffset = parseFloat(getComputedStyle(container).top) || 0;
-  
-  const observer = new IntersectionObserver(
-    ([e]) => {
-      // Toggle the fallback class on the sticky header container
-      e.target.classList.toggle('is-stuck', e.intersectionRatio < 1);
-    },
-    { 
-      root: root,
-      threshold: [1],
-      rootMargin: `-${topOffset + 1}px 0px 0px 0px` 
-    }
-  );
-  
-  observer.observe(container);
-});
+  document.querySelectorAll('.sticky-container').forEach((container) => {
+    const root = getScrollParent(container.parentElement);
+    const topOffset = parseFloat(getComputedStyle(container).top) || 0;
+
+    // Insert a non-sticky sentinel directly before the sticky element so scrolling
+    // from scrollTop = 0 moves it past the top edge even for a top: 0 header
+    const sentinel = document.createElement('div');
+    sentinel.setAttribute('aria-hidden', 'true');
+    sentinel.style.cssText = 'height: 1px; margin-bottom: -1px; pointer-events: none; visibility: hidden;';
+    container.before(sentinel);
+
+    const observer = new IntersectionObserver(
+      ([e]) => {
+        const rootTop = e.rootBounds ? e.rootBounds.top : topOffset;
+        // Only mark stuck when the sentinel crosses the top edge, not when below the fold
+        const isStuck = e.intersectionRatio < 1 && e.boundingClientRect.top < rootTop;
+        container.classList.toggle('is-stuck', isStuck);
+      },
+      {
+        root,
+        threshold: [1],
+        rootMargin: `-${topOffset}px 0px 0px 0px`,
+      }
+    );
+
+    observer.observe(sentinel);
+  });
+}
 ```
+
+> [!NOTE]
+> If `.sticky-container`'s parent is a flex or grid container with `gap`, an inserted sibling sentinel participates in `gap`; wrap the sticky section in a block container or account for the spacing in that case.
 
 *Note: This generic IntersectionObserver pattern can also be used as a polyfill for the `scroll-state(scrollable)` query.*
