@@ -1,0 +1,8 @@
+- The masonry container sets `display: grid-lanes`.
+- The masonry container defines its lanes with `grid-template-columns` (or `grid-template-rows`), such as `repeat(auto-fill, minmax(<min>, 1fr))`.
+- The masonry container spaces items with `gap` rather than margins on the items.
+- Masonry items do not set fixed row heights through `grid-auto-rows` or `grid-row: span <n>` when `display: grid-lanes` is active.
+- Fallback layout rules for unsupported browsers are scoped inside an `@supports not (display: grid-lanes)` block, while `display: grid-lanes` is declared as the default.
+- The masonry layout does not use `grid-template-rows: masonry`.
+- When `display: grid-lanes` is unsupported, a container of items that are not fixed-span tiles uses `columns` (or `column-count`/`column-width`) with `break-inside: avoid` on its items.
+- A masonry container whose items contain links, buttons, or other focusable elements does not use `grid-auto-flow: dense`.

@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masonry Layout (Grid Lanes) Demo</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      --color-page-bg: #f8fafc;
+      --color-page-text: #1e293b;
+      --color-surface: #ffffff;
+      --color-border: #e2e8f0;
+      --color-dashed-border: #cbd5e1;
+      --color-code-bg: #e2e8f0;
+      --color-tag-bg: #eff6ff;
+      --color-text-strong: #0f172a;
+      --color-text-muted: #475569;
+      --color-accent: #1d4ed8;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --radius-sm: 4px;
+      --radius-md: 10px;
+      --measure: 72ch;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --color-page-bg: #0f172a;
+        --color-page-text: #e2e8f0;
+        --color-surface: #1e293b;
+        --color-border: #334155;
+        --color-dashed-border: #475569;
+        --color-code-bg: #334155;
+        --color-tag-bg: #1e3a8a;
+        --color-text-strong: #f8fafc;
+        --color-text-muted: #cbd5e1;
+        --color-accent: #93c5fd;
+      }
+    }
+
+    :is(.masonry-columns, .masonry-dense, .masonry-rows, .tile, .chip) {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0 0 2.5rem 0;
+      padding: clamp(1rem, 3vw, 2.5rem);
+      font-family: system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      color: var(--color-page-text);
+      background: var(--color-page-bg);
+    }
+
+    main {
+      max-inline-size: 1440px;
+      margin-inline: auto;
+      display: grid;
+      gap: 3rem;
+    }
+
+    .page-header {
+      max-inline-size: var(--measure);
+
+      & h1 {
+        margin-block: 0 var(--space-sm);
+        margin-inline: 0;
+        font-size: clamp(1.6rem, 1rem + 2vw, 2.25rem);
+        line-height: 1.2;
+      }
+
+      & p {
+        margin-block: 0 var(--space-md);
+        margin-inline: 0;
+        color: var(--color-text-muted);
+      }
+    }
+
+    .support-status {
+      --support-status-bg: #fef3c7;
+      --support-status-color: #92400e;
+      --support-status-border: #fcd34d;
+
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-block: 0.4rem;
+      padding-inline: 0.75rem;
+      border-radius: 999px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      background: var(--support-status-bg);
+      color: var(--support-status-color);
+      border: 1px solid var(--support-status-border);
+
+      &[data-supported="true"] {
+        --support-status-bg: #dcfce7;
+        --support-status-color: #166534;
+        --support-status-border: #86efac;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        --support-status-bg: #422006;
+        --support-status-color: #fde68a;
+        --support-status-border: #a16207;
+
+        &[data-supported="true"] {
+          --support-status-bg: #14532d;
+          --support-status-color: #bbf7d0;
+          --support-status-border: #15803d;
+        }
+      }
+    }
+
+    .section-header {
+      margin-block-end: 1.25rem;
+      max-inline-size: var(--measure);
+
+      & h2 {
+        margin-block: 0 0.35rem;
+        margin-inline: 0;
+        font-size: 1.3rem;
+      }
+
+      & p {
+        margin: 0;
+        color: var(--color-text-muted);
+        font-size: 0.95rem;
+      }
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.875em;
+      background: var(--color-code-bg);
+      color: var(--color-text-strong);
+      padding-block: 0.1em;
+      padding-inline: 0.35em;
+      border-radius: var(--radius-sm);
+    }
+
+    /* =====================================================================
+       1. Document fragments: display: grid-lanes -> multi-column fallback
+       ===================================================================== */
+    .masonry-columns {
+      --masonry-columns-min: 220px;
+
+      resize: horizontal;
+      overflow: auto;
+      max-inline-size: 100%;
+      min-inline-size: 240px;
+      padding: var(--space-md);
+      border: 2px dashed var(--color-dashed-border);
+      border-radius: var(--radius-md);
+
+      display: grid-lanes;
+      grid-template-columns: repeat(auto-fill, minmax(var(--masonry-columns-min), 1fr));
+      gap: var(--space-md);
+    }
+
+    .fragment-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 1.1rem;
+      box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+
+      & h3 {
+        margin-block: 0 var(--space-sm);
+        margin-inline: 0;
+        font-size: 1.05rem;
+        color: var(--color-text-strong);
+      }
+
+      & p {
+        margin: 0;
+        color: var(--color-text-muted);
+        font-size: 0.925rem;
+      }
+    }
+
+    @media (min-width: 540px) {
+      .fragment-card.is-featured {
+        grid-column: span 2;
+      }
+    }
+
+    .card-link {
+      display: inline-block;
+      min-block-size: 24px;
+      margin-block-start: 0.75rem;
+      font-size: 0.875rem;
+      color: var(--color-accent);
+
+      &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+        border-radius: 2px;
+      }
+    }
+
+    .fragment-tag {
+      display: inline-block;
+      margin-block-end: 0.6rem;
+      padding-block: 0.15rem;
+      padding-inline: var(--space-sm);
+      border-radius: var(--radius-sm);
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--color-tag-bg);
+      color: var(--color-accent);
+    }
+
+    @supports not (display: grid-lanes) {
+      .masonry-columns {
+        /* Fallback: multi-column stacks fragments vertically within columns */
+        columns: 4 var(--masonry-columns-min);
+        column-gap: var(--space-md);
+      }
+
+      .fragment-card {
+        /* Prevent cards from splitting across column breaks in the fallback */
+        break-inside: avoid;
+        margin-block-end: var(--space-md);
+      }
+    }
+
+    /* =====================================================================
+       2. Non-interactive tiles: display: grid-lanes -> grid-auto-flow: dense
+       Keep this container free of interactive/focusable items so visual
+       backfilling never scrambles keyboard tab order.
+       ===================================================================== */
+    .masonry-dense {
+      display: grid-lanes;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: var(--space-md);
+
+      resize: horizontal;
+      overflow: auto;
+      max-inline-size: 100%;
+      min-inline-size: 200px;
+      padding: var(--space-md);
+      border: 2px dashed var(--color-dashed-border);
+      border-radius: var(--radius-md);
+    }
+
+    /* =====================================================================
+       3. Horizontal lanes: grid-template-rows -> flex-wrap fallback
+       Lanes run along the inline axis, so items size by width and pack left.
+       ===================================================================== */
+    .masonry-rows {
+      display: grid-lanes;
+      grid-template-rows: repeat(auto-fill, minmax(2.5rem, 1fr));
+      gap: var(--space-sm);
+      block-size: 240px;
+      margin: 0;
+      list-style: none;
+
+      resize: both;
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-inline-size: 100%;
+      min-inline-size: 240px;
+      min-block-size: 10rem;
+      padding: var(--space-md);
+      border: 2px dashed var(--color-dashed-border);
+      border-radius: var(--radius-md);
+    }
+
+    :is(.masonry-dense, .masonry-rows):focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+
+    .chip {
+      --chip-inline-size: 8rem;
+
+      inline-size: var(--chip-inline-size);
+      padding-block: var(--space-sm);
+      padding-inline: 0.75rem;
+      border-radius: var(--radius-md);
+      background: var(--color-tag-bg);
+      color: var(--color-accent);
+      font-size: 0.875rem;
+      font-weight: 600;
+
+      &.chip-m { --chip-inline-size: 11rem; }
+      &.chip-l { --chip-inline-size: 15rem; }
+      &.chip-xl { --chip-inline-size: 20rem; }
+    }
+
+    @supports not (display: grid-lanes) {
+      .masonry-rows {
+        display: flex;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        gap: var(--space-sm);
+      }
+    }
+
+    .tile {
+      --tile-bg: #334155;
+      --tile-min-block-size: 110px;
+
+      margin: 0;
+      border-radius: var(--radius-md);
+      padding: var(--space-md);
+      min-block-size: var(--tile-min-block-size);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--tile-bg);
+      color: #ffffff;
+      font-weight: 600;
+
+      &.tile-tall { --tile-min-block-size: 200px; }
+      &.tile-x-tall { --tile-min-block-size: 280px; }
+
+      &.tile-slate { --tile-bg: #334155; }
+      &.tile-blue { --tile-bg: var(--color-accent); }
+      &.tile-teal { --tile-bg: #0f766e; }
+      &.tile-indigo { --tile-bg: #4338ca; }
+      &.tile-amber { --tile-bg: #b45309; }
+      &.tile-rose { --tile-bg: #be123c; }
+    }
+
+    @media (min-width: 540px) {
+      .tile-wide {
+        grid-column: span 2;
+      }
+    }
+
+    .tile-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      opacity: 0.9;
+    }
+
+    .tile-title {
+      font-size: 1rem;
+    }
+
+    @supports not (display: grid-lanes) {
+      .masonry-dense {
+        display: grid;
+        grid-auto-rows: 96px;
+        grid-auto-flow: dense;
+      }
+
+      .tile {
+        --tile-row: auto;
+
+        min-block-size: auto;
+        grid-row: var(--tile-row);
+
+        &.tile-tall { --tile-row: span 2; }
+        &.tile-x-tall { --tile-row: span 3; }
+      }
+    }
+
+    @media (forced-colors: active) {
+      .tile,
+      .chip,
+      .fragment-tag {
+        border: 1px solid CanvasText;
+      }
+
+      .masonry-columns,
+      .masonry-dense,
+      .masonry-rows {
+        border-color: CanvasText;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <h1>Masonry Layout with Grid Lanes</h1>
+      <p>
+        Graceful degradation from <code>display: grid-lanes</code> using <code>@supports not (display: grid-lanes)</code>,
+        falling back to multi-column for document fragments and <code>grid-auto-flow: dense</code>
+        for non-interactive visual tiles.
+      </p>
+      <div id="support-status" class="support-status" role="status">
+        Checking browser support…
+      </div>
+    </header>
+
+    <section aria-labelledby="columns-heading">
+      <div class="section-header">
+        <h2 id="columns-heading">1. Document fragments (<code>grid-lanes</code> + <code>columns</code> fallback)</h2>
+        <p>
+          <code>display: grid-lanes</code> packs variable-height cards left-to-right and lets a featured card span two lanes.
+          Inside <code>@supports not (display: grid-lanes)</code>, <code>columns</code> with <code>break-inside: avoid</code>
+          packs them vertically down each column.
+        </p>
+      </div>
+
+      <div class="masonry-columns">
+        <article class="fragment-card">
+          <span class="fragment-tag">Letter 1</span>
+          <h3 id="note-1-title">Into the north</h3>
+          <p>I try in vain to be persuaded that the pole is the seat of frost and desolation; it ever presents itself to my imagination as the region of beauty and delight.</p>
+          <a id="note-1-link" class="card-link" href="#" aria-labelledby="note-1-link note-1-title">Read more</a>
+        </article>
+
+        <article class="fragment-card is-featured">
+          <span class="fragment-tag">Letter 4 · Featured</span>
+          <h3 id="note-2-title">A love for the marvellous</h3>
+          <p>There is something at work in my soul which I do not understand. I am practically industrious—painstaking, a workman to execute with perseverance and labour—but besides this there is a love for the marvellous, a belief in the marvellous, intertwined in all my projects, which hurries me out of the common pathways of men, even to the wild sea and unvisited regions I am about to explore.</p>
+          <a id="note-2-link" class="card-link" href="#" aria-labelledby="note-2-link note-2-title">Read more</a>
+        </article>
+
+        <article class="fragment-card">
+          <span class="fragment-tag">Chapter 1</span>
+          <h3 id="note-3-title">A Genevese</h3>
+          <p>I am by birth a Genevese, and my family is one of the most distinguished of that republic.</p>
+          <a id="note-3-link" class="card-link" href="#" aria-labelledby="note-3-link note-3-title">Read more</a>
+        </article>
+
+        <article class="fragment-card">
+          <span class="fragment-tag">Chapter 4</span>
+          <h3 id="note-4-title">Learn from me</h3>
+          <p>Learn from me, if not by my precepts, at least by my example, how dangerous is the acquirement of knowledge and how much happier that man is who believes his native town to be the world, than he who aspires to become greater than his nature will allow.</p>
+          <a id="note-4-link" class="card-link" href="#" aria-labelledby="note-4-link note-4-title">Read more</a>
+        </article>
+
+        <article class="fragment-card">
+          <span class="fragment-tag">Chapter 4</span>
+          <h3 id="note-5-title">Ideal bounds</h3>
+          <p>Life and death appeared to me ideal bounds, which I should first break through, and pour a torrent of light into our dark world.</p>
+          <a id="note-5-link" class="card-link" href="#" aria-labelledby="note-5-link note-5-title">Read more</a>
+        </article>
+
+        <article class="fragment-card">
+          <span class="fragment-tag">Chapter 5</span>
+          <h3 id="note-6-title">A dreary night</h3>
+          <p>It was on a dreary night of November that I beheld the accomplishment of my toils. With an anxiety that almost amounted to agony, I collected the instruments of life around me, that I might infuse a spark of being into the lifeless thing that lay at my feet.</p>
+          <a id="note-6-link" class="card-link" href="#" aria-labelledby="note-6-link note-6-title">Read more</a>
+        </article>
+
+        <article class="fragment-card">
+          <span class="fragment-tag">Chapter 5</span>
+          <h3 id="note-7-title">Breathless horror</h3>
+          <p>I had worked hard for nearly two years, for the sole purpose of infusing life into an inanimate body. For this I had deprived myself of rest and health. I had desired it with an ardour that far exceeded moderation; but now that I had finished, the beauty of the dream vanished, and breathless horror and disgust filled my heart.</p>
+          <a id="note-7-link" class="card-link" href="#" aria-labelledby="note-7-link note-7-title">Read more</a>
+        </article>
+
+        <article class="fragment-card">
+          <span class="fragment-tag">Chapter 10</span>
+          <h3 id="note-8-title">The fallen angel</h3>
+          <p>Remember that I am thy creature; I ought to be thy Adam, but I am rather the fallen angel, whom thou drivest from joy for no misdeed. I was benevolent and good; misery made me a fiend.</p>
+          <a id="note-8-link" class="card-link" href="#" aria-labelledby="note-8-link note-8-title">Read more</a>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="dense-heading">
+      <div class="section-header">
+        <h2 id="dense-heading">2. Non-interactive tiles (<code>grid-auto-flow: dense</code> fallback + <code>grid-lanes</code>)</h2>
+        <p>
+          For purely visual, non-interactive tiles, <code>grid-auto-flow: dense</code> backfills open grid cells
+          out of DOM order. Keep interactive controls out of dense-packed grids so keyboard focus order remains predictable.
+        </p>
+      </div>
+
+      <div class="masonry-dense" role="region" aria-labelledby="dense-heading" tabindex="0">
+        <figure class="tile tile-tall tile-slate">
+          <span class="tile-label">Chapter 5</span>
+          <figcaption class="tile-title">“Beautiful! Great God!”</figcaption>
+        </figure>
+        <figure class="tile tile-wide tile-blue">
+          <span class="tile-label">Letter 1</span>
+          <figcaption class="tile-title">The pole</figcaption>
+        </figure>
+        <figure class="tile tile-teal">
+          <span class="tile-label">Chapter 1</span>
+          <figcaption class="tile-title">Geneva</figcaption>
+        </figure>
+        <figure class="tile tile-x-tall tile-indigo">
+          <span class="tile-label">Chapter 4</span>
+          <figcaption class="tile-title">“A spark of being”</figcaption>
+        </figure>
+        <figure class="tile tile-amber">
+          <span class="tile-label">Chapter 1</span>
+          <figcaption class="tile-title">The lightning</figcaption>
+        </figure>
+        <figure class="tile tile-tall tile-rose">
+          <span class="tile-label">Chapter 2</span>
+          <figcaption class="tile-title">Ingolstadt</figcaption>
+        </figure>
+        <figure class="tile tile-blue">
+          <span class="tile-label">Chapter 10</span>
+          <figcaption class="tile-title">The sea of ice</figcaption>
+        </figure>
+        <figure class="tile tile-teal">
+          <span class="tile-label">Chapter 10</span>
+          <figcaption class="tile-title">“Remember that I am thy creature”</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="rows-heading">
+      <div class="section-header">
+        <h2 id="rows-heading">3. Horizontal lanes (<code>grid-template-rows</code> + <code>flex-wrap</code> fallback)</h2>
+        <p>
+          Define lanes with <code>grid-template-rows</code> and items stack along the inline axis, sized by width.
+          Suited to tag clouds, chip lists and filmstrips. Resize the box in both directions: lanes are rows,
+          so the container height sets the lane count.
+        </p>
+      </div>
+
+      <ul class="masonry-rows" aria-labelledby="rows-heading" tabindex="0">
+        <li class="chip">Walton</li>
+        <li class="chip chip-l">Geneva</li>
+        <li class="chip chip-m">Elizabeth</li>
+        <li class="chip">Clerval</li>
+        <li class="chip chip-xl">Ingolstadt</li>
+        <li class="chip chip-m">The creature</li>
+        <li class="chip">Waldman</li>
+        <li class="chip chip-l">Justine</li>
+        <li class="chip">The Orkneys</li>
+        <li class="chip chip-m">Victor Frankenstein</li>
+        <li class="chip chip-l">Safie</li>
+        <li class="chip">De Lacey</li>
+        <li class="chip chip-xl">Mont Blanc</li>
+        <li class="chip chip-m">The Arctic</li>
+        <li class="chip">Prometheus</li>
+      </ul>
+    </section>
+  </main>
+
+  <script type="module">
+    const statusEl = document.getElementById("support-status");
+    const supportsGridLanes = CSS.supports("display", "grid-lanes");
+
+    statusEl.dataset.supported = String(supportsGridLanes);
+    statusEl.textContent = supportsGridLanes
+      ? "Active layout: native display: grid-lanes"
+      : "Active layout: fallback (columns & grid-auto-flow: dense)";
+  </script>
+</body>
+</html>
