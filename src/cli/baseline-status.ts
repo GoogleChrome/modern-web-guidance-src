@@ -93,11 +93,13 @@ if (matches.length === 0) {
   console.log(header);
   console.log(sep);
 
-  const style = (text: string, color: string) => process.stdout.isTTY ? `${color}${text}\x1b[0m` : text;
+  const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
+  const style = (text: string, color: string) => useColor ? `${color}${text}\x1b[0m` : text;
+  // Keyed by the labels `mapBaseline()` returns.
   const colors: Record<string, string> = {
-    'Newly': '\x1b[34m',
-    'Widely': '\x1b[32m',
-    'Limited': '\x1b[38;5;208m'
+    'Newly available': '\x1b[34m',
+    'Widely available': '\x1b[32m',
+    'Limited availability': '\x1b[38;5;208m'
   };
 
   for (const row of rows) {

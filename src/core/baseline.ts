@@ -36,7 +36,7 @@ export interface FeatureValidationResult {
 export interface DetailedBaselineStatus {
   baseline: 'low' | 'high' | false;
   baseline_low_date?: string;
-  shortLabel: string;   // e.g. "Newly", "Widely", "Limited"
+  shortLabel: string;   // e.g. "Newly available", "Widely available", "Limited availability"
   releaseDate: string;  // The date the feature first became Baseline (Interoperable)
 }
 /**

@@ -51,5 +51,28 @@ describe('baseline-status CLI', () => {
     assert.ok(stdout.includes('Safari'));
     assert.ok(stdout.includes('Safari iOS'));
   });
+
+  describe('on a TTY', () => {
+    // Pretend stdout is a terminal, since spawnSync always pipes it.
+    const runCLIOnTTY = (args: string[], env: NodeJS.ProcessEnv) => {
+      return spawnSync('node', ['--import', 'data:text/javascript,process.stdout.isTTY=true', scriptPath, ...args], {
+        encoding: 'utf8',
+        env,
+      });
+    };
+
+    it('colors the Baseline column', () => {
+      const { NO_COLOR: _, ...env } = process.env;
+      const { stdout } = runCLIOnTTY(['overflow-clip'], env);
+      assert.ok(stdout.includes('\x1b[32mWidely available\x1b[0m'));
+      assert.ok(stdout.includes('\x1b[38;5;208mLimited availability\x1b[0m'));
+    });
+
+    it('does not color output when NO_COLOR is set', () => {
+      const { stdout } = runCLIOnTTY(['overflow-clip'], { ...process.env, NO_COLOR: '1' });
+      assert.ok(stdout.includes('Widely available'));
+      assert.ok(!stdout.includes('\x1b['));
+    });
+  });
 });
 
