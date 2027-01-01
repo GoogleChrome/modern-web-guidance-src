@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { Metrics, RunResult, ScenarioCheck, EvalsReport } from './metrics.ts';
+import { getGuideRecall, type Metrics, type RunResult, type ScenarioCheck, type EvalsReport } from './metrics.ts';
 import type { ReasoningEffort } from './reasoning-effort.ts';
 
 function pickDisplayRun(runs: RunResult[] | undefined, medianPassRate: number): RunResult | undefined {
@@ -36,6 +36,32 @@ export function generateMarkdownReport(metrics: Metrics, allResults: Record<stri
 | **Guided** | ${summary.guidedPassRate}% (${summary.guidedPassed}/${summary.guidedTotal}) | ${summary.runsPerTest} |
 
 `;
+
+  if (summary.multiGuideRecallRate !== undefined || summary.guidedBuckets || summary.unguidedBuckets) {
+    const funnelParts: string[] = [];
+    if (summary.toolActivationRate !== undefined) {
+      funnelParts.push(`**Skill Activation:** ${summary.toolActivationRate}%`);
+    }
+    if (summary.multiGuideRecallRate !== undefined) {
+      funnelParts.push(`**Multi-Guide Search Recall:** ${summary.multiGuideRecallRate}%`);
+    }
+    if (funnelParts.length > 0) {
+      md += `${funnelParts.join(' | ')}\n\n`;
+    }
+    if (summary.guidedBuckets || summary.unguidedBuckets) {
+      const formatBucket = (b?: { passed: number; total: number; rate: number }) =>
+        b ? `${b.rate}% (${b.passed}/${b.total})` : '—';
+      md += `| Bucket | Unguided | Guided |\n|---|---|---|\n`;
+      for (const [key, label] of [['func', 'Functional (`[func]`)'], ['mwg', 'Modern Best Practices (`[mwg:*]`)'], ['reg', 'Zero-Regression (`[reg]`)']] as const) {
+        const u = summary.unguidedBuckets?.[key];
+        const g = summary.guidedBuckets?.[key];
+        if (u || g) {
+          md += `| ${label} | ${formatBucket(u)} | ${formatBucket(g)} |\n`;
+        }
+      }
+      md += '\n';
+    }
+  }
 
   const seenPrefixes = new Set<string>();
   const prefixes: string[] = [];
@@ -74,6 +100,16 @@ export function generateMarkdownReport(metrics: Metrics, allResults: Record<stri
       }
     }
 
+    const displayRecall = guidedDisplay ? getGuideRecall(guidedDisplay) : null;
+    if (displayRecall) {
+      const avgPct = guidedStats?.multiGuideRecallRate ?? displayRecall.rate;
+      const pctLabel = summary.runsPerTest > 1 ? `${avgPct}% avg across runs; display run ${displayRecall.matched.length}/${displayRecall.total}` : `${displayRecall.matched.length}/${displayRecall.total} (${displayRecall.rate}%)`;
+      md += `**Multi-Guide Search Recall:** ${pctLabel}`;
+      if (displayRecall.missed.length > 0) {
+        md += ` — missed: ${displayRecall.missed.join(', ')}`;
+      }
+      md += '\n\n';
+    }
     if (guidedDisplay?.guidesUsed && guidedDisplay.guidesUsed.length > 0) {
       md += `**Guides Consumed:** ${guidedDisplay.guidesUsed.join(', ')}\n\n`;
     }

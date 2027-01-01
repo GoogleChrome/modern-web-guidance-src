@@ -169,4 +169,51 @@ describe('calculateMetrics', () => {
     assert.strictEqual(metrics.summary.unguidedEarlyFailures, 0);
     assert.strictEqual(metrics.summary.totalGuidedRuns, 3);
   });
+
+  test('computes multi-guide search recall and [func]/[mwg:*]/[reg] bucket pass rates for E2E runs', () => {
+    const allResults: Record<string, RunResult[]> = {
+      'devtools-times - reading-list-modal-refactor - unguided': [
+        {
+          runNumber: 1,
+          expectedGuides: ['dialog', 'light-dismiss-a-dialog', 'prevent-page-scroll-under-modal-dialog', 'animate-to-from-top-layer'],
+          results: [
+            { id: '1', passed: true, message: '[func] Opens and closes modal' },
+            { id: '2', passed: false, message: '[mwg:dialog] Uses native <dialog>' },
+            { id: '3', passed: false, message: '[mwg:light-dismiss-a-dialog] Uses closedby="any"' },
+            { id: '4', passed: true, message: '[reg] Zero console errors' },
+          ],
+        },
+      ],
+      'devtools-times - reading-list-modal-refactor - guided': [
+        {
+          runNumber: 1,
+          expectedGuides: ['dialog', 'light-dismiss-a-dialog', 'prevent-page-scroll-under-modal-dialog', 'animate-to-from-top-layer'],
+          guidesUsed: ['dialog', 'light-dismiss-a-dialog', 'animate-to-from-top-layer'],
+          guidanceToolsUsed: ['modern-web-guidance'],
+          expectedToolPrefixes: ['modern-web'],
+          results: [
+            { id: '1', passed: true, message: '[func] Opens and closes modal' },
+            { id: '2', passed: true, message: '[mwg:dialog] Uses native <dialog>' },
+            { id: '3', passed: true, message: '[mwg:light-dismiss-a-dialog] Uses closedby="any"' },
+            { id: '4', passed: true, message: '[reg] Zero console errors' },
+          ],
+        },
+      ],
+    };
+
+    const metrics = calculateMetrics(allResults, 1);
+    assert.strictEqual(metrics.summary.toolActivationRate, 100);
+    assert.strictEqual(metrics.summary.multiGuideRecallRate, 75);
+    assert.strictEqual(metrics.testStats['devtools-times - reading-list-modal-refactor - guided'].multiGuideRecallRate, 75);
+    assert.deepStrictEqual(metrics.summary.unguidedBuckets, {
+      func: { passed: 1, total: 1, rate: 100 },
+      mwg: { passed: 0, total: 2, rate: 0 },
+      reg: { passed: 1, total: 1, rate: 100 },
+    });
+    assert.deepStrictEqual(metrics.summary.guidedBuckets, {
+      func: { passed: 1, total: 1, rate: 100 },
+      mwg: { passed: 2, total: 2, rate: 100 },
+      reg: { passed: 1, total: 1, rate: 100 },
+    });
+  });
 });
