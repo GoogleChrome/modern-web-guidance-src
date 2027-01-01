@@ -95,6 +95,9 @@ When using scroll-driven animations, it's important to follow a few best practic
 - **DO** respect user preferences: Some users prefer to have less motion on the web. Use the `prefers-reduced-motion` media query to disable or reduce your animations for these users.
 - **DO** try to animate only performant CSS properties: For the smoothest animations, stick to animating properties that can be handled by the browser's compositor thread, such as `transform` and `opacity`. Animating other properties like `width` or `height` can lead to performance issues.
 - **DO** use the correct declaration order: When using the `animation` shorthand property, declare `animation-timeline` *after* it to prevent the shorthand from resetting the timeline.
+- **DO NOT** set `overflow: hidden` (or single-axis `overflow-x: hidden` / `overflow-y: hidden`, which computes the other axis to `auto`) on an ancestor of the animated element unless it is the intended scroll container. `overflow: hidden` establishes a scroll container that captures `scroll()`, `view()`, named `view-timeline`, and `position: sticky` lookups—causing the animation to stop progressing if that ancestor never scrolls.
+  - **DO** use `overflow: clip` (or `overflow-x: clip`) instead when you only need to clip overflowing content without creating a scroll container.
+  - Note that `overflow` on `body` only propagates to the viewport when `html` keeps `overflow: visible`; setting `overflow-x: hidden` on both `html, body` turns `body` into a scroll container and triggers the same bug.
 
 When using the `scroll()` function to create a scroll-driven animation:
 
