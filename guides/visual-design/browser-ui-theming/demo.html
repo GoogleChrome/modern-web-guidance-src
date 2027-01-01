@@ -99,7 +99,7 @@
         color: var(--text-muted);
       }
 
-      /* Scrollable region with customized scrollbar-color and scrollbar-width */
+      /* Scrollable region with customized scrollbar-color (keeping default scrollbar-width: auto) */
       .scrollable-notes {
         max-height: 7.5rem;
         overflow-y: auto;
@@ -107,7 +107,6 @@
         border: 1px solid var(--border);
         border-radius: 0.5rem;
         background-color: var(--surface-muted);
-        scrollbar-width: thin;
         scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
         scrollbar-gutter: stable;
       }
@@ -423,8 +422,8 @@
 
         <div class="scrollable-notes" tabindex="0" aria-label="Release notes">
           <p>
-            <strong>Scrollable region:</strong> This container uses <code>scrollbar-width: thin</code>
-            and <code>scrollbar-color</code> with a high-contrast thumb and track.
+            <strong>Scrollable region:</strong> This container uses <code>scrollbar-color</code>
+            with a high-contrast thumb and track while keeping the default <code>scrollbar-width: auto</code>.
           </p>
           <p>
             Native scrollbars, form controls, and light/dark palettes automatically adapt via

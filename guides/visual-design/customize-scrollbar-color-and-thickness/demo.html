@@ -21,6 +21,8 @@
             border-radius: 8px;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
             overflow: hidden;
+            display: flex;
+            flex-direction: column;
         }
 
         .header {
@@ -30,11 +32,16 @@
             font-weight: bold;
             border-bottom: 2px solid #b2ebf2;
             margin: 0;
-            font-size: 1.2rem;
+            font-size: 1.1rem;
         }
 
-        /* Adjust colors for the second container to differentiate */
         .container:nth-child(2) .header {
+            background-color: #ede7f6;
+            color: #4527a0;
+            border-bottom: 2px solid #d1c4e9;
+        }
+
+        .container:nth-child(3) .header {
             background-color: #fce4ec;
             color: #880e4f;
             border-bottom: 2px solid #f8bbd0;
@@ -54,44 +61,91 @@
             outline-offset: -2px;
         }
 
+        .scroll-controls {
+            display: flex;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-top: 1px solid #e5e7eb;
+            background-color: #fafafa;
+        }
+
+        .scroll-controls button {
+            flex: 1;
+            padding: 0.4rem 0.6rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: white;
+            color: #1f2937;
+            font: inherit;
+            font-size: 0.875rem;
+            cursor: pointer;
+        }
+
+        .scroll-controls button:hover {
+            background-color: #f1f5f9;
+        }
+
         /* 1. Modern standards-compliant styling */
+
+        /* Default recommended approach: custom colors with default (auto) thickness */
         .scroller.custom-scrollbar {
-            /* DO: Use standard properties natively */
-            scrollbar-color: #00796b #e0f7fa;
+            --scrollbar-thumb: #00796b;
+            --scrollbar-track: #e0f7fa;
+            scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+        }
+
+        /* Opt-in thin scrollbar: paired with accessible scroll controls below */
+        .scroller.thin-scrollbar {
+            --scrollbar-thumb: #5e35b1;
+            --scrollbar-track: #ede7f6;
+            scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
             scrollbar-width: thin;
         }
-        
+
+        /* Opt-in hidden scrollbar: paired with accessible scroll controls below */
         .scroller.no-scrollbar {
             scrollbar-width: none;
         }
 
         /* 2. Legacy WebKit/Blink styling hidden from modern browsers */
         @supports not (scrollbar-color: auto) {
-            .scroller.custom-scrollbar {
+            .scroller.custom-scrollbar::-webkit-scrollbar {
+                /* DO: Must be sized for custom colors to render */
+                width: 12px;
+                height: 12px;
+            }
+
+            .scroller.custom-scrollbar::-webkit-scrollbar-track {
+                background: var(--scrollbar-track);
+            }
+
+            .scroller.custom-scrollbar::-webkit-scrollbar-thumb {
+                background: var(--scrollbar-thumb);
+                border-radius: 4px;
+            }
+
+            .scroller.thin-scrollbar {
                 /* Reset thin so it does not disable ::-webkit-scrollbar in browsers
                    that support scrollbar-width without scrollbar-color */
                 scrollbar-width: auto;
             }
 
-            .scroller.custom-scrollbar::-webkit-scrollbar {
+            .scroller.thin-scrollbar::-webkit-scrollbar {
                 /* DO: Must be sized for custom colors to render, defines thickness */
                 width: 8px;
+                height: 8px;
             }
 
-            .scroller.custom-scrollbar::-webkit-scrollbar-track {
-                background: #e0f7fa;
+            .scroller.thin-scrollbar::-webkit-scrollbar-track {
+                background: var(--scrollbar-track);
                 border-radius: 4px;
             }
 
-            .scroller.custom-scrollbar::-webkit-scrollbar-thumb {
-                background: #00796b;
+            .scroller.thin-scrollbar::-webkit-scrollbar-thumb {
+                background: var(--scrollbar-thumb);
                 border-radius: 4px;
             }
 
-            .scroller.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-                background: #00838f;
-            }
-            
             .scroller.no-scrollbar::-webkit-scrollbar {
                 display: none;
                 width: 0;
@@ -103,16 +157,13 @@
 <body>
 
     <div class="container">
-        <h2 class="header" id="custom-scrollbar-heading">Custom Color & Thin</h2>
+        <h2 class="header" id="custom-scrollbar-heading">Custom Color (Default Width)</h2>
         <div class="scroller custom-scrollbar" tabindex="0" role="region" aria-labelledby="custom-scrollbar-heading">
             <p>
-                This box demonstrates a scrollable container with customized scrollbar color AND thickness.
+                This box demonstrates the recommended default: custom colors via <code>scrollbar-color</code> while keeping the default <code>scrollbar-width: auto</code> target size.
             </p>
             <p>
-                In browsers that support the standard properties, `scrollbar-color` and `scrollbar-width: thin` are used.
-            </p>
-            <p>
-                In browsers that only support legacy vendor prefixes, `::-webkit-scrollbar` overrides both size and color within an isolating feature query.
+                In browsers that only support legacy vendor prefixes, <code>::-webkit-scrollbar</code> provides the fallback inside an isolating <code>@supports</code> query.
             </p>
             <p>More text to force scrolling...</p>
             <p>More text to force scrolling...</p>
@@ -121,18 +172,12 @@
             <p>More text to force scrolling...</p>
         </div>
     </div>
-    
+
     <div class="container">
-        <h2 class="header" id="no-scrollbar-heading">No Scrollbar</h2>
-        <div class="scroller no-scrollbar" tabindex="0" role="region" aria-labelledby="no-scrollbar-heading">
+        <h2 class="header" id="thin-scrollbar-heading">Custom Color &amp; Thin (With Controls)</h2>
+        <div class="scroller thin-scrollbar" id="thin-scroller" tabindex="0" role="region" aria-labelledby="thin-scrollbar-heading">
             <p>
-                This box demonstrates a scrollable container that has its scrollbar completely hidden, but remains scrollable!
-            </p>
-            <p>
-                In browsers that support standard properties, `scrollbar-width: none` is used.
-            </p>
-            <p>
-                In browsers that only support legacy webkit prefixes, `display: none` is applied directly to `::-webkit-scrollbar`.
+                This box uses <code>scrollbar-width: thin</code> paired with explicit scroll buttons so users who cannot easily drag a narrow thumb still have an accessible way to scroll.
             </p>
             <p>More text to force scrolling...</p>
             <p>More text to force scrolling...</p>
@@ -140,7 +185,39 @@
             <p>More text to force scrolling...</p>
             <p>More text to force scrolling...</p>
         </div>
+        <div class="scroll-controls">
+            <button type="button" data-scroll-target="thin-scroller" data-scroll-delta="-120" aria-label="Scroll thin example up">Scroll up</button>
+            <button type="button" data-scroll-target="thin-scroller" data-scroll-delta="120" aria-label="Scroll thin example down">Scroll down</button>
+        </div>
     </div>
+
+    <div class="container">
+        <h2 class="header" id="no-scrollbar-heading">Hidden Scrollbar (With Controls)</h2>
+        <div class="scroller no-scrollbar" id="hidden-scroller" tabindex="0" role="region" aria-labelledby="no-scrollbar-heading">
+            <p>
+                This box hides its scrollbar with <code>scrollbar-width: none</code> while providing explicit scroll buttons as an accessible scrolling mechanism.
+            </p>
+            <p>More text to force scrolling...</p>
+            <p>More text to force scrolling...</p>
+            <p>More text to force scrolling...</p>
+            <p>More text to force scrolling...</p>
+            <p>More text to force scrolling...</p>
+        </div>
+        <div class="scroll-controls">
+            <button type="button" data-scroll-target="hidden-scroller" data-scroll-delta="-120" aria-label="Scroll hidden example up">Scroll up</button>
+            <button type="button" data-scroll-target="hidden-scroller" data-scroll-delta="120" aria-label="Scroll hidden example down">Scroll down</button>
+        </div>
+    </div>
+
+    <script>
+        document.querySelectorAll('[data-scroll-target]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const target = document.getElementById(button.dataset.scrollTarget);
+                const delta = Number(button.dataset.scrollDelta);
+                target?.scrollBy({ top: delta, behavior: 'smooth' });
+            });
+        });
+    </script>
 
 </body>
 
