@@ -41,8 +41,12 @@ test.describe('Passkey Registration Expectations', () => {
       (window as any).__signalOptions = null;
       (window as any).__verifyCalled = false;
       (window as any).__verifyBody = null;
+      (window as any).__getCapabilitiesCalled = false;
       if ((window as any).__mockPasskeyPlatformAuthenticator === undefined) {
         (window as any).__mockPasskeyPlatformAuthenticator = true;
+      }
+      if ((window as any).__mockConditionalGet === undefined) {
+        (window as any).__mockConditionalGet = true;
       }
       if ((window as any).__mockVerifyFail === undefined) {
         (window as any).__mockVerifyFail = false;
@@ -89,11 +93,14 @@ test.describe('Passkey Registration Expectations', () => {
 
       const OriginalPKC = (window as any).PublicKeyCredential;
       if (OriginalPKC) {
-        OriginalPKC.getClientCapabilities = async () => ({
-          passkeyPlatformAuthenticator: (window as any).__mockPasskeyPlatformAuthenticator,
-          conditionalCreate: true,
-          conditionalGet: true
-        });
+        OriginalPKC.getClientCapabilities = async () => {
+          (window as any).__getCapabilitiesCalled = true;
+          return {
+            passkeyPlatformAuthenticator: (window as any).__mockPasskeyPlatformAuthenticator,
+            conditionalCreate: true,
+            conditionalGet: (window as any).__mockConditionalGet
+          };
+        };
         OriginalPKC.parseCreationOptionsFromJSON = (opts: any) => {
           (window as any).__parseCalled = true;
           return { ...opts, __magic: 'parsed' };
@@ -131,13 +138,20 @@ test.describe('Passkey Registration Expectations', () => {
   });
 
   test('The implementation detects support using platform authenticator capabilities prior to displaying passkey UI', async ({ page, TARGET_URL }) => {
+    await page.addInitScript(() => {
+      (window as any).__mockPasskeyPlatformAuthenticator = true;
+      (window as any).__mockConditionalGet = false;
+    });
     await page.goto(TARGET_URL);
+    await expect.poll(() => page.evaluate(() => (window as any).__getCapabilitiesCalled), { timeout: 2000 }).toBe(true);
+    await page.evaluate(() => new Promise(r => setTimeout(r, 50)));
     const button = page.locator('[data-testid="register-button"]');
     await expect(button).toBeVisible();
     await expect(button).toBeEnabled();
 
     await page.addInitScript(() => {
       (window as any).__mockPasskeyPlatformAuthenticator = false;
+      (window as any).__mockConditionalGet = true;
     });
     await page.goto(TARGET_URL);
     await expect.poll(async () => {
