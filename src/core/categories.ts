@@ -19,6 +19,7 @@ export const CATEGORIES: readonly CategoryEntry[] = [
   // 3. Quality & Trust
   { slug: 'performance', title: 'Performance' },
   { slug: 'accessibility', title: 'Accessibility' },
+  { slug: 'i18n', title: 'Internationalization' },
   { slug: 'security', title: 'Security' },
   { slug: 'privacy', title: 'Privacy' },
   // 4. Emerging & App Capabilities
