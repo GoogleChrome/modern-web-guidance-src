@@ -4,6 +4,8 @@ description: Build scroll shadows or fading edges that appear only when there's 
 web-feature-ids:
   - container-scroll-state-queries
   - scroll-driven-animations
+  - masks
+  - mask-border
 ---
 
 # Scrollability Affordance Hints
@@ -97,7 +99,7 @@ Pseudo-elements can query their own originating element, so the scroller's `::be
 
 ## Fades
 
-Fade the content with a mask on the scroller itself: an opaque layer minus a gradient band at each end. Masking only the bands keeps everything else visible, including a focus outline on the scroller, which a single gradient clipped to the border box would hide. Animate each band's size with a scroll-driven animation on the scroller's own scroll position: each fade grows from 0 as the user scrolls away from that end, and shrinks back to 0 as they reach the other end. When the content fits, the scroll timeline is inactive and there is no fade.
+Fade the content with a mask on the scroller itself: an opaque layer minus a gradient band at each end. Animate each band's size with a scroll-driven animation on the scroller's own scroll position: each fade grows from 0 as the user scrolls away from that end, and shrinks back to 0 as they reach the other end. When the content fits, the scroll timeline is inactive and there is no fade.
 
 ```css
 @property --fade-start {
@@ -121,9 +123,9 @@ Fade the content with a mask on the scroller itself: an opaque layer minus a gra
   --fade-start-pos: 0;
   --fade-end-pos: 100%;
   mask:
-    linear-gradient(black, black) no-clip subtract,
-    linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
-    linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+    linear-gradient(white, white) no-clip subtract,
+    linear-gradient(to var(--fade-dir), white, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+    linear-gradient(to var(--fade-dir), transparent, white) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
   animation: reveal-fade-start linear both, hide-fade-end linear both;
   animation-timeline: scroll(self inline);
   /* Each fade animates over the first or last --fade-size of scrolling */
@@ -153,6 +155,10 @@ Fade the content with a mask on the scroller itself: an opaque layer minus a gra
 - Set `scroll-padding-inline` (or `scroll-padding-block`) to the fade size if the scroller uses scroll snapping or contains focusable items, so snapped and focused items never stop inside a fade.
 - For vertical scrollers, use `to bottom`, put the bands at `0 0` and `0 100%` with sizes `100% var(--fade-start)` and `100% var(--fade-end)`, and use `scroll(self block)` and `overflow-y`.
 - For right-to-left content, flip `--fade-dir` and swap the band positions, as in the `:dir(rtl)` rule above. The scroll timeline follows the writing direction, but gradient directions and mask positions are physical.
+
+### Keeping the focus ring visible
+
+{{ INCLUDE("guides/css/overflow-safe-masking/guide.md#keeping-the-focus-ring-visible") }}
 
 ## Accessibility considerations
 
@@ -281,3 +287,7 @@ scroller.prepend(start);
 scroller.append(end);
 // Observe them as above, with the default threshold, using !isIntersecting instead of intersectionRatio < 1
 ```
+
+### Fallbacks & browser support for unclipped masks
+
+{{ INCLUDE("guides/css/overflow-safe-masking/guide.md#fallback-strategies") }}
