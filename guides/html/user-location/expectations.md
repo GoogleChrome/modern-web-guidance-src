@@ -1,0 +1,10 @@
+- The page contains a `<geolocation>` element that the user activates to share their location.
+- No `navigator.geolocation` call (`getCurrentPosition` or `watchPosition`) runs on page load without user activation.
+- The page listens for the `location` event on the `<geolocation>` element and reads its `position` property for coordinates.
+- The page handles the `error` property of the `<geolocation>` element by showing an error message in the DOM.
+- The `<geolocation>` element is not hidden with `display: none`, `visibility: hidden`, `opacity: 0`, or the `hidden` attribute when `HTMLGeolocationElement` is supported.
+- Location-dependent content (results, distances, or map position) is rendered from the coordinates returned by the element, not from hardcoded coordinates.
+- Status and error messages for location are rendered in an `aria-live="polite"` region or an element with `role="status"`.
+- When `<geolocation>` is unsupported, the page either conditionally loads `geolocation-element-polyfill` (when `HTMLGeolocationElement` is absent) or renders a fallback `<button type="button">` placed inside the `<geolocation>` element.
+- When `<geolocation>` is unsupported, activating the fallback control retrieves coordinates via `navigator.geolocation` (through the polyfill or directly) and renders the same location-dependent results.
+- When `<geolocation>` is unsupported, a denied permission (error code `PERMISSION_DENIED` or `navigator.permissions.query()` state `denied`) shows a blocked-permission message explaining that location access is blocked or how to re-enable it in the browser's site settings.
