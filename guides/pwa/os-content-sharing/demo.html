@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Share Drop – Receive shared content</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --radius: .5rem;
+      --border: color-mix(in oklch, CanvasText 45%, Canvas);
+    }
+    body {
+      margin: 0;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main {
+      box-sizing: border-box;
+      max-inline-size: 44rem;
+      margin-inline: auto;
+      padding-block: 1.5rem 3rem;
+      padding-inline: 1rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+    }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(1.75rem, 1rem + 3vw, 2.25rem); }
+    h2 { font-size: 1.25rem; }
+    p { max-inline-size: 80ch; }
+    a {
+      min-inline-size: 1.5rem;
+      min-block-size: 1.5rem;
+    }
+    section {
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: .75rem;
+    }
+    form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: .75rem;
+
+      &[hidden] { display: none; }
+    }
+    .field {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: .25rem;
+
+      label { font-weight: 600; }
+    }
+    input, textarea, button {
+      box-sizing: border-box;
+      max-inline-size: 100%;
+      min-inline-size: 0;
+      font: inherit;
+      padding-block: .5rem;
+      padding-inline: .75rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    button {
+      min-block-size: 2.75rem;
+      cursor: pointer;
+
+      &[aria-disabled="true"] { opacity: .6; }
+    }
+    :is(a, input, textarea, button):focus-visible {
+      outline: 3px solid Highlight;
+      outline-offset: 2px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    [role="status"] {
+      color: color-mix(in oklch, CanvasText 75%, Canvas);
+      min-block-size: 1.5em;
+    }
+    ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: .5rem;
+    }
+    li {
+      padding: .75rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: .25rem;
+      overflow-wrap: anywhere;
+    }
+    @media (forced-colors: active) {
+      section, li { border-color: CanvasText; }
+      [role="status"] { color: CanvasText; }
+      button[aria-disabled="true"] { color: GrayText; border-color: GrayText; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Share Drop</h1>
+    <p>Receive shared text, links and files from other apps.</p>
+
+    <section aria-labelledby="receive-heading">
+      <h2 id="receive-heading">Received from other apps</h2>
+      <p>Shares arrive through <code>share_target</code> once the app is installed. Paste or import below to try it in a regular tab.</p>
+      <p id="receive-status" role="status" tabindex="-1"></p>
+      <ul id="inbox"></ul>
+      <p id="inbox-empty">Nothing received yet.</p>
+
+      <div class="actions">
+        <button id="install-btn" type="button" hidden>Install app</button>
+        <button id="paste-btn" type="button">Paste from clipboard</button>
+      </div>
+
+      <form id="manual-paste-form" hidden>
+        <div class="field">
+          <label for="manual-paste-text">Paste text or a link</label>
+          <textarea id="manual-paste-text" rows="3"></textarea>
+        </div>
+        <div class="actions">
+          <button type="submit">Add pasted text</button>
+        </div>
+      </form>
+
+      <div class="field">
+        <label for="import-files">Import files</label>
+        <input id="import-files" type="file" multiple accept="image/*,text/*,application/pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.pdf">
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    /* ---------- Receive: IndexedDB inbox shared with sw.js ---------- */
+
+    const DB_NAME = 'os-content-sharing-db';
+    const STORE_NAME = 'incoming-shares';
+
+    function openDb() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = () => {
+          if (!request.result.objectStoreNames.contains(STORE_NAME)) {
+            request.result.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function withStore(mode, run) {
+      const db = await openDb();
+      try {
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, mode);
+          const request = run(tx.objectStore(STORE_NAME));
+          tx.oncomplete = () => resolve(request.result);
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error ?? new DOMException('Transaction aborted', 'AbortError'));
+        });
+      } finally {
+        db.close();
+      }
+    }
+
+    function extractEmbeddedUrl(text, explicitUrl) {
+      const checkHttp = (candidate) => {
+        try {
+          const parsed = new URL(String(candidate ?? '').trim());
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : '';
+        } catch {
+          return '';
+        }
+      };
+
+      const safeExplicit = checkHttp(explicitUrl);
+      if (safeExplicit) return { cleanText: String(text ?? '').trim(), resolvedUrl: safeExplicit };
+
+      const match = String(text ?? '').match(/https?:\/\/[^\s<>")]+/i);
+      const matchedUrl = match ? match[0].replace(/[.,;:!?)\]]+$/, '') : '';
+      const embedded = matchedUrl ? checkHttp(matchedUrl) : '';
+      if (!embedded) return { cleanText: String(text ?? '').trim(), resolvedUrl: '' };
+
+      return { cleanText: String(text).replace(matchedUrl, '').trim(), resolvedUrl: embedded };
+    }
+
+    const inbox = document.querySelector('#inbox');
+    const inboxEmpty = document.querySelector('#inbox-empty');
+    const receiveStatus = document.querySelector('#receive-status');
+    let inboxObjectUrls = [];
+
+    async function renderInbox() {
+      for (const url of inboxObjectUrls) URL.revokeObjectURL(url);
+      inboxObjectUrls = [];
+
+      const records = (await withStore('readonly', (store) => store.getAll())).reverse();
+      inboxEmpty.hidden = records.length > 0;
+
+      inbox.replaceChildren(...records.map((record, index) => {
+        const item = document.createElement('li');
+
+        // Incoming content is untrusted: use textContent, never innerHTML.
+        const title = document.createElement('strong');
+        title.textContent = record.title || 'Untitled share';
+        item.append(title);
+
+        const { cleanText, resolvedUrl } = extractEmbeddedUrl(record.text, record.url);
+        if (cleanText) {
+          const text = document.createElement('p');
+          text.textContent = cleanText;
+          item.append(text);
+        }
+
+        if (resolvedUrl) {
+          const link = document.createElement('a');
+          link.href = resolvedUrl;
+          link.textContent = resolvedUrl;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          item.append(link);
+        }
+
+        for (const file of record.files ?? []) {
+          const objectUrl = URL.createObjectURL(file);
+          inboxObjectUrls.push(objectUrl);
+          const link = document.createElement('a');
+          link.href = objectUrl;
+          link.download = file.name || 'shared-file';
+          link.textContent = `Download ${file.name || 'file'}`;
+          item.append(link);
+        }
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'Remove';
+        remove.setAttribute('aria-label', `Remove ${record.title || 'untitled share'}`);
+        remove.addEventListener('click', async () => {
+          await withStore('readwrite', (store) => store.delete(record.id));
+          await renderInbox();
+          const remaining = inbox.querySelectorAll('button');
+          (remaining[Math.min(index, remaining.length - 1)] ?? document.querySelector('#paste-btn'))?.focus();
+        });
+        item.append(remove);
+
+        return item;
+      }));
+    }
+
+    async function saveShare(record) {
+      await withStore('readwrite', (store) => store.add(record));
+      await renderInbox();
+    }
+
+    async function consumeUrlShareParams(saveShare, statusEl) {
+      const url = new URL(location.href);
+      const params = url.searchParams;
+      const title = (params.get('title') ?? '').trim();
+      const text = (params.get('text') ?? '').trim();
+      const sharedUrl = (params.get('url') ?? '').trim();
+      const hasGetShare = Boolean(title || text || sharedUrl);
+      const fromPostRedirect = params.has('shared');
+
+      if (hasGetShare) {
+        const { cleanText, resolvedUrl } = extractEmbeddedUrl(text, sharedUrl);
+        await saveShare({ title, text: cleanText, url: resolvedUrl, files: [], receivedAt: Date.now() });
+      }
+
+      if (hasGetShare || fromPostRedirect || params.has('share-target')) {
+        for (const key of ['shared', 'share-target', 'title', 'text', 'url']) {
+          params.delete(key);
+        }
+        // Clean the URL so reloading the page does not duplicate the incoming share.
+        history.replaceState(null, '', `${url.pathname}${params.size ? `?${params}` : ''}${url.hash}`);
+        if (hasGetShare || fromPostRedirect) {
+          statusEl.textContent = 'Received shared content.';
+        }
+      }
+    }
+
+    /* ---------- Fallbacks: paste and in-app file picker ---------- */
+
+    async function ingestSharedContent({ title = 'Pasted share', text = '', files = [] }) {
+      const { cleanText, resolvedUrl } = extractEmbeddedUrl(text.trim(), '');
+      if (!cleanText && !resolvedUrl && files.length === 0) {
+        receiveStatus.textContent = 'Nothing shareable found.';
+        return;
+      }
+      await saveShare({ title, text: cleanText, url: resolvedUrl, files, receivedAt: Date.now() });
+      receiveStatus.textContent = 'Added to received shares.';
+    }
+
+    function registerPasteFallback(ingestSharedContent) {
+      document.addEventListener('paste', (event) => {
+        if (
+          event.target instanceof Element &&
+          event.target.closest('input, textarea, [contenteditable="true"]')
+        ) {
+          return;
+        }
+        const dt = event.clipboardData;
+        if (!dt) return;
+        const text = dt.getData('text/plain') || '';
+        const files = Array.from(dt.files || []);
+        if (!text && files.length === 0) return;
+        event.preventDefault();
+        ingestSharedContent({ text, files });
+      });
+    }
+
+    const manualPasteForm = document.querySelector('#manual-paste-form');
+    const manualPasteText = document.querySelector('#manual-paste-text');
+
+    function revealManualPasteFallback(statusEl, message) {
+      manualPasteForm.hidden = false;
+      statusEl.textContent = message;
+      manualPasteText.focus();
+    }
+
+    async function pasteFromClipboardButton(ingestSharedContent, statusEl) {
+      try {
+        if ('clipboard' in navigator && 'read' in navigator.clipboard) {
+          const items = await navigator.clipboard.read();
+          const files = [];
+          let text = '';
+          for (const item of items) {
+            for (const type of item.types) {
+              if (type === 'text/plain' && !text) {
+                text = await (await item.getType(type)).text();
+              } else if (type.startsWith('image/')) {
+                const blob = await item.getType(type);
+                const ext = type.split('/')[1]?.replace(/[^a-z0-9]/gi, '') || 'png';
+                files.push(new File([blob], `pasted-image.${ext}`, { type }));
+              }
+            }
+          }
+          await ingestSharedContent({ text, files });
+          return;
+        }
+        if ('clipboard' in navigator && 'readText' in navigator.clipboard) {
+          await ingestSharedContent({ text: await navigator.clipboard.readText(), files: [] });
+          return;
+        }
+        revealManualPasteFallback(statusEl, 'Clipboard reading unavailable — paste into the field below or press Ctrl+V / Cmd+V.');
+      } catch {
+        revealManualPasteFallback(statusEl, 'Clipboard access denied — paste into the field below or press Ctrl+V / Cmd+V.');
+      }
+    }
+
+    manualPasteForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      await ingestSharedContent({ text: manualPasteText.value });
+      manualPasteText.value = '';
+    });
+
+    registerPasteFallback(ingestSharedContent);
+    document.querySelector('#paste-btn').addEventListener('click', () => {
+      pasteFromClipboardButton(ingestSharedContent, receiveStatus);
+    });
+
+    const importFiles = document.querySelector('#import-files');
+    importFiles.addEventListener('change', async () => {
+      const files = [...importFiles.files];
+      if (files.length === 0) return;
+      await ingestSharedContent({ title: 'Imported files', files });
+      importFiles.value = '';
+    });
+
+    // Reveal the install button only where installation is supported, so share-sheet delivery can be unlocked.
+    const installBtn = document.querySelector('#install-btn');
+    const supportsWebInstall = typeof Navigator.prototype.install === 'function';
+    let installPrompt;
+
+    if (supportsWebInstall) {
+      installBtn.hidden = false;
+    }
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      installPrompt = event;
+      if (!supportsWebInstall) {
+        installBtn.hidden = false;
+      }
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (installBtn.getAttribute('aria-disabled') === 'true') return;
+      installBtn.setAttribute('aria-disabled', 'true');
+
+      try {
+        if (supportsWebInstall) {
+          await navigator.install();
+          receiveStatus.textContent = 'The app was installed or opened.';
+          receiveStatus.focus();
+          installBtn.hidden = true;
+        } else if (installPrompt) {
+          const promptEvent = installPrompt;
+          installPrompt = undefined;
+          await promptEvent.prompt();
+          const { outcome } = await promptEvent.userChoice;
+          receiveStatus.textContent =
+            outcome === 'accepted' ? 'The app was installed.' : 'Installation canceled.';
+          if (!installPrompt) {
+            receiveStatus.focus();
+            installBtn.hidden = true;
+          }
+        }
+      } catch (error) {
+        receiveStatus.textContent =
+          error.name === 'AbortError'
+            ? 'Installation was canceled or could not complete.'
+            : 'Installation could not start.';
+      } finally {
+        installBtn.removeAttribute('aria-disabled');
+      }
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {
+        receiveStatus.textContent = 'Share target setup failed. Use paste or the file picker instead.';
+      });
+    }
+
+    await consumeUrlShareParams(saveShare, receiveStatus);
+    await renderInbox();
+  </script>
+</body>
+</html>
