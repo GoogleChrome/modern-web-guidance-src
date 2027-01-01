@@ -20,13 +20,32 @@ import {
   planIssueTriage,
   planPrRouting,
   upsertDemoPreviewInBody,
-  type AtlConfig
+  type AtlConfig,
+  type IssueTriagePlan
 } from './reviewer-routing.ts';
 import { githubApi, isBotLogin, type IssueTimelineSummary } from './github-client.ts';
+import {
+  planLlmIssueTriage,
+  requestIssueTriage,
+  sanitizeForLog,
+  type LlmIssueTriageFn,
+  type LlmIssueTriagePlan
+} from './llm-issue-triage.ts';
+
+function isTruthyEnv(value: string | undefined): boolean {
+  return value === 'true' || value === '1';
+}
 
 function isEnvDryRun(): boolean {
-  return process.env.DRY_RUN === 'true' || process.env.DRY_RUN === '1';
+  return isTruthyEnv(process.env.DRY_RUN);
 }
+
+function isEnvLlmDryRun(): boolean {
+  return isTruthyEnv(process.env.LLM_TRIAGE_DRY_RUN);
+}
+
+/** Labels that mark pipeline-managed issues, which keep the deterministic `needs-atl` flow. */
+const LLM_SKIP_LABELS = ['new-feature', 'new-use-case'];
 
 function runMutation(isDryRun: boolean, actionDesc: string, fn: () => void): void {
   if (isDryRun) {
@@ -44,15 +63,53 @@ export interface HandleIssueOptions {
   dryRun?: boolean;
   guidesRootDir?: string;
   currentAssignees?: string[];
+  /** Issue title, used only by the Gemini fallback. */
+  title?: string;
+  /** GitHub `issues` event action (`opened`, `labeled`, ...). The Gemini fallback only runs on `opened`. */
+  eventAction?: string;
+  authorIsBot?: boolean;
+  /** Enables the Gemini fallback when the deterministic plan finds no ATL. */
+  llm?: boolean;
+  /** Logs Gemini decisions without applying them (shadow mode). Defaults to `LLM_TRIAGE_DRY_RUN`. */
+  llmDryRun?: boolean;
+  /** Test seam for the Gemini call. */
+  llmTriage?: LlmIssueTriageFn;
 }
 
-export function handleIssue(
+export interface LlmFallbackEligibilityInput {
+  eventAction?: string;
+  authorIsBot?: boolean;
+  currentAssignees: readonly string[];
+  labels: readonly string[];
+  plan: IssueTriagePlan;
+  title: string;
+  body: string;
+}
+
+export function shouldRunLlmFallback(input: LlmFallbackEligibilityInput): boolean {
+  return (
+    input.eventAction === 'opened' &&
+    !input.authorIsBot &&
+    input.currentAssignees.length === 0 &&
+    input.plan.matchedAtls.length === 0 &&
+    !LLM_SKIP_LABELS.some(l => hasLabel(input.labels, l)) &&
+    input.title.trim().length > 0 &&
+    input.body.trim().length > 0
+  );
+}
+
+function computeEffectiveLabels(labels: readonly string[], plan: IssueTriagePlan): string[] {
+  const removeLower = new Set(plan.labelsToRemove.map(l => l.toLowerCase()));
+  return [...labels.filter(l => !removeLower.has(l.trim().toLowerCase())), ...plan.labelsToAdd];
+}
+
+export async function handleIssue(
   issueNumber: number,
   labels: string[],
   issueDescription: string,
   atlConfig: AtlConfig,
   options?: HandleIssueOptions
-): string[] {
+): Promise<string[]> {
   const isDryRun = options?.dryRun ?? isEnvDryRun();
   console.log(`Triaging issue #${issueNumber} with labels: ${labels.join(', ')}`);
 
@@ -62,12 +119,14 @@ export function handleIssue(
   }
 
   let currentAssignees = options?.currentAssignees;
+  let assigneesUnknown = false;
   if (!currentAssignees) {
     try {
       currentAssignees = githubApi.getIssueSnapshot(issueNumber).assignees;
     } catch (err) {
       console.warn(`Failed to fetch current assignees for issue #${issueNumber}:`, err);
       currentAssignees = [];
+      assigneesUnknown = true;
     }
   }
 
@@ -88,21 +147,102 @@ export function handleIssue(
     unlabeledLower: timeline?.unlabeledLower
   });
 
-  if (plan.labelsToAdd.length > 0 || plan.labelsToRemove.length > 0 || plan.assigneesToAdd.length > 0) {
+  const labelsToAdd = [...plan.labelsToAdd];
+  const labelsToRemove = [...plan.labelsToRemove];
+  const assigneesToAdd = [...plan.assigneesToAdd];
+
+  let llmError: unknown;
+  const title = options?.title ?? '';
+  if (
+    options?.llm &&
+    shouldRunLlmFallback({
+      eventAction: options.eventAction,
+      authorIsBot: options.authorIsBot,
+      currentAssignees,
+      labels,
+      plan,
+      title,
+      body: issueDescription
+    })
+  ) {
+    if (assigneesUnknown) {
+      llmError = new Error('could not fetch current assignees, so the Gemini fallback was skipped');
+    } else {
+      try {
+        const triage = options.llmTriage ?? requestIssueTriage;
+        const decision = await triage({ title, body: issueDescription, atlConfig });
+        const llmPlan = planLlmIssueTriage({
+          decision,
+          atlConfig,
+          effectiveLabels: computeEffectiveLabels(labels, plan),
+          currentAssignees,
+          unassignedLoginsLower: timeline?.unassignedLower,
+          unlabeledLower: timeline?.unlabeledLower
+        });
+        const llmDryRun = options.llmDryRun ?? isEnvLlmDryRun();
+        logLlmDecision(issueNumber, decision.confidence, decision.reason, llmPlan, llmDryRun);
+        if (llmPlan.apply && !llmDryRun) {
+          assigneesToAdd.push(...llmPlan.assigneesToAdd);
+          labelsToAdd.push(...llmPlan.labelsToAdd);
+          if (llmPlan.assignsKnownAtl) {
+            const idx = labelsToAdd.findIndex(l => l.toLowerCase() === 'needs-atl');
+            if (idx !== -1) labelsToAdd.splice(idx, 1);
+            if (hasLabel(labels, 'needs-atl') && !hasLabel(labelsToRemove, 'needs-atl')) {
+              labelsToRemove.push('needs-atl');
+            }
+          }
+        }
+      } catch (err) {
+        // Apply the deterministic plan first, then rethrow so the workflow run fails loudly.
+        llmError = err;
+      }
+    }
+  }
+
+  if (labelsToAdd.length > 0 || labelsToRemove.length > 0 || assigneesToAdd.length > 0) {
     const parts: string[] = [];
-    if (plan.labelsToAdd.length > 0) parts.push(`add label(s) [${plan.labelsToAdd.join(', ')}]`);
-    if (plan.labelsToRemove.length > 0) parts.push(`remove label(s) [${plan.labelsToRemove.join(', ')}]`);
-    if (plan.assigneesToAdd.length > 0) parts.push(`assign [${plan.assigneesToAdd.join(', ')}]`);
+    if (labelsToAdd.length > 0) parts.push(`add label(s) [${labelsToAdd.join(', ')}]`);
+    if (labelsToRemove.length > 0) parts.push(`remove label(s) [${labelsToRemove.join(', ')}]`);
+    if (assigneesToAdd.length > 0) parts.push(`assign [${assigneesToAdd.join(', ')}]`);
     runMutation(isDryRun, `update issue #${issueNumber}: ${parts.join('; ')}`, () =>
       githubApi.editItem('issue', issueNumber, {
-        addLabels: plan.labelsToAdd,
-        removeLabels: plan.labelsToRemove,
-        addAssignees: plan.assigneesToAdd
+        addLabels: labelsToAdd,
+        removeLabels: labelsToRemove,
+        addAssignees: assigneesToAdd
       })
     );
   }
 
-  return plan.assigneesToAdd;
+  if (llmError !== undefined) {
+    throw new Error(`Gemini issue triage failed for issue #${issueNumber}`, { cause: llmError });
+  }
+  return assigneesToAdd;
+}
+
+function logLlmDecision(
+  issueNumber: number,
+  confidence: string,
+  reason: string,
+  llmPlan: LlmIssueTriagePlan,
+  llmDryRun: boolean
+): void {
+  console.log(
+    `Gemini triage for issue #${issueNumber}: confidence=${confidence}; reason="${sanitizeForLog(reason)}"`
+  );
+  if (llmPlan.rejectedAssignees.length > 0 || llmPlan.rejectedLabels.length > 0) {
+    const rejected = [...llmPlan.rejectedAssignees, ...llmPlan.rejectedLabels].map(v => sanitizeForLog(v, 60));
+    console.warn(`Gemini triage proposed values outside the allowlists (dropped): [${rejected.join(', ')}]`);
+  }
+  if (!llmPlan.apply) {
+    console.log('Gemini triage confidence is not high; no Gemini changes applied.');
+    return;
+  }
+  const parts: string[] = [];
+  if (llmPlan.labelsToAdd.length > 0) parts.push(`add label(s) [${llmPlan.labelsToAdd.join(', ')}]`);
+  if (llmPlan.assigneesToAdd.length > 0) parts.push(`assign [${llmPlan.assigneesToAdd.join(', ')}]`);
+  if (llmPlan.assignsKnownAtl) parts.push("clear 'needs-atl'");
+  const summary = parts.length > 0 ? parts.join('; ') : 'no changes';
+  console.log(llmDryRun ? `[LLM DRY RUN] Gemini would ${summary}` : `Gemini triage: ${summary}`);
 }
 
 export interface TriagePullRequestOptions {
@@ -380,7 +520,7 @@ export function triagePullRequest(
   }
 }
 
-export function main(): void {
+export async function main(): Promise<void> {
   const atlConfig = loadAtlConfig();
   const eventPath = process.env.GITHUB_EVENT_PATH;
   const isDryRun = process.argv.includes('--dry-run') || isEnvDryRun();
@@ -391,7 +531,14 @@ export function main(): void {
 
     if (event.issue) {
       const labels = (event.issue.labels || []).map((l: { name: string }) => l.name);
-      handleIssue(event.issue.number, labels, event.issue.body || '', atlConfig, { dryRun: isDryRun });
+      const eventAction = typeof event.action === 'string' ? event.action : undefined;
+      await handleIssue(event.issue.number, labels, event.issue.body || '', atlConfig, {
+        dryRun: isDryRun,
+        title: event.issue.title || '',
+        eventAction,
+        authorIsBot: isBotLogin(event.issue.user?.login, event.issue.user?.type === 'Bot'),
+        llm: eventAction === 'opened' && (event.issue.assignees?.length ?? 0) === 0
+      });
     } else if (event.pull_request) {
       triagePullRequest(event.pull_request.number, atlConfig, { dryRun: isDryRun });
     } else if (
@@ -414,13 +561,15 @@ export function main(): void {
     return;
   }
 
-  const args = process.argv.slice(2).filter(arg => arg !== '--dry-run');
+  const useLlm = process.argv.includes('--llm');
+  const args = process.argv.slice(2).filter(arg => arg !== '--dry-run' && arg !== '--llm');
   const type = args[0];
   const number = Number.parseInt(args[1] ?? '', 10);
 
   if (args.length < 2 || Number.isNaN(number) || (type !== 'issue' && type !== 'pr')) {
     console.log('Usage for manual testing:');
-    console.log('  node src/ci/atl-triage.ts issue <number> [label1] [label2] ... [--dry-run]');
+    console.log('  node src/ci/atl-triage.ts issue <number> [label1] [label2] ... [--dry-run] [--llm]');
+    console.log('    --llm runs the Gemini fallback as if the issue was just opened (needs GEMINI_API_KEY).');
     console.log('  node src/ci/atl-triage.ts pr <number> [--dry-run]');
     process.exit(1);
   }
@@ -428,9 +577,14 @@ export function main(): void {
   if (type === 'issue') {
     const cliLabels = args.slice(2);
     const snap = githubApi.getIssueSnapshot(number);
-    handleIssue(number, cliLabels.length > 0 ? cliLabels : snap.labels, snap.body, atlConfig, {
+    await handleIssue(number, cliLabels.length > 0 ? cliLabels : snap.labels, snap.body, atlConfig, {
       dryRun: isDryRun,
-      currentAssignees: snap.assignees
+      currentAssignees: snap.assignees,
+      title: snap.title ?? '',
+      eventAction: useLlm ? 'opened' : undefined,
+      authorIsBot: snap.authorIsBot ?? false,
+      llm: useLlm,
+      llmDryRun: isDryRun || isEnvLlmDryRun()
     });
   } else {
     triagePullRequest(number, atlConfig, { dryRun: isDryRun });
@@ -438,5 +592,8 @@ export function main(): void {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  main();
+  main().catch(err => {
+    console.error(err);
+    process.exitCode = 1;
+  });
 }

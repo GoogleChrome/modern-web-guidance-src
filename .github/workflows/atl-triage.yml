@@ -10,22 +10,23 @@ on:
     types: [opened, reopened, synchronize, labeled, ready_for_review]
     branches: [main]
 
-permissions:
-  issues: write
-  pull-requests: write
-  contents: read
+permissions: {}
 
 concurrency:
   group: atl-triage-${{ github.event.pull_request.number || github.event.issue.number }}
   cancel-in-progress: false
 
 jobs:
-  triage:
-    runs-on: ubuntu-latest
+  triage-pr:
     if: >-
       github.repository == 'GoogleChrome/modern-web-guidance-src' &&
-      (github.event_name != 'issues' || github.event.issue.state != 'closed') &&
-      (!contains(github.event.issue.body, '<!-- no-atl-triage -->') || contains(github.event.issue.body, '`<!-- no-atl-triage -->`'))
+      github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+      pull-requests: write
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,8 +52,52 @@ jobs:
           permission-contents: read
           permission-members: read
 
+      # No GEMINI_API_KEY here: this job handles untrusted fork PRs under pull_request_target.
       - name: Run ATL triage
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+        run: |
+          node src/ci/atl-triage.ts
+
+  triage-issue:
+    if: >-
+      github.repository == 'GoogleChrome/modern-web-guidance-src' &&
+      github.event_name == 'issues' &&
+      github.event.issue.state != 'closed' &&
+      (!contains(github.event.issue.body, '<!-- no-atl-triage -->') || contains(github.event.issue.body, '`<!-- no-atl-triage -->`'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+
+      - name: Generate GitHub App token
+        if: ${{ vars.GH_APP_ID != '' }}
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        id: app-token
+        with:
+          app-id: ${{ vars.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-issues: write
+          permission-contents: read
+
+      # Gemini only routes newly opened issues that the deterministic atls.json rules cannot place.
+      # LLM_TRIAGE_DRY_RUN keeps it in shadow mode (decisions are logged, not applied).
+      - name: Run ATL triage
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ github.event.action == 'opened' && length(github.event.issue.assignees) == 0 && secrets.GEMINI_API_KEY || '' }}
+          LLM_TRIAGE_DRY_RUN: 'true'
         run: |
           node src/ci/atl-triage.ts

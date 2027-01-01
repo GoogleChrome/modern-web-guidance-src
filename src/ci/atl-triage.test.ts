@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it, type TestContext } from 'node:test';
 import { getTranscludedFeatureIds, parseArguments } from '../core/macro-parsing.ts';
-import { handleIssue, main, triagePullRequest } from './atl-triage.ts';
+import { handleIssue, main, triagePullRequest, type HandleIssueOptions } from './atl-triage.ts';
+import type { LlmIssueTriageFn, LlmTriageDecision } from './llm-issue-triage.ts';
 import {
   githubApi,
   isBotLogin,
@@ -177,7 +178,7 @@ describe('github-client boundary parsers', () => {
 });
 
 describe('handleIssue orchestration', () => {
-  it('applies issue label and assignee updates in one editItem call and respects no-atl-triage and dryRun', t => {
+  it('applies issue label and assignee updates in one editItem call and respects no-atl-triage and dryRun', async t => {
     const edits: GhEditSpec[] = [];
     t.mock.method(githubApi, 'getIssueSnapshot', () => ({ body: '', labels: [], assignees: [] }));
     t.mock.method(githubApi, 'getIssueTimelineSummary', () => ({
@@ -190,16 +191,244 @@ describe('handleIssue orchestration', () => {
       edits.push(spec);
     });
 
-    assert.deepEqual(handleIssue(10, ['css'], '<!-- no-atl-triage -->', sampleAtlConfig), []);
+    assert.deepEqual(await handleIssue(10, ['css'], '<!-- no-atl-triage -->', sampleAtlConfig), []);
     assert.equal(edits.length, 0);
 
-    assert.deepEqual(handleIssue(10, ['css'], '', sampleAtlConfig, { dryRun: true }), ['LeaVerou']);
+    assert.deepEqual(await handleIssue(10, ['css'], '', sampleAtlConfig, { dryRun: true }), ['LeaVerou']);
     assert.equal(edits.length, 0);
 
-    assert.deepEqual(handleIssue(10, ['css', 'needs-atl'], '', sampleAtlConfig, { dryRun: false }), ['LeaVerou']);
+    assert.deepEqual(await handleIssue(10, ['css', 'needs-atl'], '', sampleAtlConfig, { dryRun: false }), ['LeaVerou']);
     assert.deepEqual(edits, [
       { addLabels: [], removeLabels: ['needs-atl'], addAssignees: ['LeaVerou'] }
     ]);
+  });
+});
+
+describe('handleIssue Gemini fallback', () => {
+  const OPENED = { eventAction: 'opened', title: 'Anchor positioning tooltip flips wrong', llm: true, llmDryRun: false };
+  const BODY = 'The tooltip guide uses the wrong fallback order.';
+
+  function setupIssueMocks(
+    t: TestContext,
+    history: { unassigned?: string[]; unlabeled?: string[]; assignees?: string[] } = {}
+  ) {
+    const edits: GhEditSpec[] = [];
+    t.mock.method(githubApi, 'getIssueSnapshot', () => ({
+      body: BODY,
+      labels: [],
+      assignees: history.assignees ?? []
+    }));
+    t.mock.method(githubApi, 'getIssueTimelineSummary', () => ({
+      unlabeledLower: new Set(history.unlabeled ?? []),
+      unassignedLower: new Set(history.unassigned ?? []),
+      removedReviewersLower: new Set<string>(),
+      botRequestedLower: new Set<string>()
+    }));
+    t.mock.method(githubApi, 'editItem', (_kind: 'issue' | 'pr', _n: number, spec: GhEditSpec) => {
+      edits.push(spec);
+    });
+    return edits;
+  }
+
+  function fakeTriage(decision: LlmTriageDecision) {
+    const calls: Array<{ title: string; body: string }> = [];
+    const fn: LlmIssueTriageFn = async req => {
+      calls.push({ title: req.title, body: req.body });
+      return decision;
+    };
+    return { fn, calls };
+  }
+
+  it('applies high-confidence allowlisted picks in one edit, drops external logins and pr-welcome, and skips needs-atl', async t => {
+    const edits = setupIssueMocks(t);
+    const triage = fakeTriage({
+      assignees: ['LeaVerou', 'evil-user'],
+      labels: ['CSS', 'pr-welcome', 'Content', 'needs-atl'],
+      confidence: 'high',
+      reason: 'CSS anchor positioning guide bug.'
+    });
+
+    const added = await handleIssue(11, ['content'], BODY, sampleAtlConfig, { ...OPENED, llmTriage: triage.fn });
+
+    assert.equal(triage.calls.length, 1);
+    assert.deepEqual(triage.calls[0], { title: OPENED.title, body: BODY });
+    assert.deepEqual(added, ['LeaVerou']);
+    assert.deepEqual(edits, [{ addLabels: ['css'], removeLabels: [], addAssignees: ['LeaVerou'] }]);
+  });
+
+  it('removes an existing needs-atl label only when Gemini assigns a known ATL', async t => {
+    const edits = setupIssueMocks(t);
+    const atl = fakeTriage({ assignees: ['tunetheweb'], labels: [], confidence: 'high', reason: 'perf' });
+    await handleIssue(12, ['content', 'needs-atl'], BODY, sampleAtlConfig, { ...OPENED, llmTriage: atl.fn });
+    assert.deepEqual(edits.pop(), { addLabels: [], removeLabels: ['needs-atl'], addAssignees: ['tunetheweb'] });
+
+    const eng = fakeTriage({ assignees: ['paulirish'], labels: ['CLI'], confidence: 'high', reason: 'cli' });
+    await handleIssue(13, ['content', 'needs-atl'], BODY, sampleAtlConfig, { ...OPENED, llmTriage: eng.fn });
+    assert.deepEqual(edits.pop(), { addLabels: ['CLI'], removeLabels: [], addAssignees: ['paulirish'] });
+  });
+
+  it('respects human unassign and unlabel history', async t => {
+    const edits = setupIssueMocks(t, { unassigned: ['leaverou'], unlabeled: ['css'] });
+    const triage = fakeTriage({ assignees: ['LeaVerou'], labels: ['css', 'Agenda+'], confidence: 'high', reason: 'x' });
+    assert.deepEqual(await handleIssue(14, [], BODY, sampleAtlConfig, { ...OPENED, llmTriage: triage.fn }), []);
+    assert.deepEqual(edits, [{ addLabels: ['Agenda+'], removeLabels: [], addAssignees: [] }]);
+  });
+
+  it('does not apply medium-confidence or shadow-mode decisions but still applies the deterministic plan', async t => {
+    const edits = setupIssueMocks(t);
+    const medium = fakeTriage({ assignees: ['LeaVerou'], labels: ['css'], confidence: 'medium', reason: 'maybe' });
+    await handleIssue(15, ['content'], BODY, sampleAtlConfig, { ...OPENED, llmTriage: medium.fn });
+    assert.deepEqual(edits.pop(), { addLabels: ['needs-atl'], removeLabels: [], addAssignees: [] });
+
+    const shadow = fakeTriage({ assignees: ['LeaVerou'], labels: ['css'], confidence: 'high', reason: 'sure' });
+    await handleIssue(16, ['content'], BODY, sampleAtlConfig, { ...OPENED, llmDryRun: true, llmTriage: shadow.fn });
+    assert.equal(shadow.calls.length, 1);
+    assert.deepEqual(edits.pop(), { addLabels: ['needs-atl'], removeLabels: [], addAssignees: [] });
+  });
+
+  it('only calls Gemini for opened, human-authored, unassigned, unmatched, non-empty, non-pipeline issues', async t => {
+    setupIssueMocks(t);
+    const triage = fakeTriage({ assignees: [], labels: [], confidence: 'low', reason: 'spam' });
+    const run = (labels: string[], body: string, opts: Partial<HandleIssueOptions>) =>
+      handleIssue(20, labels, body, sampleAtlConfig, { ...OPENED, llmTriage: triage.fn, ...opts });
+
+    await run([], BODY, { llm: false });
+    await run([], BODY, { eventAction: 'labeled' });
+    await run([], BODY, { authorIsBot: true });
+    await run([], BODY, { currentAssignees: ['someone'] });
+    await run(['css'], BODY, {});
+    await run(['new-feature'], BODY, {});
+    await run([], '   ', {});
+    await run([], BODY, { title: '' });
+    assert.equal(triage.calls.length, 0);
+
+    await run([], BODY, {});
+    assert.equal(triage.calls.length, 1);
+  });
+
+  it('applies the deterministic plan and then fails loudly when Gemini errors', async t => {
+    const edits = setupIssueMocks(t);
+    const failing: LlmIssueTriageFn = async () => {
+      throw new Error('Gemini issue triage failed with HTTP 500');
+    };
+    await assert.rejects(
+      handleIssue(21, ['content'], BODY, sampleAtlConfig, { ...OPENED, llmTriage: failing }),
+      (err: Error) => /issue #21/.test(err.message) && /HTTP 500/.test(String((err.cause as Error).message))
+    );
+    assert.deepEqual(edits, [{ addLabels: ['needs-atl'], removeLabels: [], addAssignees: [] }]);
+  });
+
+  it('fails loudly on getIssueSnapshot error only when Gemini would otherwise run', async t => {
+    const edits = setupIssueMocks(t);
+    t.mock.method(githubApi, 'getIssueSnapshot', () => {
+      throw new Error('gh failed');
+    });
+    const triage = fakeTriage({ assignees: ['LeaVerou'], labels: ['css'], confidence: 'high', reason: 'css' });
+
+    await assert.rejects(
+      handleIssue(22, ['content'], BODY, sampleAtlConfig, { ...OPENED, currentAssignees: undefined, llmTriage: triage.fn }),
+      (err: Error) => /could not fetch current assignees/.test(String((err.cause as Error).message))
+    );
+    assert.equal(triage.calls.length, 0);
+    assert.deepEqual(edits, [{ addLabels: ['needs-atl'], removeLabels: [], addAssignees: [] }]);
+
+    // Ineligible opened issues (e.g. bots or deterministic matches) should not fail on getIssueSnapshot errors.
+    await handleIssue(23, ['css'], BODY, sampleAtlConfig, { ...OPENED, currentAssignees: undefined, llmTriage: triage.fn });
+    await handleIssue(24, [], BODY, sampleAtlConfig, {
+      ...OPENED,
+      currentAssignees: undefined,
+      authorIsBot: true,
+      llmTriage: triage.fn
+    });
+    assert.equal(triage.calls.length, 0);
+  });
+
+  describe('main() wiring', () => {
+    function withEnv(t: TestContext, vars: Record<string, string | undefined>, argv?: string[]): void {
+      const prevEnv = Object.fromEntries(Object.keys(vars).map(k => [k, process.env[k]]));
+      const prevArgv = process.argv;
+      for (const [k, v] of Object.entries(vars)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+      if (argv) process.argv = [process.argv[0], process.argv[1], ...argv];
+      t.after(() => {
+        process.argv = prevArgv;
+        for (const [k, v] of Object.entries(prevEnv)) {
+          if (v === undefined) delete process.env[k];
+          else process.env[k] = v;
+        }
+      });
+    }
+
+    it('fails loudly on an opened issue event when GEMINI_API_KEY is missing', async t => {
+      const tmpEvent = path.join(os.tmpdir(), `mwg-issue-opened-${process.pid}.json`);
+      fs.writeFileSync(
+        tmpEvent,
+        JSON.stringify({
+          action: 'opened',
+          issue: { number: 7, title: 'Vague report', body: BODY, labels: [], user: { login: 'someone', type: 'User' } }
+        }),
+        'utf8'
+      );
+      t.after(() => fs.rmSync(tmpEvent, { force: true }));
+      withEnv(t, {
+        GITHUB_EVENT_PATH: tmpEvent,
+        GITHUB_EVENT_NAME: 'issues',
+        GEMINI_API_KEY: undefined,
+        DRY_RUN: 'true'
+      });
+      setupIssueMocks(t);
+
+      await assert.rejects(main(), (err: Error) => /GEMINI_API_KEY/.test(String((err.cause as Error).message)));
+    });
+
+    it('skips Gemini in main() when opened issue already has assignees or is labeled/bot-authored', async t => {
+      const tmpEvent = path.join(os.tmpdir(), `mwg-issue-assigned-${process.pid}.json`);
+      fs.writeFileSync(
+        tmpEvent,
+        JSON.stringify({
+          action: 'opened',
+          issue: {
+            number: 8,
+            title: 'Already assigned',
+            body: BODY,
+            labels: [],
+            assignees: [{ login: 'paulirish' }],
+            user: { login: 'someone', type: 'User' }
+          }
+        }),
+        'utf8'
+      );
+      t.after(() => fs.rmSync(tmpEvent, { force: true }));
+      withEnv(t, {
+        GITHUB_EVENT_PATH: tmpEvent,
+        GITHUB_EVENT_NAME: 'issues',
+        GEMINI_API_KEY: undefined,
+        DRY_RUN: 'true'
+      });
+      setupIssueMocks(t);
+
+      // Should succeed without GEMINI_API_KEY even if getIssueSnapshot returns empty assignees.
+      await main();
+    });
+
+    it('keeps manual `issue <n> --dry-run` working without GEMINI_API_KEY unless --llm is passed', async t => {
+      withEnv(t, { GITHUB_EVENT_PATH: undefined, GEMINI_API_KEY: undefined, DRY_RUN: undefined }, ['issue', '42', '--dry-run']);
+      setupIssueMocks(t);
+      t.mock.method(githubApi, 'getIssueSnapshot', () => ({
+        title: 'Vague report',
+        author: 'someone',
+        authorIsBot: false,
+        body: BODY,
+        labels: [],
+        assignees: []
+      }));
+      await main();
+
+      process.argv = [process.argv[0], process.argv[1], 'issue', '42', '--dry-run', '--llm'];
+      await assert.rejects(main(), (err: Error) => /GEMINI_API_KEY/.test(String((err.cause as Error).message)));
+    });
   });
 });
 
@@ -471,7 +700,7 @@ describe('githubApi wrappers & main() scheduled CLA sweep', () => {
     assert.deepEqual(githubApi.listOpenAwaitingClaPrs(), [11, 12]);
   });
 
-  it('sweeps open awaiting-cla PRs on schedule in main() and continues past single-PR errors', t => {
+  it('sweeps open awaiting-cla PRs on schedule in main() and continues past single-PR errors', async t => {
     const tmpEvent = path.join(os.tmpdir(), `mwg-schedule-${process.pid}.json`);
     fs.writeFileSync(tmpEvent, JSON.stringify({ schedule: '0 * * * *' }), 'utf8');
     const prevEventPath = process.env.GITHUB_EVENT_PATH;
@@ -492,7 +721,7 @@ describe('githubApi wrappers & main() scheduled CLA sweep', () => {
         return baseMeta(prNumber);
       });
 
-      main();
+      await main();
       assert.equal(process.exitCode, 1);
       assert.equal(calls.prEdits.length, 1);
       assert.deepEqual(calls.prEdits[0].removeLabels, ['awaiting-cla']);
