@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Element-Scoped View Transitions with Shadow DOM Demo</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f5f5;
+      color: #222;
+      margin: 0;
+      padding: 6rem 1.5rem 1.5rem;
+    }
+
+    .toolbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 1rem 1.5rem;
+      background: #1a73e8;
+      color: white;
+      font-weight: 600;
+      z-index: 10;
+    }
+
+    .toolbar button {
+      margin-left: 1rem;
+      padding: 0.35rem 0.75rem;
+      background: white;
+      color: #1a73e8;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 600;
+    }
+
+    h1,
+    .intro {
+      max-width: 900px;
+      margin: 0 auto 0.75rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+      max-width: 900px;
+      margin: 0 auto;
+      align-items: start;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    Toolbar
+    <button id="rotate-both" type="button">Rotate both at once</button>
+  </div>
+
+  <h1>Element-Scoped View Transitions with Shadow DOM</h1>
+  <p class="intro">Each card is a custom element with its own Shadow DOM. Calling
+    <code>this.startViewTransition({ update, shadowRoots: [this.shadowRoot] })</code>
+    on the host lets the scoped transition discover <code>view-transition-name</code>
+    declarations inside the shadow tree while preserving encapsulation.</p>
+
+  <div class="grid">
+    <task-card id="left" heading="Card A"></task-card>
+    <task-card id="right" heading="Card B"></task-card>
+  </div>
+
+  <script>
+    const supportsScopedTransition =
+      'startViewTransition' in Element.prototype;
+
+    const cardTemplate = document.createElement('template');
+    cardTemplate.innerHTML = `
+      <style>
+        :host {
+          display: block;
+          background: white;
+          border-radius: 8px;
+          padding: 1rem;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+          overflow: clip;
+        }
+
+        h2 {
+          margin: 0 0 0.5rem;
+          font-size: 1rem;
+          color: #555;
+        }
+
+        .rotate-btn {
+          padding: 0.5rem 1rem;
+          background: #1a73e8;
+          color: white;
+          border: none;
+          border-radius: 4px;
+          cursor: pointer;
+          font: inherit;
+          margin-bottom: 1rem;
+        }
+
+        ul {
+          list-style: none;
+          padding: 0;
+          margin: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+        }
+
+        li {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0.5rem 0.75rem;
+          background: #f0f4ff;
+          border-radius: 4px;
+          font-variant-numeric: tabular-nums;
+          /* Declared inside the shadow tree; discovered via shadowRoots */
+          view-transition-name: match-element;
+        }
+
+        li button {
+          margin: 0;
+          padding: 0 0.4rem;
+          background: none;
+          border: none;
+          color: #555;
+          font-size: 1rem;
+          line-height: 1;
+          cursor: pointer;
+        }
+
+        /* Pseudo-elements originate on the shadow host */
+        :host::view-transition-group(*) {
+          animation-duration: 300ms;
+          animation-timing-function: ease-in-out;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          :host::view-transition-group(*),
+          :host::view-transition-old(*),
+          :host::view-transition-new(*) {
+            animation: none !important;
+          }
+        }
+      </style>
+      <h2></h2>
+      <button class="rotate-btn" type="button"></button>
+      <ul></ul>
+    `;
+
+    class TaskCard extends HTMLElement {
+      #items = [];
+
+      constructor() {
+        super();
+        this.attachShadow({ mode: 'open' });
+        this.shadowRoot.append(cardTemplate.content.cloneNode(true));
+      }
+
+      connectedCallback() {
+        const heading = this.getAttribute('heading') || 'Card';
+        this.shadowRoot.querySelector('h2').textContent = heading;
+        const rotateBtn = this.shadowRoot.querySelector('.rotate-btn');
+        rotateBtn.textContent = `Rotate ${heading}`;
+
+        rotateBtn.addEventListener('click', () => this.rotate());
+        this.shadowRoot.querySelector('ul').addEventListener('click', (event) => {
+          const li = event.target.closest('button') && event.target.closest('li');
+          if (li) this.removeItem(li);
+        });
+      }
+
+      setItems(items) {
+        this.#items = [...items];
+        this.#render();
+      }
+
+      rotate() {
+        if (this.#items.length <= 1) return;
+        const next = [...this.#items.slice(1), this.#items[0]];
+        this.#runTransition(() => {
+          this.#items = next;
+          this.#render();
+        });
+      }
+
+      removeItem(li) {
+        const activeEl = this.shadowRoot.activeElement;
+        const hadFocus = activeEl && li.contains(activeEl);
+        const nextFocusLabel =
+          li.nextElementSibling?.dataset.label ??
+          li.previousElementSibling?.dataset.label;
+
+        const next = this.#items.filter((label) => label !== li.dataset.label);
+        this.#runTransition(() => {
+          this.#items = next;
+          this.#render();
+          if (hadFocus) {
+            const listEl = this.shadowRoot.querySelector('ul');
+            const nextBtn = nextFocusLabel
+              ? listEl.querySelector(`li[data-label="${nextFocusLabel}"] button`)
+              : null;
+            (nextBtn ?? this.shadowRoot.querySelector('.rotate-btn'))?.focus();
+          }
+        });
+      }
+
+      #runTransition(updateDOM) {
+        if (!supportsScopedTransition) {
+          updateDOM();
+          return;
+        }
+
+        // Call startViewTransition on the shadow host and opt in its shadow root
+        const transition = this.startViewTransition({
+          update: () => {
+            updateDOM();
+          },
+          shadowRoots: [this.shadowRoot],
+        });
+
+        transition.ready.catch(() => {});
+      }
+
+      #render() {
+        const listEl = this.shadowRoot.querySelector('ul');
+        const existing = new Map(
+          Array.from(listEl.children, (li) => [li.dataset.label, li]),
+        );
+
+        for (const label of this.#items) {
+          let li = existing.get(label);
+          if (li) {
+            existing.delete(label);
+          } else {
+            li = document.createElement('li');
+            li.dataset.label = label;
+            const name = document.createElement('span');
+            name.textContent = label;
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = '\u00d7';
+            remove.setAttribute('aria-label', `Remove ${label}`);
+            li.append(name, remove);
+          }
+          listEl.appendChild(li);
+        }
+
+        for (const removed of existing.values()) removed.remove();
+      }
+    }
+
+    customElements.define('task-card', TaskCard);
+
+    const leftCard = document.getElementById('left');
+    const rightCard = document.getElementById('right');
+
+    leftCard.setItems(['Apple', 'Banana', 'Cherry', 'Date', 'Elderberry']);
+    rightCard.setItems(['Fig', 'Grape', 'Honeydew', 'Kiwi', 'Lemon']);
+
+    document.getElementById('rotate-both').addEventListener('click', () => {
+      leftCard.rotate();
+      rightCard.rotate();
+    });
+  </script>
+</body>
+</html>
