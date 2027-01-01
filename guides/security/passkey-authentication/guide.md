@@ -44,6 +44,8 @@ Securely verify the assertion returned by the client to authenticate the user:
     - Allow UV-less authenticators (e.g., authenticator screen locks disabled) if the session's `expectedUserVerification` requested `"preferred"`, by passing `requireUserVerification: false` to your server-side verification library. If requested `"required"`, enforce biometrics/PIN entry strictly.
 3.  **Clean Server Error 404**: If the credential ID returned by the client is not found in the database, return an explicit HTTP `404` error so the client can trigger the Signal API.
 
+{{ INCLUDE("../passkeys/guide.md#explicit-origin-allowlist-verification") }}
+
 ## Client-Side Logic
 
 ### HTML Form Annotation
