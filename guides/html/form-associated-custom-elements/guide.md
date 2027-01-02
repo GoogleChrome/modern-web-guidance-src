@@ -42,7 +42,7 @@ class RatingInput extends HTMLElement {
       this.#internals.setValidity(
         { valueMissing: true },
         'Please choose a rating.',
-        this.shadowRoot.querySelector('[tabindex]'),
+        this.shadowRoot.querySelector('[tabindex]') ?? undefined,
       );
     } else {
       this.#internals.setValidity({}); // clear
